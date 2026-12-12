@@ -124,9 +124,10 @@ const { load } = require('./harness');
 const { lit } = require('../scripts/lib/js-literal');
 
 const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
+// Home users in Frankfurt and a POP on AMS-IX, with a big transit port: room in Frankfurt for a network that comes to buy.
 function setup(ev) {
   ev(`beginGame('Depeer','fra',{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=6;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;
-    ACT.launchBB({city:'fra'});ACT.buildPop({city:'ams'});S.pops.ams.rgen=3;ACT.buyIx({city:'ams',tier:1});ACT.buyTransit({city:'fra',net:'cog',tier:1});compute()`);
+    ACT.launchBB({city:'fra'});ACT.buildPop({city:'ams'});S.pops.ams.rgen=3;ACT.buyIx({city:'ams',tier:1});S.pops.fra.rgen=3;ACT.buyTransit({city:'fra',net:'cog',tier:2});compute()`);
 }
 // An AMS-IX member that buys transit, peering with you, of a personality: the game's salt is tried in a fixed order.
 function member(ev, k) {
