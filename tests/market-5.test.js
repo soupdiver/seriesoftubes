@@ -105,6 +105,7 @@ test('when the notice runs out its sessions end and its PNI goes dark, and both 
   assert.equal(ev("peerOk('tng','pni','fra').ok"), false, 'and no new PNI');
   assert.equal(ev("S.pni.length"), 1, 'the PNI stays yours');
   assert.equal(ev("R.usePni.pk||0"), 0, 'it carries nothing');
+  assert.deepEqual(J(ev, "[pniStat('tng','fra').k,pniStat('tng',null).k].filter(k=>k==='here'||k==='else')"), [], 'nor shows as a way to reach it');
   assert.equal(ev("R.cost.pni"), 0, 'and is not billed');
   ev(`S.day=${e.gu};compute()`);
   assert.equal(ev("ixSessions('ams').has('tng')"), true, 'peace: the session is back');

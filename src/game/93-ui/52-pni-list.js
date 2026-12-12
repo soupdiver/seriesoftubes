@@ -24,7 +24,7 @@ function pniRows(c){return NETS.filter(n=>n.pops.includes(c)).map(n=>[n,S.pni.fi
 function pniListHtml(c,rows){const f=UI.pniF||'all',az=UI.pniSort==='az',open=UI.pniOpen||{},vet=pnVet();
   // The search (#199) first: a network it hides needs no value worked out.
   rows=rows||pniRows(c);
-  const keep=r=>f==='all'||(f==='t'&&(r.s==='t'||r.s==='none'))||(f==='worth'&&r.v&&r.v.worth)||(f==='pni'&&(r.s==='here'||r.s==='else'));
+  const keep=r=>f==='all'||(f==='t'&&(r.s==='t'||r.s==='none'))||(f==='worth'&&r.v&&r.v.worth)||(f==='pni'&&(r.pn||r.s==='else'));
   const val=r=>r.v?r.v.val:-Infinity;
   rows.sort((a,b)=>az?a.n.name.localeCompare(b.n.name):(b.v&&b.v.worth)-(a.v&&a.v.worth)||val(b)-val(a)||a.n.name.localeCompare(b.n.name));
   let h=`<div class="btns pnif">${[['all',tr('pni_list.f_all')],['t',tr('pni_list.f_transit')],['worth',tr('pni_list.f_worth')],['pni',tr('pni_list.f_pni')]].map(([k,l])=>btn(l,'pniFilter',{f:k},f===k?'sm':'ghost sm')).join('')}${btn(az?tr('pni_list.sort_az'):tr('pni_list.sort_worth'),'pniSort',{},'ghost sm')}</div>${pnNote('pni',`<p class="note">${tr('pni_list.worth_rule')}</p>`)}`;
