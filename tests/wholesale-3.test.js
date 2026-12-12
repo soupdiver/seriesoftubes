@@ -1,4 +1,5 @@
-// Wholesale: transit prospects. Who would buy transit, the weekly round that turns them into offers, the made-up ISPs
+// Wholesale: transit prospects. Who would buy transit, the monthly decisions that turn them into offers (v2: every
+// network decides on its own day, txDecide(); the setups below let them all decide at once), the made-up ISPs
 // gone from a Wholesale game, the Deals card, and signing by hand or at the sales desk.
 // One block per area, each in a function of its own so their names never clash.
 
@@ -82,7 +83,7 @@ test('open prospects never take the place of other offers', () => {
     const { ev, dom, errors } = load();
     try {
       ev(WHOLE + SETUP + ';S.tx.cut=3;S.offers=[];for(let i=0;i<4;i++)S.offers.push({id:"k"+i,city:"fra",city2:null,name:"Keep "+i,type:"dia",bw:1,rate:600,reqs:[],exp:1e6,mk:1});');
-      if (withTx) ev('txRound(7);for(const o of S.offers)o.exp=1e6');
+      if (withTx) ev('for(const n of txCands().flat())txDecide(n,S.day);for(const o of S.offers)o.exp=1e6');
       else ev('for(const n of NETS)S.tx.no[n.id]=1e6');
       assert.equal(ev("S.offers.filter(o=>o.type==='tcust').length"), withTx ? ev('TX_OPEN') : 0);
       ev('__reseed(77)');
@@ -132,7 +133,7 @@ const { load } = require('./harness');
 
 const WHOLE = "beginGame('W','fra',{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip();closeModal();" +
   "S.cash=1e9;S.lvl=2;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;S.pops.fra.rgen=3;" +
-  "ACT.buyTransit({city:'fra',net:'cog',tier:3});ACT.buyTransit({city:'fra',net:'lvl',tier:3});compute();S.tx.cut=3;S.offers=[];txRound(7)";
+  "ACT.buyTransit({city:'fra',net:'cog',tier:3});ACT.buyTransit({city:'fra',net:'lvl',tier:3});compute();S.tx.cut=3;S.offers=[];for(const n of txCands().flat())txDecide(n,S.day)";
 const game = (t, opts) => { const h = load(opts); t.after(() => h.dom.window.close()); h.ev(WHOLE); return h; };
 const first = "S.offers.find(o=>o.type==='tcust')";
 

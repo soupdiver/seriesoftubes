@@ -63,7 +63,7 @@ function txFade(id){if(!S.tx.m[id])return;const f=txPers(id).fade;
    peer what peering with you saves it a month; pni whether it peers with you at an exchange in c with traffic for a
    PNI; sf how well you serve c; g the gain of each option (share of its bill saved; null where there is none). */
 function txLedger(n){const id=n.id,mc=txCity(n),c=mc||n.pops[0];if(!c||!R)return null;
-  const bw=txBwAt(n),q=txPx().q[c],st=txStreet(c,bw,id),up=(n.up||[]).find(u=>NET[u]&&sellsAt(NET[u],c))||(q&&q[1]!==id?q[1]:null);
+  const bw=txBwAt(n),st=txStreet(c,bw,id),up=txUpAt(n,c);
   let pay=up?txSeller(up,c,bw):st;if(txPers(id).k==='qual'&&pay>st)pay=st+(pay-st)/2;
   const sf=sfOf(R,c),dem=R.demTo[id]||0,sv=Math.min(bw,dem),
     mine=mc&&txKind(n)&&lvl()>=BIZ_T.tcust.lv&&reachSolo()>0.99&&sf>=TX_SF?txQuote(c,bw,id):null,
@@ -98,5 +98,3 @@ function txSvcMonth(b){const w=txPers(b.net).svc;if(b.mood>=90)txMood(b.net,'svc
 function txWithdraw(n,L,d){}
 // Step 3, a big network that peers with you: is the ratio or the volume off? A notice is txGrudgeStart(id,why,ga).
 function txDrift(n,L,d){}
-// Step 5, no grudge, not your customer: the best option by gain (L.g) over thrIn(id): peering, a PNI or transit.
-function txChoose(n,L,d){}

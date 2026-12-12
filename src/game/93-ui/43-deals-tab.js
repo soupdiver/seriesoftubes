@@ -11,10 +11,10 @@ const dlOpen=k=>!!dlState().open[k];
 // cloud tenant with no slot left for it or wants you do not meet yet, #513)
 const dlSt=o=>!bHas(o)?0:reqOk(o)&&!pieOfferWhy(o)&&!(o.type==='cloud'&&hyper()&&(!hsSlotFree()||hsOfferWants(o).length))?2:1;
 // What the tab bar counts, worked out once per routing and day (requirements can walk the network): offers you can sign
-// today and haggles waiting for an answer; red while customers are unhappy.
+// today, haggles and (Wholesale) requests waiting for an answer; red while customers are unhappy.
 function dealsBadge(){let m=UI._dlb;const hg=clHags(),red=custStats().unhappy>0;
   if(!m||m.S!==S||m.R!==R||m.d!==S.day||m.n!==S.offers.length)m=UI._dlb={S,R,d:S.day,n:S.offers.length,rd:S.offers.filter(o=>dlSt(o)===2).length};
-  return {c:m.rd+hg,red};}
+  return {c:m.rd+hg+txAskN(),red};}
 // A heading that unfolds, as the city panel's sections do (pnSec): title, one-line summary, flags.
 function dlSec(k,title,sum,flags,body){const o=dlOpen(k);
   return `<section class="psec dl-sec${o?' on':''}"><div class="psh"><button class="psb" data-act="dealsFold" data-args='{"k":"${k}","o":${o?0:1}}' aria-expanded="${o}"><span class="psa">${o?'▾':'▸'}</span><span class="pst">${title}</span><span class="pss">${sum||''}</span>${flags||''}</button></div>${o?body():''}</section>`;}
@@ -58,6 +58,7 @@ function dealsTab(){const st=custStats();
   // 1. Money at stake with a deadline: unhappy customers, renewals waiting for an answer.
   let h=st.n&&st.unhappy?dlCust(st):'';
   h+=clDealsHtml();
+  h+=txAsksHtml();// Wholesale: networks asking to peer or for a PNI (46-net-asks.js)
   // 2. Open offers, the ones you can sign first.
   h+=dlOffers();
   // 3. One line each.

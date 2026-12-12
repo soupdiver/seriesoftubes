@@ -11,7 +11,7 @@ const { lit } = require('../scripts/lib/js-literal');
 // A Wholesale game in Frankfurt at customer level 2 with prospects open; the first is signed, the rest stay offers.
 const WHOLE = "beginGame('W','fra',{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip();closeModal();" +
   "S.cash=1e9;S.lvl=2;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;S.pops.fra.rgen=3;" +
-  "ACT.buyTransit({city:'fra',net:'cog',tier:3});ACT.buyTransit({city:'fra',net:'lvl',tier:3});compute();S.tx.cut=3;S.offers=[];txRound(7);" +
+  "ACT.buyTransit({city:'fra',net:'cog',tier:3});ACT.buyTransit({city:'fra',net:'lvl',tier:3});compute();S.tx.cut=3;S.offers=[];for(const n of txCands().flat())txDecide(n,S.day);" +
   "ACT.accept({id:S.offers.find(o=>o.type==='tcust').id});S.tx.cut=2;" +
   "S.biz.push({id:'dia1',city:'fra',city2:null,reqs:[],name:'Keep Me GmbH',type:'dia',bw:5,rate:600,mood:100,since:S.day});compute()";
 const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
@@ -80,7 +80,7 @@ const { load } = require('./harness');
 
 const WHOLE = "beginGame('W','fra',{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip();closeModal();" +
   "S.cash=1e9;S.lvl=2;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;S.pops.fra.rgen=3;" +
-  "ACT.buyTransit({city:'fra',net:'cog',tier:3});ACT.buyTransit({city:'fra',net:'lvl',tier:3});compute();S.tx.cut=3;S.offers=[];txRound(7);" +
+  "ACT.buyTransit({city:'fra',net:'cog',tier:3});ACT.buyTransit({city:'fra',net:'lvl',tier:3});compute();S.tx.cut=3;S.offers=[];for(const n of txCands().flat())txDecide(n,S.day);" +
   "ACT.accept({id:S.offers.find(o=>o.type==='tcust').id});compute()";
 
 test('a transit customer shows in the customer lists under its name, links to its network, whose panel and agent read say since when', t => {
