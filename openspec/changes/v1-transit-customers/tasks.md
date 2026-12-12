@@ -32,19 +32,19 @@ per behaviour, no wording or layout pins.
 
 ## 3. Peering policy with consequences
 
-- [ ] 3.1 Add `txRefuses(id)` (`TX_BAR = [0.001, 0.003, 0.01]`; live transit customers are always refused) and
+- [x] 3.1 Add `txRefuses(id)` (`TX_BAR = [0.001, 0.003, 0.01]`; live transit customers are always refused) and
       apply it in all three branches of `ixSessions()` and in the peering desk; in a Wholesale game let the
       route-server branch run under Selective too; verify with tests that a network under the bar has no session under
       Selective, that an open network above the bar gets a route-server session under Selective, that Closed keeps
       only networks without upstreams, that a PNI with a refused network keeps carrying traffic, and that the same game
       without the option has identical sessions to before
-- [ ] 3.2 Keep `S.peers` entries when the policy refuses them; verify with a test that Open, then Closed, then Open
+- [x] 3.2 Keep `S.peers` entries when the policy refuses them; verify with a test that Open, then Closed, then Open
       again ends with the sessions it started with
-- [ ] 3.3 Add the bar to the policy picker and the preview before a stricter policy (sessions ended, possible buyers,
+- [x] 3.3 Add the bar to the policy picker and the preview before a stricter policy (sessions ended, possible buyers,
       estimated extra transit cost) with a confirmation; extend the policy action for the bar and the confirmation and
       keep the agent facade's command in step; verify with a test that an unconfirmed change alters nothing, and check
       the picker by hand at 360 px
-- [ ] 3.4 Verify the route cache with a policy change: run `npm test -- --slow tests/route-cache.slow.test.js` and the
+- [x] 3.4 Verify the route cache with a policy change: run `npm test -- --slow tests/route-cache.slow.test.js` and the
       routing equivalence suite once on a Wholesale game; all green
 
 ## 4. Prospects
@@ -80,7 +80,7 @@ per behaviour, no wording or layout pins.
       price and a starved POP pays less
 - [ ] 5.4 Hook the end of a term: leave to peer, leave over price, otherwise the standard renewal at that day's price;
       verify with tests for each of the three outcomes, and that changing the rule mid-term leaves the signed price
-- [ ] 5.5 In a Wholesale game count live transit customers toward `t1Club()`'s 20 sessions, without changing
+- [x] 5.5 In a Wholesale game count live transit customers toward `t1Club()`'s 20 sessions, without changing
       `R.sessions`; verify with a test that 12 sessions and 8 customers meet the requirement and the same game without
       the option does not
 - [ ] 5.6 Repair on load: drop `tcust` customers and offers whose network is unknown, merged or a player's, or whose
