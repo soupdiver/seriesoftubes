@@ -36,7 +36,9 @@ function ixCap(c){return ixLagF(c)*(S.myIx[c]?myFab(c).g*(myIxLive(c)?1:0):liveC
 /* Wholesale: who the policy turns away. A transit customer buys, so it does not peer; Closed refuses every network that
    buys transit from someone, Selective those of them under the bar. S.peers keeps their entries, so loosening the
    policy (or a customer leaving) brings the sessions back. PNIs are the player's own exception and are not filtered. */
-const txRefuses=id=>{if(!txOn())return false;const n=NET[id];if(!n)return false;if(txCust(id))return true;if(!n.up||!n.up.length)return false;
+const txRefuses=id=>{if(!txOn())return false;const n=NET[id];if(!n)return false;if(txCust(id))return true;
+  if(txDark(id))return true;// in a dispute with you, or depeered by you (48-peering-disputes.js)
+  if(!n.up||!n.up.length)return false;
   const p=ppol();return p==='closed'||p==='selective'&&n.share<TX_BAR[S.tx.bar];};
 // The route servers work under Open, and in a Wholesale game under Selective too (txRefuses takes out the small ones).
 const rsPol=()=>ppol()==='open'||ppol()==='selective'&&txOn();

@@ -40,20 +40,22 @@ function ppolPick(ta){const p=ppol(),tx=txOn(),a=x=>ta?{...x,ta:1}:x;
 /* ---------- Wholesale: what a policy change does ---------- */
 const PPOL_TX_D={open:N_('peering_desk.open_desc_tx'),selective:N_('peering_desk.selective_desc_tx'),closed:N_('peering_desk.closed_desc_tx')};
 const txBarL=i=>new Intl.NumberFormat(LANG,{style:'percent',maximumFractionDigits:1}).format(TX_BAR[i]);
-/* What a policy and bar would do, worked out by asking ixSessions() under them and putting the old ones back. end and
-   back: sessions it ends and brings back; lost: networks left without any free path (no session, no PNI, in no peer's
-   cone); buy: networks whose last session with you it ends and that could then buy transit from you (txCan, as the
-   weekly round asks it, and your price wins); mo: the demand towards the lost at the average transit price paid now
-   (null without transit). */
-function txPolPreview(p,bar){
-  const ses=()=>{const m=new Map();for(const c in S.ixp)m.set(c,ixSessions(c));return m;},
-    free=m=>{const f=new Set(),add=id=>{for(const x of CONE[id]||[id])f.add(x);};for(const s of m.values())for(const id of s)add(id);for(const q of S.pni)if(pniOn(q))add(q.net);return f;};
-  const p0=S.ppol,b0=S.tx.bar,a=ses();let b;try{S.ppol=p;S.tx.bar=bar;b=ses();}finally{S.ppol=p0;S.tx.bar=b0;}
-  let end=0,back=0;for(const [c,s] of a){const t=b.get(c);for(const id of s)if(!t.has(id))end++;for(const id of t)if(!s.has(id))back++;}
+/* What a policy and bar would do, worked out by asking ixSessions() under them and putting the old ones back (txPrev). */
+function txPolPreview(p,bar){const p0=S.ppol,b0=S.tx.bar;return txPrev(()=>{S.ppol=p;S.tx.bar=bar;},()=>{S.ppol=p0;S.tx.bar=b0;});}
+/* What any change does to who reaches you for free: set() makes it, undo() puts it back. end and back: sessions it ends
+   and brings back; lost: networks left without any free path (no session, no PNI that is not dark, in no peer's cone);
+   g: the Gbps towards them; buy: networks whose last session with you it ends and that could then buy transit from you
+   (txCan, as the weekly round asks it, and your price wins); mo: g at the average transit price paid now (null without
+   transit). */
+function txPrev(set,undo){
+  const ses=()=>{const s=new Map();for(const c in S.ixp)s.set(c,ixSessions(c));return {s,p:S.pni.filter(q=>!txDark(q.net))};},
+    free=m=>{const f=new Set(),add=id=>{for(const x of CONE[id]||[id])f.add(x);};for(const s of m.s.values())for(const id of s)add(id);for(const q of m.p)if(pniOn(q))add(q.net);return f;};
+  const a=ses();let b;try{set();b=ses();}finally{undo();}
+  let end=0,back=0;for(const [c,s] of a.s){const t=b.s.get(c);for(const id of s)if(!t.has(id))end++;for(const id of t)if(!s.has(id))back++;}
   const f1=free(b),lost=[...free(a)].filter(id=>!f1.has(id)&&NET[id]),buy=txPolBuyers(a,b);
   let g=0,tc=0;for(const t of S.transit){g+=R.useT[t.id]||0;tc+=transitPerG(NET[t.net],t.city,premOn(t))*S.priceMul;}
   const per=!S.transit.length?null:g>=1?R.cost.transit/g:tc/S.transit.length,dem=lost.reduce((x,id)=>x+(R.demTo[id]||0),0);
-  return {end,back,lost:lost.length,buy,mo:per===null?null:Math.round(dem*per)};}
+  return {end,back,lost:lost.length,buy,g:dem,mo:per===null?null:Math.round(dem*per)};}
 // A window before a change that ends sessions: what ends, who may buy instead, and about what it adds to the transit bill.
 function txPolModal(p,bar,v,ta){const pol=tr(PPOL_N[p])+(p==='selective'?` · ${txBarL(bar)}`:'');
   return `<div class="eyebrow">${tr('common.peering_policy')}</div><h2 style="font-size:26px">${tr('peering_desk.switch_to_pol',{pol})}</h2>
@@ -63,6 +65,6 @@ function txPolModal(p,bar,v,ta){const pol=tr(PPOL_N[p])+(p==='selective'?` · ${
   <div class="btns">${btn(tr('peering_desk.switch'),'peerPol',ta?{p,bar,ok:1,ta:1}:{p,bar,ok:1},'pink')}${btn(tr('common.cancel'),ta?'taOpen':'closeModal',{},'ghost')}</div>`;}
 // Who may buy instead: the sessions a change ends, of networks it leaves with no session or PNI (txFree() under the new
 // policy) that could buy from you, in a city where you have a POP, at your price.
-function txPolBuyers(a,b){const f0=new Set(),f1=new Set();for(const s of a.values())for(const id of s)f0.add(id);for(const s of b.values())for(const id of s)f1.add(id);
-  for(const q of S.pni){f0.add(q.net);f1.add(q.net);}let n=0;
+function txPolBuyers(a,b){const f0=new Set(),f1=new Set();for(const s of a.s.values())for(const id of s)f0.add(id);for(const s of b.s.values())for(const id of s)f1.add(id);
+  for(const q of a.p)f0.add(q.net);for(const q of b.p)f1.add(q.net);let n=0;
   for(const id of f0){const x=NET[id];if(!f1.has(id)&&x&&txWins(id)&&txCan(x,f1)&&txCity(x))n++;}return n;}

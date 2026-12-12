@@ -10,3 +10,13 @@ Object.assign(ACT,{
  // From a row to its city on the map.
  taGo:({city})=>{if(!isCity(city))return;closeModal();$('dash').hidden=true;ACT.focusCity({city});},
 });
+/* ---------- Wholesale disputes (60-features/48-peering-disputes.js): your depeer and your exceptions ---------- */
+Object.assign(ACT,{
+ // Depeer one network: its preview first, then ok.
+ txDepeer:({net,ok})=>{const n=NET[net];if(!txDepCan(n))return;if(!ok){openModal(txDepModal(n,txDepPreview(net)));return;}
+   closeModal();txDepGo(n);after();taRefresh();},
+ // clear: take an exception back (either kind); otherwise let in a network your policy turns away.
+ txExcept:({net,clear})=>{const n=NET[net];if(!txOn()||!n)return;if(clear){if(!S.tx.ovr[net])return;txExceptOff(net);}
+   else{if(!txLetCan(n))return;S.tx.ovr[net]={k:'peer',d:S.day};TXF=null;toast(tr('peering_disputes.let_in_done',{net:esc(n.name)}),'good');}
+   after();taRefresh();},
+});
