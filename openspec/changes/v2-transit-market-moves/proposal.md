@@ -8,6 +8,12 @@ can simply out-price is solved once. This slice makes the other networks act on 
 what it could pay elsewhere and how the player treats it, so that pricing and peering stay decisions for the whole
 game.
 
+Milestone 2 (decided with the user on 2026-12-12) gives the player the other half of a carrier's life: charging for
+peering. Early on a small player peers with everyone; grown, it can withdraw from the public exchanges, make its own
+exchange the door, and charge for PNIs. Today none of that is possible: the player's exchange may not stand next to a
+public one, its members arrive by chance, pay one fee and never leave, and only a few networks ever charge for
+peering, always the player.
+
 ## What Changes
 
 All of it only in a Wholesale game (`txOn()`); a classic game and Multimode take no new path.
@@ -41,18 +47,36 @@ All of it only in a Wholesale game (`txOn()`); a classic game and Multimode take
 - Prices move only as a stored cut on top of each seller's static price; network data, traffic shares and cones are
   never changed at runtime, so routing and Multimode's price ceiling read exactly what they read today.
 
+**Milestone 2: charge for peering, and your own exchange as the door** (also only in a Wholesale game):
+
+- **The policy is one card of separate settings, and it is the automation.** Public exchanges: Open, Selective (with
+  the bar), Only on my exchange (with its reach: networks under the bar, networks the player outranks, everyone) or
+  Closed. PNI requests: free, cost shared (milestone 1's rule, the default), paid at a flat monthly level, or "join my
+  exchange". The player's exchanges: a member price level (cheap, market, premium) and a style (an honest list price
+  or DE-KICKS style). The policy answers requests by itself; the player overrules it per network.
+- **Your own exchange as a market.** It may stand next to a public exchange. Members join and leave month by month on
+  price against what it is worth to them, which grows with the members and traffic already there; DE-KICKS style
+  earns more per member until their moods and ledgers catch up; a public exchange that loses members to it cuts its
+  port price, as rival transit sellers do.
+- **Paid PNIs.** Flat fees a month at a level; every network weighs joining the player's exchange, a PNI on the
+  player's terms, buying transit or going around (whose traffic then crosses the player's own transit). A paid level
+  re-prices existing PNIs: networks pay, stop using them, or, if big, give notice of depeering, a new reason in
+  milestone 1's disputes.
+- **PearingDB.** Unlisted, networks ask without knowing the policy, and each request it declines costs a little mood
+  (counted in the desk's weekly line). A listing for a small monthly fee publishes the policy and prices, so networks
+  go straight to their real choice.
+- **Judged by simulation:** the 15-year comparison is run again with a player that turns restrictive mid-game.
+
 Not in this slice, noted so they keep their place in the order:
 
 - Rebalancing the base game's fixed fees (IX ports, PNIs, transit port fees) and regional multipliers that the price
   research found off (`openspec/changes/archive/2026-12-12-v1-transit-customers/research-prices.md` §6.2, items
   3–6). A separate change.
 - Prospect pacing (how many prospects, how often): looked at after play.
-- Paid peering (a network paying the player for a PNI or session, or the other way round): milestone 2 of this
-  change, brainstormed with the user before anything is built. PNI cost sharing is its cheap first step.
 - From the earlier sketch, each a later change: the sales desk's wholesale rules (introductory discount, floor, price
   per region); several doors into the Tier 1 club; a network buying in more than one city; a Tier 1 refusing to peer
-  with its own customer; leverage and paid peering; the player's own exchange as the only door; per-customer "no
-  transit via X".
+  with its own customer; leverage; per-customer "no transit via X". (Paid peering and the player's own exchange as the
+  door are milestone 2 above.)
 
 ## Capabilities
 
@@ -65,6 +89,11 @@ Not in this slice, noted so they keep their place in the order:
   before renewal.
 - `peering-disputes`: big networks depeering the player when ratio or volume drift, the player depeering a network
   on purpose, and the exceptions the player makes to its own policy.
+- `paid-peering` (milestone 2): the PNI setting and its terms, paid PNIs and their re-pricing, how every network
+  weighs the player's prices, the policy answering requests by itself, the PearingDB listing, disputes over price, and
+  peering income.
+- `own-exchange-market` (milestone 2): the player's exchange next to a public one, members joining and leaving on
+  price against value, the member price level and DE-KICKS style, and public exchanges cutting their port price.
 
 ### Modified Capabilities
 
@@ -79,8 +108,11 @@ Not in this slice, noted so they keep their place in the order:
   price, or today's quote when higher, may follow a haggle, and the departures name their reasons ("Transit customers
   sign for a term and renew on today's terms").
 - `peering-policy`: the player's exceptions, disputes and the player's own depeer of one network come before the
-  policy (Open, Selective, Closed, the PNI exception, refused traffic, loosening), and a network that asks the player
-  directly is not the peering desk's to decline ("The peering desk follows the policy").
+  policy (Open, Selective, Closed, the PNI exception, refused traffic, loosening). Milestone 2 adds the policy card of
+  separate settings and "Only on my exchange" (ADDED), lets the PNI setting decide PNI terms ("A PNI is the player's
+  own exception"), has the policy decline the networks' own refused requests too ("The peering desk follows the
+  policy"), and extends the preview to every setting ("The game says what a policy change will do before it
+  happens").
 
 ## Impact
 
@@ -97,3 +129,10 @@ Not in this slice, noted so they keep their place in the order:
 - **Tests**: a new suite `tests/wholesale-2.test.js`, seeded.
 - **Performance**: about 11 networks decide per day, each a few sums; nothing per frame and nothing new in routing.
   Measured against `main` on the big-network fixture and on a Wholesale game.
+- **Milestone 2**: two new topic files in `60-features/` after the dispute file (the exchange market, paid peering);
+  one-line hooks in `txRefuses()`, `ixMul()`, `foundIxWhy()`, the day tick's member join, `compute()`'s revenue and
+  PNI exits; the policy card and preview (`70-rules/40-peering-desk.js`); the exchange, PNI and network panels and
+  Transit Authority. The player's exchange next to a public one gets its own exchange id (`city~me`), so every read of
+  the player's exchanges by city is checked. Saves: new fields in `S.tx`, on the player's exchanges and on PNIs, with
+  defaults that reproduce milestone 1. Tests in one new suite, `tests/wholesale-9.test.js`. `scripts/play-smart.js`
+  learns a mid-game turn for the 15-year comparison.

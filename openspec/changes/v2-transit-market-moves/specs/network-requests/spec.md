@@ -4,7 +4,8 @@
 
 In a Wholesale game networks come to the player on their own: for peering and for a PNI. This capability covers when
 they ask, how a request reaches the player, and what each answer does. Transit prospects, which now come from the same
-monthly decision, are in `transit-customers`.
+monthly decision, are in `transit-customers`; the terms of a PNI, the policy's own answers and the PearingDB listing
+(milestone 2) are in `paid-peering`.
 
 ## ADDED Requirements
 
@@ -29,25 +30,26 @@ that never peers at exchanges does not ask.
 
 ### Requirement: A request the policy allows is accepted at once
 When a network asks for peering and the player's peering policy admits it, the session SHALL start at once without the
-player answering, and the peering desk's weekly line counts it. Only requests the policy would refuse wait for the
-player.
+player answering, and the peering desk's weekly line counts it. A request the policy refuses is declined at once in the
+same way (see `paid-peering`, "The policy answers for the player"); no peering request waits for the player.
 
 #### Scenario: Open accepts
 - **WHEN** the player is Open and a network asks for peering
 - **THEN** the session starts the same day and no request waits in the Deals tab
 
-#### Scenario: Selective asks the player about a small network
+#### Scenario: Selective declines a small network by itself
 - **WHEN** the player is Selective and a network under the bar asks for peering
-- **THEN** a request waits for the player, saying how much traffic the two exchange, at what ratio, and what the
-  network would otherwise buy
+- **THEN** the request is declined the same day, nothing waits in the Deals tab, and the network's panel and the list
+  of networks the policy declined say so, with a way to let it in
 
 ### Requirement: Accepting a refused network makes an exception
-Accepting a peering request from a network the player's policy refuses SHALL let that network peer despite the
-policy until the player takes the exception back. The network's mood rises. Declining it lowers its mood, and the
-network weighs buying transit instead at its next decision.
+Letting in a network the player's policy refuses, from its panel or from the list of networks the policy declined,
+SHALL let that network peer despite every setting of the policy (sessions as under Open, PNIs on the terms they had or
+cost shared) until the player takes the exception back. The network's mood rises. A network the policy declined
+weighs buying transit, the player's exchange or a PNI on the player's terms instead at its next decision.
 
 #### Scenario: An exception
-- **WHEN** the player is Selective and accepts the request of a network under the bar
+- **WHEN** the player is Selective and lets in a network under the bar that the policy declined
 - **THEN** that network peers with the player and does not become a transit prospect while the exception stands
 
 #### Scenario: Taking it back
@@ -60,9 +62,9 @@ network weighs buying transit instead at its next decision.
 
 ### Requirement: Networks ask for a PNI when the exchange gets too small
 A network that peers with the player at an exchange SHALL ask for a PNI in that city when the traffic between them
-outgrows what that network carries over exchanges, and it would take a PNI from the player. Accepting orders the PNI
-as the player would order it by hand, at the usual lead time, with the network paying its share of the price (see
-"A PNI a network asks for is shared").
+outgrows what that network carries over exchanges, and it would take a PNI on the player's terms. Accepting orders the
+PNI as the player would order it by hand, at the usual lead time, the network paying its part as the PNI setting says
+(by default "A PNI a network asks for is shared"; the others are in `paid-peering`).
 
 #### Scenario: Traffic outgrows the exchange
 - **WHEN** the traffic between the player and a peer at an exchange passes that peer's PNI minimum
@@ -77,8 +79,8 @@ as the player would order it by hand, at the usual lead time, with the network p
 - **THEN** nothing is ordered, the request stays open, and the reason is shown as for a hand-made order
 
 ### Requirement: A PNI a network asks for is shared
-A PNI ordered by accepting a network's PNI request SHALL be shared: the network pays half of its setup and monthly
-cost, and all of both when the player outranks it, that is when the player's Tier 1/2/3 rank is a smaller number than
+Under the PNI setting's default, cost shared, a PNI ordered by accepting a network's PNI request SHALL be shared: the
+network pays half of its setup and monthly cost, and all of both when the player outranks it, that is when the player's Tier 1/2/3 rank is a smaller number than
 the network's tier (eyeballs and content networks 3). The share is fixed on acceptance. Hand-ordered PNIs are
 unchanged, a dark PNI costs nothing as before, and a classic game has no shared PNIs.
 
@@ -122,5 +124,6 @@ asks for and why, with Accept and Decline. The network's panel shows its open re
 and in every language.
 
 #### Scenario: Answering on a phone
-- **WHEN** the game runs 360 px wide and a peering request waits
-- **THEN** the player can read it and accept or decline it from the Deals tab without anything cut off
+- **WHEN** the game runs 360 px wide and a PNI request waits
+- **THEN** the player can read it, with who pays what, and accept or decline it from the Deals tab without anything
+  cut off

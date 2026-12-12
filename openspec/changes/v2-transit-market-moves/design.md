@@ -2,7 +2,8 @@
 
 ## Context
 
-See `proposal.md` for the motivation and the four specs for the behaviour. What shapes the approach:
+See `proposal.md` for the motivation and the specs for the behaviour. Milestone 2 (charging for peering, and the
+player's own exchange as the door) has its own section after the Migration Plan. What shapes the approach:
 
 - `v1-transit-customers` is built on the branch: `txOn()`, `S.tx = {cut, bar, no}` with `txNew()`/`txFix()`, the
   street price and quotes (`42-transit-market.js`, design §3 there: `txStreet(c, bw, self)`, `txSize(bw)`,
@@ -166,7 +167,8 @@ once at load (every network with `up`, plus big selective and restrictive networ
 5. Otherwise the best option by gain, acting only when it beats `thrIn` (raised by a grudge, §4):
    - **peering** fits (its own rules from `peerOk()` without the Wholesale filter, ratio within its limit, a shared
      exchange, no session yet): if the player's policy admits it, `S.peers[id@ix] = true` at once and the desk's
-     weekly tally counts it; if the policy refuses it, a `peer` request (§6), unless `na` says not yet;
+     weekly tally counts it; if the policy refuses it, a `peer` request (§6), unless `na` says not yet (milestone 2:
+     the policy declines it at once instead, and the choice is the best gain over every option, §20–§21);
    - **PNI** (`pni` true, no PNI yet, the player has the POP): a `pni` request;
    - **transit** (`mine` set, v1's `txCan`, city service and reach hold, and the city has room for it): a v1
      prospect offer, if fewer than `TX_OPEN` are open; otherwise it decides again next month.
@@ -197,6 +199,9 @@ in months.
 
 ### 6. Requests
 
+Milestone 2 (§21) changes who waits: the policy declines refused peering requests by itself, so only PNI requests on
+the player's terms wait in `S.tx.ask`; the answers below hold for those, and Let in replaces a yes to a refused peer.
+
 Peering and PNI requests live in `S.tx.ask` (at most `TX_ASK` = 3, beside v1's `TX_OPEN` transit prospects and the
 classic offer cap, so neither crowds the other). Each expires after `TX_ASK_DAYS` = 30 days. Answers, through one
 action `txAsk {id, yes}`:
@@ -213,7 +218,8 @@ source changes (§5). Their reason line names the seller, what the network pays 
 *Why not `S.offers` for peering:* offers are customers, priced and billed; a peering request is neither, and the
 sales desk must not sign it.
 
-**PNI cost sharing** (decided 2026-12-12, the cheap first step before paid peering, which is a later milestone). A PNI
+**PNI cost sharing** (decided 2026-12-12, the cheap first step before paid peering, which is milestone 2: there it is
+the PNI setting's default, `share`, §20). A PNI
 ordered by accepting a network's `pni` request is shared: the asking network pays half of its setup and half of its
 monthly cost, and all of both when the player outranks it. The ranks are the ones the game already has: the player's
 is `tierLabel()` (70-rules/80-hot-ports-and-rank.js: Tier 1, 2 or 3, what it is now), a network's is its type
@@ -410,6 +416,307 @@ pass over `war` and `ask` for expiry. Per compute: one map lookup per exchange m
 - **Rollback.** Everything is behind `txOn()`; reverting the files restores v1 behaviour for Wholesale games and
   changes nothing for classic ones.
 
+## Milestone 2: charge for peering, and your own exchange as the door
+
+Decided with the user on 2026-12-12 as part of this change (not a new vN change). Specs: `paid-peering`,
+`own-exchange-market`, and milestone 2's parts of `peering-policy` (the card, "Only on my exchange", the preview, the
+desk), `network-requests` (the policy declines by itself; exceptions from the panel; PNI terms) and `network-ledger`
+(the player's prices among a network's options). The arc it must make possible, in the user's words: early the player
+peers widely because it is small; later, grown, it withdraws from public exchanges, moves to restricted peering and
+charges. The policy card is where that turn happens, with visible costs (transit bill, disputes, members leaving) and
+gains (member fees, PNI income).
+
+### Context for milestone 2
+
+- **The player's exchange today** (`S.myIx[c] = {name, members, next, fab}`, keyed by city): founded for `MYIX_COST`
+  ($80k) only where the city has no public exchange (`foundIxWhy()`, `90-actions/90-action-helpers.js`); members join
+  every 8–17 days, drawn with `Math.random` from `myIxCands()` (in the city or its region, not a Tier 1,
+  `70-rules/20-exchanges.js`) up to the fabric's `max` (`MYIX_FAB`: 12–60), pay a flat `MYIX_FEE` $1,500 a month
+  (`compute()`'s `V.ix`) and never leave (`88-days/10-day-tick.js:104-109`). Open and selective members peer with the
+  player there automatically (`ixSes()`).
+- **Exchange ids**: a city's public exchange is the city id; rival exchanges are `city~n` (`XIX`,
+  `30-networks/20-rival-exchanges.js`); `ixCity()` splits on `~`; `isIx()` in `sanitize()` accepts only those.
+  `ixMembers()`/`ixMember()` ask `XIXM`, then `S.myIx`, then the city's static list.
+- **Exchange price wars today**: `ixPriceWar()` (`70-rules/50-peering-policy.js`, classic and Wholesale alike, EU only,
+  `Math.random`) cuts the player's port at an exchange through `S.ixCut`, read by `ixMul()`; DE-KICKS
+  (`70-rules/60-de-kicks.js`) prices the player's ports with personalised quotes (`dkMult`), yearly harmonisation
+  capped at `DK_MAX`, add-ons (`DK_ADDONS`) and retention offers.
+- **Paid peering today** goes one way: twelve networks with `pol 'paid'` charge the player a flat `paidFee` a month on
+  a PNI (`pniMo()`, `peerOk()`), free from their `freeLv`. Milestone 1 added PNI cost sharing (§6, `sh` on the PNI).
+- **The policy** is `S.ppol` (`open`|`selective`|`closed`, `ppol()`), Selective's bar `S.tx.bar`, applied by
+  `txRefuses()`; the peering desk (`40-peering-desk.js`) answers random requests weekly and folds them into one log
+  line (`S.pdesk`, `pdeskLine()`); milestone 1's networks file `peer` requests that wait when the policy refuses them
+  (§5, §6). The desk's own texts already name PeeringDB, and the game's jokes call it PearingDB.
+- **Price scale**: a 100G exchange port lists at $1,500 a month (`PORT[1].ix`), a 10G one at $400; transit lists at
+  about $5–12 a Gbps, and a Gbps over the player's transit costs it $13–19 in full (compare.md). So at list prices a
+  small network's whole transit bill is less than a port: a member market priced in ports needs networks to value a
+  peered Gbps above its transit list price (§17).
+
+### 13. One card, separate settings
+
+```
+S.ppol                      'open'|'selective'|'mine'|'closed'   'mine' (Only on my exchange) only when txOn()
+S.tx.pp = { r, pni, pf, mf, ms, pdb }
+  r    reach of 'mine': 0 under the Selective bar (and buys transit), 1 networks the player outranks, 2 everyone
+  pni  'free'|'share'|'paid'|'ix'   terms of a PNI a network asks for ('ix': join my exchange)
+  pf   paid level, index into TX_PNIF = [2000, 5000, 10000] $ a month, flat
+  mf   member price level, index into TX_IXL = [0.6, 1, 1.6] (cheap, market, premium)
+  ms   'list'|'dk'   pricing style of the player's exchanges
+  pdb  day the PearingDB listing started, 0 = not listed; TX_PDB = $300 a month while listed
+```
+
+`txNew()` adds `pp = {r:0, pni:'share', pf:0, mf:1, ms:'list', pdb:0}`, which is milestone 1's behaviour exactly;
+`txFix()` clamps the indices and drops unknown values to those defaults; `sanitize()` sets `S.ppol` `'mine'` back to
+`'selective'` when the game is not Wholesale. Every reader of `ppol()` is checked: the route servers (`rsPol()`), the
+desk's ask rate (`PDESK_ASK`) and the offer rate (`ppol()==='closed'?0.6:1`) treat `'mine'` as `'selective'`.
+
+The card (`pdeskCard()`/`ppolPick()`, also in Transit Authority) keeps its folded one-line head and unfolds into four
+rows, each a segmented choice with one line of what it does: public exchanges (with the bar row under Selective and
+the reach row under Only on my exchange), PNI requests (with the level row under paid), my exchanges (level and style;
+"you run no exchange" with a link to found one when there is none), PearingDB (listed since, the fee, Subscribe or
+Cancel). Each row is its own fold on a phone, so the card stays short at 360 px. A classic game's card is unchanged.
+One action `txPol {k, v}` sets any of them through the preview (§23); `peerPol` stays for the public-exchange row and
+the bar.
+
+*Why separate settings:* the user's decision ("the policy is the automation"): each answers one kind of request, and
+the turn from peering widely to charging is a few clicks on one card, each with its own preview.
+
+### 14. Who is refused where
+
+`txRefuses(id)` becomes `txRefuses(id, x)`, `x` the exchange asked about (none for the PNI and preview paths that do
+not care). The order stays: customer, dark, exception (`ovr 'peer'`), then the policy, which now has:
+
+```
+'mine':  txReach(n) && x is not one of the player's exchanges  ⇒ refuse
+         txReach(n): r 0: n buys transit and n.share < TX_BAR[S.tx.bar]; r 1: txNetRank(n) > the player's rank (§6);
+                     r 2: every network
+```
+
+On the player's own exchange a network in reach peers when it is a member (`ixSes()` already admits open and selective
+members there). Selective and Closed refuse as before, on every exchange including the player's. A PNI is not
+filtered by the public-exchange setting (`peering-policy`, "A PNI is the player's own exception"). The hot path
+(`ixSes()` in `ixSessions()`) gains one comparison per member in a Wholesale game and nothing in a classic one.
+
+### 15. The player's exchange next to a public one
+
+`foundIxWhy(c)` in a Wholesale game no longer refuses a city for its public exchange; China, an exchange of the
+player's already in that city and no POP still refuse. The classic answer is untouched, so Multimode's founding
+suggestions (`89-fedplay-ix.js`, which calls it) do not change, and a Wholesale game never joins Multimode.
+
+The new exchange cannot take the city id, which the public exchange owns. Its id is `c~me` where the city has a public
+exchange, else the city id as today, so every existing save keeps its keys. `S.myIx` and `S.ixp` are keyed by that
+exchange id; `myIxAt(c)` gives the player's exchange in a city. Every `S.myIx[...]` read (about 55 outside the
+Multimode files) is checked for city against exchange id: most already receive an exchange id (`ixMembers()`,
+`ixSes()`, `ixMo()`, `ixCap()`); those that ask by city (`isDk()`, `snub()`, the city panel, the map, standing orders)
+move to `myIxAt()`. `isIx()` accepts `c~me` when `c` has a public exchange and the save is Wholesale; anything else is
+dropped with its `S.ixp` entry, as today.
+
+### 16. The going port rate and the member price
+
+```
+goRate(c, t) = the cheapest public exchange in c for a port of speed t: ixPortMo() there without the remote fee,
+               its cuts included (§19)
+             = PORT[t].ix where c has no public exchange (PORT[1].ix is MYIX_FEE, $1,500)
+port(n)      = the smallest PORT whose g ≥ txBwAt(n), at least 10G
+bill(n, x)   = round(TX_IXL[mf] × goRate(ixCity(x), port(n)))                 list style
+             = round(TX_IXL[mf] × goRate(...) × h_x × dkq(n)) + Σ add-ons of x  DE-KICKS style (§18)
+```
+
+The price is flat a month for a member's port size, as today's paid PNIs are flat. At `market` in a city without a
+public exchange a 100G member pays today's `MYIX_FEE`, so an older save's income only moves as members' port sizes
+differ. `compute()`'s `V.ix` in a Wholesale game sums the members' bills (worked out once per day and exchange); a
+classic game keeps `members.length × MYIX_FEE`.
+
+### 17. Members by ledger
+
+The ledger (§1) gains `ix`: the best exchange `x` of the player's that the network could join (`myIxCands()`'s rule,
+fabric not full), with its worth `V`, `bill` and gain:
+
+```
+V(n, x)   = pay × TX_PEERV × min(bw, me + bw × Σ share(m) for members m of x that n does not meet on a public
+            exchange in c)
+me        = R.demTo[id] when n has no other free path to the player (no session it keeps, no PNI in use), else 0
+gain.ix   = (V − bill) / (pay × bw)
+```
+
+`share(m)` is the member's fixed share of all traffic, so a network's traffic towards a member follows the member's
+size; the sum is kept per exchange and day. `TX_PEERV` starts at 3: real networks peer for latency and the transit port
+they need not buy, not only the list price per Gbps, and the game's own full cost of a transit Gbps is two to three
+times its list price (Context). It is the constant the simulation (§24) tunes.
+
+At its monthly decision (§5) a network that is not a member joins `x` when `gain.ix` is its best option (§20) and
+beats `thrIn`; a member leaves when `−gain.ix > thrOut` and it joined at least `TX_IXSTAY` (90) days ago; both are log
+lines, the leaving one naming its reason (too dear, the DE-KICKS bill, nothing to meet). Join days are kept sparse in
+`S.myIx[x].j = {net: day}`; members of an older save get the day the save is first loaded with milestone 2, so nobody
+leaves in its first 90 days. In a Wholesale game the day tick's join loop is skipped (`txOn()`); a classic game keeps
+it, with its `Math.random` draws, unchanged.
+
+*Why only what is not already there:* a second exchange where a network meets the same peers is worth nothing to it.
+The player's exchange grows by what is only there: the player itself under Only on my exchange, and the networks that
+followed it. That is why it is the door: a city's members come when the player closes the public door to them.
+
+### 18. DE-KICKS style, from the other side of the counter
+
+With `ms 'dk'` each exchange of the player's keeps `S.myIx[x].dk = {h, add: [{n, mo, d}]}`:
+
+- **Personalised quote** `dkq(n) = 0.95 + 0.45 × min(1, n.share / 0.03)`: the bigger the member, the more it pays.
+- **Harmonisation** once a year on the exchange's own day (`hstr(x) % 365`): `h × (1.08 + 0.07 × hash)`, capped at
+  `TX_DKH_MAX` (2); a log line in DE-KICKS's own voice.
+- **Add-ons** from the same `DK_ADDONS` names (Route Server Gold, Premium Port LEDs, …), at most three, one on average
+  every 150 days by hash, $300–1,500 a month each, added to every member's bill and announced in the log.
+- **Moods**: every member −2 a month per add-on, −5 at a harmonisation (`TX_MOOD.dk`, `TX_MOOD.harm`), so `thrOut`
+  falls and price hunters and touchy members (low loyalty, fast moods) leave first.
+
+Back to `'list'`: `dk` is dropped, and the next month's bill is the list price. Everything is `hstr()` of the salt, the
+exchange and the day; `dkTick()`'s `Math.random` is not used. *Why:* the user's joke turned around: more money per
+member, until the members' own ledgers say otherwise.
+
+### 19. The public exchange answers
+
+`txIxLoss(c, id)` runs when a network joins the player's exchange in `c` and is a member of a public exchange there (the
+city's own or a rival `c~n`), unless it left the player's exchange there less than a year before (as §8's phantom
+rule). Each public exchange it is on counts the loss: `S.tx.ixw = {'<exchange>': {n, d, p}}`, as `war` (§8): every
+`TX_IXW_N` (3) losses within a year deepen the cut by `TX_WAR_STEP` (10%) up to `TX_WAR_MAX` (30%); it holds 365 days
+after the last loss and eases a step a year; the entry is dropped at 0. `ixMul()` reads it behind `txOn()`, taking the
+deeper of it and the classic `S.ixCut` (not their product), so the two never stack past either's floor.
+
+The cut lowers `goRate()` (§16), so the player's member price at every level falls with it, and the player's own port
+on that public exchange costs less too: an exchange publishes one price list, unlike a transit seller's retention
+price (§8). DE-KICKS answers the same way and calls it a loyalty discount for members who stay. Log lines for a new,
+deeper or eased cut; a line in the exchange's panel and in Transit Authority's cuts section.
+
+### 20. The PNI setting, paid PNIs and a network's choice
+
+Terms of a PNI a network asks for, fixed on the PNI when the player accepts:
+
+| `pni` | The network pays | The player |
+| --- | --- | --- |
+| `free` | nothing (`sh` 0) | all of it, as a hand order |
+| `share` | half, or all when the player outranks it (§6) | the rest |
+| `paid` | all of it (`sh` 1) and `TX_PNIF[pf]` a month (`fee` on the PNI) | nothing; earns the fee |
+| `ix` | no PNI: the request is declined, and the network weighs joining the player's exchange | – |
+
+`ix` answers as `share` where the player runs no exchange the network could join. The ledger gains `pp`, the PNI on
+the player's terms: `cost = fee + its part of the PNI's monthly cost + its part of the setup over TX_PAYBACK (24)
+months`, `V = pay × TX_PEERV × min(bw, R.demTo[id])`, `gain.pp = (V − cost) / (pay × bw)`. Tier 1s, networks with
+`pol 'paid'` (they charge, and pay nobody) and networks with an exception are never asked to pay.
+
+`txChoose()` (§5 step 5) now takes the best gain over the options the settings leave the network: a session where the
+policy admits it (`peer`), `ix`, `pp` and transit (`tx`), each at least `thrIn`; on a tie the peering ones come first.
+Going around is the option of doing nothing: its gain is 0, and its cost is the player's, whose transit then carries
+the traffic. Income: `fee` a month per PNI in use, booked as revenue `V.pf` ("peering fees") beside `V.ix`; a dark or
+unused PNI earns nothing.
+
+**Re-pricing.** Moving to `paid` or raising `pf` marks the PNIs with networks asked to pay; at each one's next
+decision its ledger weighs the PNI on the new terms. Takes them: `fee` and `sh 1` are set. Refuses: a big network
+(§22) gives notice of a `'fee'` dispute; any other gives a month's notice (`q` on the PNI, the day it stops) and then
+stops using it: `compute()` skips it as an exit, `pniMo()` still bills the player's side (its port is the player's),
+and its row says so; it decides again at its next month. Lowering `pf` or leaving `paid` lowers or removes `fee` at
+once. PNIs ordered under `free` or `share` keep their terms; hand-ordered PNIs are never asked to pay.
+
+### 21. The policy answers, and PearingDB
+
+**Not listed** (`pdb` 0): a network decides as in milestone 1, not knowing the policy: it asks for a session or a PNI
+when that is worth it. The policy answers the same day: an admitted session starts (§6); a PNI on terms the network
+takes is filed as a request that waits for the player (`S.tx.ask`, as today: a PNI is a port and a setup the player
+orders); everything else is declined at once (`txAutoNo()`): mood `TX_MOOD.auto` (−3), `na` (90 days without asking
+for a session or a PNI), and the desk's week counts it (`D.d`, and `D.n` for the networks' own asks, so the weekly
+line can say "4 asks declined by your policy"). Milestone 1's waiting `peer` request under a refusing policy is gone;
+the network weighs its other options at its next decision, a month later.
+
+**Listed**: the network reads the policy and terms before it asks: its options are only those the settings leave it
+(§20), it asks only for what it will take, and makes its real choice in the same decision. No auto-decline, no mood
+cost. `TX_PDB` a month under the other costs while listed; cancelling stops the fee and the reading at once.
+
+**Exceptions**: milestone 1's `ovr 'peer'` now exempts a network from every restrictive setting (sessions as under
+Open, PNIs on the terms they had, or `share`). It is set from the network's panel (Let in), and from the list of
+networks the policy declined in the last 30 days, which the market window keeps (`S.tx.dl`, at most `TX_DL` 20 entries
+`{net, k, d}`, dropped after 30 days).
+
+*Why noise as the price of not publishing:* the user's decision; it is how PeeringDB works in life, where a clear
+published policy saves both sides the emails, and it gives the listing a reason to exist.
+
+### 22. Fights over price are disputes
+
+`TX_GW` gains `'fee'` (will not pay the player's price for its PNI) and `'push'` (pushed off the public exchanges by
+Only on my exchange, and takes neither the player's exchange nor a PNI on its terms). Big here is §9's (restrictive, or
+selective with `share ≥ TX_BIG`) plus every Tier 1. The machinery is §9's: notice `ga = d + TX_NOTICE`, dispute until
+`gu = ga + TX_DISPUTE`, withdrawal at its next decision before `ga` when an option fits again (a lower level, an
+exception, a narrower reach), and `txDark()` treats `'fee'` and `'push'` as it treats `'ratio'` and `'vol'`: sessions
+everywhere (the player's exchange included) refused, PNIs dark and unbilled. The grudge follows §4. Small networks
+never dispute: they go around, buy transit, or stop using their PNI (§20).
+
+The user's "money talks" rule holds: moods and grudges only move `thrIn`, `thrOut` and gains; only a dispute or the
+player's own depeer takes a session down.
+
+### 23. The preview
+
+`txPrev()` (§9's policy preview) works for every setting: `set()` applies the new settings, the ledgers of the
+networks they touch are asked under them, and `undo()` puts the old ones back. It reports what it does today (sessions
+ended and back, possible buyers, the transit bill) and: networks sent to the player's exchange and how many of them
+would join at its price; PNIs re-priced and how many of their networks would pay, stop using them or give notice (named
+when they are big); members won or lost at a new member level or style; the month's member and PNI income before and
+after. It asks for confirmation when sessions end, PNIs could fall out of use or a notice could follow, as the window
+for a stricter policy does today.
+
+### 24. Judged by simulation
+
+`scripts/play-smart.js` gains a turn: `--restrict-at YEAR` with the settings it switches to (default: Only on my
+exchange for networks it outranks, PNIs paid at the middle level, its exchanges at market, listed), founding its own
+exchange in its biggest cities first. A rerun of the comparison (15 years; the Global backbone and Cable broker
+charters; Frankfurt and one other home; one player that stays open and one that turns at year 6) writes into
+`compare.md` what member fees and PNI income do to the money mix and the late game: income by source, the transit
+bill, members and PNIs over time, disputes, and cash at years 5, 10 and 15. Constants are adjusted once if the market
+is clearly off (`TX_PEERV`, `TX_IXL`, `TX_PNIF`), as in task 7.3.
+
+### 25. Seeded, saved, cheap
+
+- No `Math.random` in any milestone 2 path: joins and leaves at a network's slot, harmonisation and add-ons by
+  `hstr()`. A classic game takes none of it, and its day tick, own exchange and price wars are unchanged.
+- **State**, all new fields defaulted in `txNew()`/`sanitize()` and repaired there: `S.tx.pp`, `S.tx.ixw`, `S.tx.dl`;
+  on an exchange of the player's `j` and `dk`; on a PNI `fee` (a number ≥ 0, else dropped) and `q` (a day, else
+  dropped); `S.ppol` may be `'mine'`; exchange ids `c~me`. An older build opening such a save drops all of them,
+  including the player's exchanges next to public ones (its `isIx()` does not know `c~me`): it loads, poorer.
+- **Per day**: the ~11 ledgers each gain one look at each exchange of the player's they could join (the members' share
+  sum kept per exchange and day) and one PNI price; members' bills and PNI fees are summed once per compute. Measured
+  on the big-network fixture against `main` and on the Wholesale game of 2.3, with a player that runs three exchanges
+  and the paid setting.
+
+### 26. Where the code goes
+
+| What | Where |
+| --- | --- |
+| `S.tx.pp`, `ixw`, `dl` defaults and repair; `S.ppol 'mine'` repair; `fee`, `q`, `j`, `dk`, `c~me` repair | `42-transit-market.js` (`txNew`/`txFix`), `80-simulation/50-sanitize.js` |
+| Founding next to a public exchange, `myIxAt()`, the id audit | `90-actions/90-action-helpers.js`, `60-links.js`, the files that read `S.myIx` by city |
+| Going rate, member bills, members by ledger, DE-KICKS style, public exchanges' cuts | new `60-features/49-own-exchange-market.js` |
+| PNI terms, paid PNIs, re-pricing, the policy's answers, PearingDB, `'fee'`/`'push'` | new `60-features/49-paid-peering.js` (after `48-peering-disputes.js`) |
+| Ledger options and choice (`ix`, `pp`, best gain) | `45-net-ledger.js` (`txLedger`), `46-net-asks.js` (`txChoose`) |
+| `txRefuses(id, x)`, `'mine'` | `70-rules/20-exchanges.js` |
+| The card, the desk's count, the preview | `70-rules/40-peering-desk.js` |
+| `ixMul()` with `S.tx.ixw` | `70-rules/50-peering-policy.js` |
+| `V.ix`, `V.pf`, unused PNIs as exits | `80-simulation/30-compute.js`, `40-billing.js` |
+| The day tick's join loop skipped in Wholesale | `88-days/10-day-tick.js` |
+| Actions `txPol`, `txPdb`, `txLetIn` (and `foundIx` as is) | `90-actions/54-wholesale.js` |
+| Exchange panel (members, bills, cut), PNI row (fee, unused), network panel (its options, Let in) | `93-ui/70-link-panels.js`, `52-pni-list.js`, `41-networks-tab.js` |
+| Market window: member and PNI income, declined list, exchange cuts | `94-dashboard/57-transit-authority.js` |
+| Agent facade: new actions and state | `src/agent/20-commands.js`, `30-docs.js` |
+
+No file under `60-features/8*-fed*`, `89-fedplay-*` or `relay/` changes; Multimode's join terms (`89-fedplay-ix.js`) are
+only read for their shape.
+
+### Risks / trade-offs (milestone 2)
+
+- **Port prices dwarf transit prices** (Context), so at list nobody small would join or pay → `TX_PEERV` and the
+  levels are constants at the top of one file, tuned by §24; the base-game fee balance stays the separate change it is.
+- **Older saves' members leave in a wave** → 90 days' stay counted from the first load, market level at today's fee.
+- **Disputes punish a player who turns** → only big networks, a month's notice with withdrawal, and the preview names
+  them before the player confirms; that cost is the point of the turn, so it must be seen, not avoided.
+- **Noise from auto-declines** → `na` keeps each network quiet 90 days; the desk folds them into its weekly line; the
+  listing removes them.
+- **The `c~me` audit misses a read** → a missed city-keyed read would treat the public exchange as the player's; a test
+  founds next to a public exchange and checks the public one's members, sessions and the player's port there.
+- **Hot paths** → one comparison per member in `ixSes()`, sums kept per day; measured as above.
+
 ## Open Questions
 
 Settled with the user on 2026-12-12: every recommendation below is taken. Two gaps found while reading were settled the
@@ -448,3 +755,45 @@ been archived and the superseded v1 statements are re-cut as MODIFIED deltas (Mi
     already does the rest. (`peering-disputes`, "The player can depeer one network".)
 14. **Archive v1 before applying v2.** Recommend yes (Migration Plan), so the overlapping requirements become
     MODIFIED deltas instead of standing side by side. Done on 2026-12-12.
+
+### Milestone 2: settled
+
+Found while writing milestone 2 down. Settled with the user on 2026-12-12: every recommendation below is taken (the user
+chose 20, 21, 17 and 16 explicitly), so the specs and sections above stand as written.
+
+15. **Does Closed stay?** The user named three public-exchange levels (Open, Selective, Only on my exchange).
+    Recommend keeping Closed as a fourth: saves hold it, and it is the only level that refuses transit buyers on the
+    player's own exchange too. (`peering-policy`, "The peering policy is one card of separate settings".)
+16. **PearingDB or PeeringDB?** The real PeeringDB is a free non-profit database; the game's jokes already call it
+    PearingDB, and one desk text says PeeringDB. Recommend PearingDB for the listing (a pun, as every name in the game),
+    with the fee as part of the joke, and the old text left as it is.
+17. **One member price, or one per port size?** "Flat a month" read literally is one price per member. Recommend flat
+    per port size (§16): at today's prices one 100G-port price is more than a small network's whole transit bill, so
+    no small network would ever join, and Only on my exchange "under the bar" would push them all to transit.
+18. **How much is a peered Gbps worth to a network?** Recommend `TX_PEERV` = 3 times its transit price (§17), tuned by
+    the 15-year run, rather than waiting for the separate change that rebalances the base game's fees; revisit it
+    there.
+19. **Does a public exchange's cut lower the player's own port there?** Recommend yes (§19): an exchange has one price
+    list, unlike a transit seller's retention price. The alternative (members only) needs a second price per
+    exchange.
+20. **Does a paid level re-price PNIs the player already has?** Recommend yes, at each network's next decision with a
+    month's notice (§20): most of the traffic is on existing PNIs, so charging only new ones would barely show, and the
+    turn the user described would cost nothing. The alternative is to grandfather them.
+21. **A small network that will not pay: stop using its PNI, or keep it free?** Recommend it stops using it while the
+    player keeps paying its port (§20): a visible cost of overcharging that the player ends by lowering the price, an
+    exception or giving the PNI up.
+22. **Should the policy order PNIs on the player's terms by itself?** Recommend no in this milestone: a PNI is a port
+    and a setup, so it waits for the player as today; the PNI requests on the player's terms are what "the requests
+    the policy leaves open" means. An intern could take it later.
+23. **Should the paid PNI level have a reach, as Only on my exchange does?** Recommend no: Tier 1s, networks with their
+    own paid policy and the player's exceptions are never asked; everyone else is, and an exception covers the rest.
+24. **Selective on the player's own exchange.** v1 refuses networks under the bar there too, so under Selective a
+    small member would pay without peering with the player and soon leave. Recommend keeping that rule: Only on my
+    exchange is the level that admits them there, and Selective stays the plain one.
+25. **Members' first months.** Recommend `TX_IXSTAY` = 90 days before a member may leave, counted for an older save's
+    members from the day it is first loaded with milestone 2, so an update starts no exodus.
+26. **Rival exchanges in the same city.** Recommend that every public exchange in the city counts (the city's own and
+    its rivals `c~n`): each counts its own losses and cuts, and the going rate is the cheapest of them, as the street
+    price is the cheapest seller's.
+27. **A transit customer on the player's exchange.** Recommend it stays a member and pays (it peers with the other
+    members), its worth counting only the other members, since a customer does not peer with the player.
