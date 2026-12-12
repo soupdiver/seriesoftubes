@@ -14,6 +14,14 @@ function txFix(s){const o=s.tx&&typeof s.tx==='object'&&!Array.isArray(s.tx)?s.t
   n.cut=int(o.cut,0,TX_CUT.length-1,0);n.bar=int(o.bar,0,TX_BAR.length-1,0);
   if(o.no&&typeof o.no==='object'&&!Array.isArray(o.no))for(const k of Object.keys(o.no))if(isNet(k)&&Number.isFinite(o.no[k]))n.no[k]=Math.round(o.no[k]);
   s.tx=n;}
+/* A save's transit customers and prospects (sanitize(), right after the customer lists, before anything points at them).
+   Only a Wholesale game that is not a Hyperscaler has them (read from the raw save as sanitize() will settle it: a
+   Hyperscaler sells cloud only and picks its charter before customers come). Each names a network on the map, not merged
+   away nor another player's, in a known city at a real Gbps and price, and a network buys or asks once. */
+function txBizFix(s){const r=s.rules,on=s.mode==='normal'&&!s.scn&&!!r&&typeof r==='object'&&Array.isArray(r.mods)&&r.mods.includes('wholesale')&&s.charter!=='hyper',
+  gone=id=>!!(s.merged&&typeof s.merged==='object'&&isFinite(s.merged[id])),seen=new Set(),
+  ok=b=>b.type!=='tcust'||on&&isNet(b.net)&&!NET[b.net].fed&&!gone(b.net)&&isCity(b.city)&&b.bw>0&&b.rate>0&&!seen.has(b.net)&&!!seen.add(b.net);
+  s.biz=s.biz.filter(ok);s.offers=s.offers.filter(ok);}
 /* Street price: what transit sells for in a city, $/Gbps a month. The downstream ISP's rate times what the player pays
    there for transit (region, thin market, hand-set markets) and the bandwidth market, so the price map mirrors the cost map. */
 const street=c=>BIZ_T.isp.rate*regionMult(c)*mkt();

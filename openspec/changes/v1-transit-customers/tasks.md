@@ -83,7 +83,7 @@ per behaviour, no wording or layout pins.
 - [x] 5.5 In a Wholesale game count live transit customers toward `t1Club()`'s 20 sessions, without changing
       `R.sessions`; verify with a test that 12 sessions and 8 customers meet the requirement and the same game without
       the option does not
-- [ ] 5.6 Repair on load: drop `tcust` customers and offers whose network is unknown, merged or a player's, or whose
+- [x] 5.6 Repair on load: drop `tcust` customers and offers whose network is unknown, merged or a player's, or whose
       game is not Wholesale; verify with a save-and-reload test and a damaged-import test
 - [ ] 5.7 Measure: `npm run perf -- --base-ref origin/main` on the big-network fixture, plus one timing of a
       Wholesale game with at least 30 transit customers; record both tables in the change's notes; anything slower
@@ -100,7 +100,7 @@ per behaviour, no wording or layout pins.
 - [ ] 6.3 (Build last in this group, after 6.4 and a first playable pass.) Add the price view `96-map/87-price-layer.js` with its control and legend, for the WebGL map and the 2D
       fallback, reading the daily price table; verify both renderers by hand, that the map is unchanged when the view
       is off, and that `npm test -- --slow tests/frame-pacing.slow.test.js` stays green
-- [ ] 6.4 Show transit customers in the customer lists and overviews under the network's name, and mark the network's
+- [x] 6.4 Show transit customers in the customer lists and overviews under the network's name, and mark the network's
       own panel as a customer since a date; verify by hand and through the game server's `network` read
 - [ ] 6.5 Classify the new view actions in the agent facade and add one short section on Wholesale to
       `docs/ARCHITECTURE.md` (the `60-features/` row) and a bullet under `## [Unreleased]` in `CHANGELOG.md`; verify

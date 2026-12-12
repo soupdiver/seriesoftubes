@@ -7749,6 +7749,8 @@
 "transfer.that_link_is_incomplete_or_damaged":"링크가 불완전하거나 손상됐어요. 전체를 다시 복사하세요.",
 "transfer.this_browser_cannot_open_transfer_links":"이 브라우저에서는 전송 링크를 열 수 없어요. 대신 저장 파일을 사용하세요.",
 "transit_market.transit_customer_a_network_on_the_map":"트랜짓 고객 (지도 위의 네트워크)",
+"transit_market.your_customer":"내 고객",
+"transit_market.your_transit_customer_since":"{date}부터 내 트랜짓 고객",
 "transit_prospects.why_cut":"지금은 {up}에서 트랜짓을 구매 중. 당신의 가격이 시세보다 {p}% 저렴합니다.",
 "transit_prospects.why_street":"지금은 {up}에서 트랜짓을 구매 중이며, 시세 가격이면 갈아탑니다.",
 "tutorial.businesses_pop_up_as_bubbles_on":"지도에 기업이 $ 말풍선으로 나타나요. 거래를 열고 첫 고객과 계약하세요.",

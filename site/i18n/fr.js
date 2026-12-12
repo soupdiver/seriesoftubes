@@ -7747,6 +7747,8 @@
 "transfer.that_link_is_incomplete_or_damaged":"Ce lien est incomplet ou abîmé. Copie-le à nouveau, en entier.",
 "transfer.this_browser_cannot_open_transfer_links":"Ce navigateur ne sait pas ouvrir les liens de transfert. Utilise plutôt un fichier de sauvegarde.",
 "transit_market.transit_customer_a_network_on_the_map":"Client transit (un réseau de la carte)",
+"transit_market.your_customer":"Votre client",
+"transit_market.your_transit_customer_since":"Votre client transit depuis {date}",
 "transit_prospects.why_cut":"Achète aujourd'hui du transit chez {up} ; ton prix est {p} % sous le prix du marché.",
 "transit_prospects.why_street":"Achète aujourd'hui du transit chez {up}, et changera au prix du marché.",
 "tutorial.businesses_pop_up_as_bubbles_on":"Les entreprises apparaissent sous forme de bulles $ sur la carte. Ouvre Offres et signe ton premier client.",
