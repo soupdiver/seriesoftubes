@@ -21,3 +21,11 @@ function txWarDay(d){if(!txOn())return;const W=S.tx.war;let ch=false;
     if(was>0){e.p=Math.round(Math.max(0,was-TX_WAR_STEP)*100)/100;e.d=d;ch=true;}
     if(!(e.p>0))delete W[k];if(was>0&&NET[s]&&isCity(c))txWarSay(s,c,e.p,was);}
   if(ch)txPx(true);}
+// A city's running cuts, a line each: who, how much, since (the city panel's Transit tab and Transit Authority).
+const txCutSec=c=>!txOn()?'':(txPx().w[c]||[]).map(([s,p])=>{const e=S.tx.war[s+'|'+c];
+  return e&&NET[s]?`<div class="meta">📉 ${tr('price_cuts.line',{net:esc(NET[s].name),p:Math.round(p*100),date:dateStr(e.d)})}</div>`:'';}).join('');
+// Transit Authority's section: every city with a cut, the deepest first, with its street price now and the way there.
+function taCuts(){const t=txPx(),l=Object.keys(t.w).filter(isCity).sort((a,b)=>txCutIn(t,b,null)-txCutIn(t,a,null)||(a<b?-1:1));if(!l.length)return '';
+  return `<div class="panel2 ta-war"><h3>📉 ${tr('price_cuts.title')}</h3><p class="meta" style="margin-top:0">${tr('price_cuts.lead')}</p>`
+    +l.map(c=>`<div class="row ta-w"><div class="grow"><div class="nm">${CITY[c].name}</div>${txCutSec(c)}<div class="meta">${tr('transit_authority.street_price')} <b>${taPx(t.p[c])}</b>`
+      +`${S.pops[c]?` · ${tr('transit_authority.your_price')} <b>${taPx(t.p[c]*(1-TX_CUT[S.tx.cut]))}</b>`:''}</div></div>${btn(tr('common.go_there'),'taGo',{city:c},'ghost sm')}</div>`).join('')+'</div>';}

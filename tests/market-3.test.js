@@ -82,4 +82,23 @@ test('a running cut survives saving and loading, with its street price', t => {
   assert.equal(prices(ev).fra, p);
   assert.deepEqual(errors, []);
 });
+
+test('the city panel and Transit Authority say who cut, and a classic game has none of it', t => {
+  const { ev, errors } = game(t);
+  const [s, [a]] = rivals(ev), name = ev(`NET['${s}'].name`), q = "document.querySelector('#modalCard .ta-war [data-act=taGo]')";
+  ev("ACT.taOpen({t:'home'})");
+  assert.equal(ev(`${q}===null`), true, 'no cut, no section');
+  assert.ok(!ev("txCitySec('fra',S.pops.fra)").includes(name));
+  ev(`closeModal();txLoss('${a}','fra');txLoss('${a}','fra')`);
+  assert.ok(ev("txCitySec('fra',S.pops.fra)").includes(name), "the city's Transit tab names the seller");
+  assert.ok(!ev("txCitySec('ams',null)").includes(name), 'another city does not');
+  ev("ACT.taOpen({t:'home'})");
+  assert.ok(ev("document.querySelector('#modalCard .ta-war').textContent").includes(name), 'so does the market window');
+  ev(`${q}.click()`);
+  assert.deepEqual(J(ev, 'UI.sel'), { type: 'city', id: 'fra' }, '"go there" opens the city');
+  // Classic: no loss is counted and nothing is shown.
+  ev("beginGame('C','fra',{mode:'normal',preset:'oncall'});if(UI.pendGame)ACT.pitchSkip();closeModal();" + SETUP + `;txLoss('${a}','fra');txLoss('${a}','fra');txWarDay(S.day+999)`);
+  assert.deepEqual(J(ev, '[txOn(),S.tx.war,txCitySec("fra",S.pops.fra)]'), [false, {}, '']);
+  assert.deepEqual(errors, []);
+});
 })();
