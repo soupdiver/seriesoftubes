@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The project follows
 - Signing one of the shark's deals by hand can no longer bankrupt you on the spot. As when he signs at the desk, the deal now waits until your cash covers his commission, and the game tells you how much he wants. (#571)
 - Banks no longer offer Outcast players a loan that asks them to peer at a public exchange, a condition they could never meet. (#574)
 - A new challenge option, Wholesale, lets the real networks on the map buy transit from you instead of made-up ISPs. Small networks that pay an upstream in a city where you have a POP ask to buy from you, more of them the further under the street price you sell; once they sign, their traffic and that of their own customers comes in on their port, and they stop peering with you for free. Your peering policy now decides who has to buy: Selective refuses networks under a traffic bar you choose, Closed refuses every network that buys transit, and a preview shows what a stricter policy ends before you confirm. The new Transit Authority window shows your customers, your wholesale discount and the cities where transit is dearest.
+- Peering offers no longer appear and vanish again when your traffic sits right at a network's minimum. Once a selective network, or one that only peers over PNIs, finds your traffic big enough at the end of a day, it keeps saying yes until your traffic falls 10% below what it asks for.
 
 ## [5.13.2] — 2026-12-09
 
