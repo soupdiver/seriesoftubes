@@ -11,7 +11,7 @@ player sees it.
 ### Requirement: Each network works out what it pays and what it could pay
 In a Wholesale game each network that buys transit SHALL work out, when it decides: what it pays per month today for
 the transit it needs, the price of its best alternative among the cheapest seller in its city, the player's offer and
-peering with the player, and how well the player serves its city. What it pays is a contract, not its seller's list
+peering with the player (on its terms, see `paid-peering`), and how well the player serves its city. What it pays is a contract, not its seller's list
 price. These follow from what the network is and from the player's traffic with it; nothing else is simulated.
 
 #### Scenario: A network on a dear seller
@@ -26,6 +26,11 @@ price. These follow from what the network is and from the player's traffic with 
 #### Scenario: A seller's cut is paid as it is
 - **WHEN** a network's seller has cut its price in the city to the street price or under it
 - **THEN** the network pays that cut price
+
+#### Scenario: The player's peering prices count too
+- **WHEN** the player charges for peering, with a member price on its exchange and a paid PNI setting
+- **THEN** a network that does not reach the player for free also weighs joining the player's exchange at its price
+  and a PNI on the player's terms
 
 #### Scenario: Peering is worth the traffic it saves
 - **WHEN** a network exchanges more traffic with the player
