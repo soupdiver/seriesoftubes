@@ -31,9 +31,12 @@ function pdeskLine(x){const pol=tr(PPOL_N[x.p]||PPOL_N.open);if(!x.a)return trn(
 // three choices and what the chosen one does.
 // In a Wholesale game Selective has a bar (its row only there) and the choices say who they leave free to buy transit.
 function pdeskCard(){const p=ppol(),r=S.pdeskRep,open=leftFolded('ppol'),tx=txOn();
-  return `<div class="row ppolr"><div class="grow"><div class="nm">🤝 ${tr('common.peering_policy')}: ${tr(PPOL_N[p])}${tx&&p==='selective'?` · ${txBarL(S.tx.bar)}`:''}</div>${r&&r.w>=Math.floor(S.day/7)-1&&(r.a||r.d)?`<div class="meta">${esc(pdeskLine(r))}</div>`:''}</div>${foldB(tr('connections.change'),'leftFold',{k:'ppol'},open,'ghost sm',tr('common.change_name',{name:tr('common.peering_policy')}))}</div>${open?`<div class="ppolx"><div class="seg">${PPOL.map(x=>btn(tr(PPOL_N[x]),'peerPol',{p:x},p===x?'sm':'ghost sm')).join('')}</div>
-  ${tx&&p==='selective'?`<div class="meta">${tr('peering_desk.refuse_networks_under')}</div><div class="seg">${TX_BAR.map((_,i)=>btn(txBarL(i),'peerPol',{p,bar:i},S.tx.bar===i?'sm':'ghost sm')).join('')}</div>`:''}
-  <p class="meta">${tx?tr(PPOL_TX_D[p]):tr(PPOL_D[p])}</p></div>`:''}`;}
+  return `<div class="row ppolr"><div class="grow"><div class="nm">🤝 ${tr('common.peering_policy')}: ${tr(PPOL_N[p])}${tx&&p==='selective'?` · ${txBarL(S.tx.bar)}`:''}</div>${r&&r.w>=Math.floor(S.day/7)-1&&(r.a||r.d)?`<div class="meta">${esc(pdeskLine(r))}</div>`:''}</div>${foldB(tr('connections.change'),'leftFold',{k:'ppol'},open,'ghost sm',tr('common.change_name',{name:tr('common.peering_policy')}))}</div>${open?ppolPick():''}`;}
+// The three choices, the bar and what the chosen one does; also in Transit Authority (ta: its buttons come back to it).
+function ppolPick(ta){const p=ppol(),tx=txOn(),a=x=>ta?{...x,ta:1}:x;
+  return `<div class="ppolx"><div class="seg">${PPOL.map(x=>btn(tr(PPOL_N[x]),'peerPol',a({p:x}),p===x?'sm':'ghost sm')).join('')}</div>
+  ${tx&&p==='selective'?`<div class="meta">${tr('peering_desk.refuse_networks_under')}</div><div class="seg">${TX_BAR.map((_,i)=>btn(txBarL(i),'peerPol',a({p,bar:i}),S.tx.bar===i?'sm':'ghost sm')).join('')}</div>`:''}
+  <p class="meta">${tx?tr(PPOL_TX_D[p]):tr(PPOL_D[p])}</p></div>`;}
 /* ---------- Wholesale: what a policy change does ---------- */
 const PPOL_TX_D={open:N_('peering_desk.open_desc_tx'),selective:N_('peering_desk.selective_desc_tx'),closed:N_('peering_desk.closed_desc_tx')};
 const txBarL=i=>new Intl.NumberFormat(LANG,{style:'percent',maximumFractionDigits:1}).format(TX_BAR[i]);
@@ -51,11 +54,11 @@ function txPolPreview(p,bar){
   const per=!S.transit.length?null:g>=1?R.cost.transit/g:tc/S.transit.length,dem=lost.reduce((x,id)=>x+(R.demTo[id]||0),0);
   return {end,back,lost:lost.length,buy,mo:per===null?null:Math.round(dem*per)};}
 // A window before a change that ends sessions: what ends, who may buy instead, and about what it adds to the transit bill.
-function txPolModal(p,bar,v){const pol=tr(PPOL_N[p])+(p==='selective'?` · ${txBarL(bar)}`:'');
+function txPolModal(p,bar,v,ta){const pol=tr(PPOL_N[p])+(p==='selective'?` · ${txBarL(bar)}`:'');
   return `<div class="eyebrow">${tr('common.peering_policy')}</div><h2 style="font-size:26px">${tr('peering_desk.switch_to_pol',{pol})}</h2>
   <div class="kv"><span>${tr('peering_desk.sessions_that_end')}</span><b>${v.end}</b></div>${v.back?`<div class="kv"><span>${tr('peering_desk.sessions_that_come_back')}</span><b>${v.back}</b></div>`:''}
   <div class="kv"><span>${tr('peering_desk.possible_transit_buyers')}</span><b>${v.buy}</b></div>${v.mo!==null?`<div class="kv"><span>${tr('peering_desk.extra_transit_estimate')}</span><b>+${tr('common.price_mo',{price:fmt$(v.mo)})}</b></div>`:''}
   <p class="note">${tr('peering_desk.refused_networks_note')}</p>
-  <div class="btns">${btn(tr('peering_desk.switch'),'peerPol',{p,bar,ok:1},'pink')}${btn(tr('common.cancel'),'closeModal',{},'ghost')}</div>`;}
+  <div class="btns">${btn(tr('peering_desk.switch'),'peerPol',ta?{p,bar,ok:1,ta:1}:{p,bar,ok:1},'pink')}${btn(tr('common.cancel'),ta?'taOpen':'closeModal',{},'ghost')}</div>`;}
 // Who may buy instead: a network that pays someone for transit and would take your price.
 const txBuyer=id=>{const n=NET[id];return !!(n&&n.up&&n.up.length)&&txWins(id);};
