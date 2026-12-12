@@ -17,6 +17,7 @@
    (dryRun) or read off the game's own link window first, and optics go in only where the link panel offers them.
      node scripts/play-smart.js [URL=http://127.0.0.1:7781/mcp] [--weeks 52] [--every 13] [--floor 2000000]
        [--expand 8,30] (weeks to try a new city) [--log FILE] (also write the log there)
+       [--debug FILE] (every line of the game's own log, as it came)
    A token: SOT_MCP_TOKEN=… (sent as Authorization: Bearer). */
 const fs = require('node:fs');
 
@@ -25,6 +26,7 @@ const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] :
 const URL_ = argv.find((a, i) => !a.startsWith('--') && (i === 0 || !argv[i - 1].startsWith('--'))) || 'http://127.0.0.1:7781/mcp';
 const WEEKS = +opt('--weeks', 52), EVERY = +opt('--every', 13), FLOOR = +opt('--floor', 2e6);
 const EXPAND = opt('--expand', '8,30').split(',').filter(Boolean).map(Number), LOG = opt('--log', null);
+const DEBUG = opt('--debug', null); // a file for every line of the game's log, as it came
 const SERVED_OK = 0.97;
 
 /* ---------- MCP over HTTP ---------- */
@@ -55,7 +57,7 @@ const out = LOG ? fs.createWriteStream(LOG) : null;
 const say = s => { console.log(s); if (out) out.write(s + '\n'); };
 const note = (s) => say(`W${String(week).padStart(2)} ${dateOf(today)}  ${s}`);
 let dateOf = d => 'day ' + d;
-const k$ = x => (Math.abs(x) >= 1e6 ? (x / 1e6).toFixed(2) + 'M' : Math.round(x / 1000) + 'k');
+const k$ = x => (Math.abs(x) >= 1e6 ? (x / 1e6).toFixed(2) + 'M' : Math.abs(x) >= 1000 ? Math.round(x / 1000) + 'k' : String(Math.round(x)));
 const pct = x => Math.round(x * 100) + '%';
 
 // What every action did, kept for the summary.
@@ -348,8 +350,8 @@ async function market() {
     if (served(c) >= SERVED_OK && !room && (await routerUp(c, `room for ${what}`))) { await look(); if ((await act('accept', { id: o.id }, `${what}: after the router`)).ok) { tally('signed'); continue; } }
     if (o.exp - today <= 7) await act('decline', { id: o.id }, `${what}: ${c} cannot carry it (served ${pct(served(c))}, routers ${pct(rtrUse(c))})`);
   }
-  // Haggles: match up to 15% off, meet halfway up to 30%, else let go.
-  for (const b of ((await st('biz')) || []).filter(b => b.type === 'tcust' && b.hag)) {
+  // Haggles (transit customers and classic ones alike): match up to 15% off, meet halfway up to 30%, else let go.
+  for (const b of ((await st('biz')) || []).filter(b => b.hag)) {
     const off = 1 - b.hag.rate / b.rate, k = off <= 0.15 ? 'renewMatch' : off <= 0.30 ? 'renewMeet' : 'renewLet';
     await act(k, { id: b.id }, `${b.name} (${b.bw}G in ${b.city}) haggles ${pct(off)} off $${b.rate}`);
   }
@@ -394,16 +396,19 @@ async function snapshot() {
 }
 const MK = {}; const mk = k => { MK[k] = (MK[k] || 0) + 1; };
 const ev = (s, k) => { if (k) mk(k); note('EV  ' + s); };
-const MKT_LOG = /asks|now peers|exception|cut its|cuts its|eases|ended its|notice|depeer|dispute|did not renew|left|leaves|haggle|grudge|transit customer|price war|Peering desk|switch/i;
+const MKT_LOG = /asks|now peers|exception|cut its|cuts its|eases|ended its|notice|depeer|dispute|renew|cancelled|walked away|left|leaves|haggle|grudge|transit customer|price war|Peering desk|switch/i;
+const dbg = DEBUG ? fs.createWriteStream(DEBUG) : null;
 async function events(log) {
+  if (dbg) for (const l of log || []) dbg.write(`W${week} ${l}\n`);
   const now = await snapshot(), was = SEEN; SEEN = now;
   for (const l of log || []) if (MKT_LOG.test(l) && !/^.{0,20}(Annie|Kevin|Fiona)/.test(l)) ev('log: ' + l.slice(0, 220));
   if (!was) return;
-  const tc = x => new Map(x.biz.filter(b => b.type === 'tcust').map(b => [b.id, b]));
-  const A = tc(was), B = tc(now);
+  // Transit customers signed and gone; every customer gone (classic ones too: the business revenue), every haggle.
+  const tc = x => new Map(x.biz.filter(b => b.type === 'tcust').map(b => [b.id, b])), all = x => new Map(x.biz.map(b => [b.id, b]));
+  const A = tc(was), B = tc(now), A2 = all(was), B2 = all(now);
   for (const [id, b] of B) if (!A.has(id)) ev(`signed: ${b.name} ${b.bw}G in ${b.city} at $${b.rate}/Gbps`, 'signed');
-  for (const [id, b] of A) if (!B.has(id)) ev(`gone: ${b.name} ${b.bw}G in ${b.city} ($${Math.round(b.bw * b.rate)}/mo)`, 'gone');
-  for (const [id, b] of B) { const o = A.get(id); if (o && o.rate !== b.rate) ev(`repriced: ${b.name} $${o.rate} -> $${b.rate}/Gbps`, 'repriced'); if (o && !o.hag && b.hag) ev(`haggle: ${b.name} asks $${b.hag.rate} (from $${b.rate})`, 'haggle'); }
+  for (const [id, b] of A2) if (!B2.has(id) && b.type !== 'event') ev(`gone: ${b.type === 'tcust' ? 'transit customer' : b.type} ${b.name} ${b.bw}G in ${b.city}${b.city2 ? '-' + b.city2 : ''} ($${k$(b.bw * b.rate)}/mo, mood ${Math.round(b.mood)})`, b.type === 'tcust' ? 'gone' : 'classic gone');
+  for (const [id, b] of B2) { const o = A2.get(id); if (o && o.rate !== b.rate) ev(`repriced: ${b.name} (${b.type}) rate ${o.rate} -> ${b.rate}`, 'repriced'); if (o && !o.hag && b.hag) ev(`haggle: ${b.name} asks $${b.hag.rate} (from $${b.rate})`, 'haggle'); }
   const W0 = was.tx.war || {}, W1 = now.tx.war || {};
   for (const k of new Set([...Object.keys(W0), ...Object.keys(W1)])) {
     const p0 = (W0[k] || {}).p || 0, p1 = (W1[k] || {}).p || 0, [s, c] = k.split('|');
