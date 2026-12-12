@@ -87,4 +87,4 @@ const txLoyal=id=>(hstr(S.asn+'|'+id)%31-5)/100;
 const txWins=id=>TX_CUT[S.tx.cut]>txLoyal(id);
 // The day's market step, after the day's events: today's street prices, the weekly round of prospects
 // (43-transit-prospects.js), then the networks whose day of the month it is (45-net-ledger.js).
-function txDay(d){txPx(true);txRound(d);txLedgerDay(d);}
+function txDay(d){txPx(true);txRound(d);txLedgerDay(d);txWarDay(d);}

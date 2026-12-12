@@ -40,7 +40,7 @@ function txRound(d){if(!txOn()||d%7)return;for(const k in S.tx.no)if(!(S.tx.no[k
   for(const {n,city} of txQual().sort((a,b)=>h(a)-h(b))){if(open++>=TX_OPEN)break;const exp=d+TX_DAYS,bw=txBw(n);
     S.offers.push({id:uid(),city,city2:null,name:n.name,type:'tcust',net:n.id,bw,rate:txC(txQuote(city,bw,n.id)),mk:mkt(),reqs:[],exp});S.tx.no[n.id]=exp+TX_NO_EXPIRE;}}
 // A declined prospect does not ask again for a while; a signed one needs no cool-down.
-function txAnswer(o,yes){if(!o||o.type!=='tcust'||!o.net||!S.tx)return;if(yes){delete S.tx.no[o.net];txMood(o.net,'sign');}else S.tx.no[o.net]=S.day+TX_NO_DECLINE;}
+function txAnswer(o,yes){if(!o||o.type!=='tcust'||!o.net||!S.tx)return;if(yes){delete S.tx.no[o.net];txMood(o.net,'sign');txLoss(o.net,o.city);}else S.tx.no[o.net]=S.day+TX_NO_DECLINE;}
 // Why it called, on its card: whom it buys from today, its own street price (at its size), and how far under it you are.
 function txWhy(o){if(!o||o.type!=='tcust'||!NET[o.net])return '';const u=NET[ANC[o.net][0]],s=txStreet(o.city,o.bw,o.net),p=Math.round((1-o.rate/Math.max(1e-9,s))*100),v={up:esc(u?u.name:''),price:txFmt(s)};
   return `<div class="meta">🤝 ${p>0?tr('transit_prospects.why_cut_own',{...v,p}):tr('transit_prospects.why_street_own',v)}</div>`;}
