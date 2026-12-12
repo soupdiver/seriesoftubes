@@ -17,13 +17,16 @@ const txWall=n=>!!(n.cn||n.kr)||[].concat(n.cc||[]).some(c=>c==='CN'||c==='KR'||
 // Who reaches you for free: in a session on one of your exchanges, or with a PNI (ordered or lit). Being in a peer's
 // cone does not count: that network still pays its upstream.
 function txFree(){const s=new Set();for(const c in S.ixp)for(const id of ixSessions(c))s.add(id);for(const p of S.pni)s.add(p.net);return s;}
-// Could this network buy from you at all (who it is, not your price or your service)?
-const txCan=(n,free)=>!!(n.up&&n.up.length)&&(n.type==='eye'||n.type==='t2')&&n.pol!=='paid'&&!txWall(n)&&!merged(n.id)&&!free.has(n.id)&&!txCust(n.id)&&!S.offers.some(o=>o.net===n.id)&&!(S.tx.no[n.id]>S.day);
+// Could this network ever buy transit from you (who it is)? And today (not your price or your service): it reaches you
+// for nothing, already buys or asks, cools down after a no, or holds a grudge (45-net-ledger.js).
+const txKind=n=>!!(n.up&&n.up.length)&&(n.type==='eye'||n.type==='t2')&&n.pol!=='paid'&&!txWall(n)&&!merged(n.id);
+const txCan=(n,free)=>txKind(n)&&!free.has(n.id)&&!txCust(n.id)&&!S.offers.some(o=>o.net===n.id)&&!(S.tx.no[n.id]>S.day)&&!txGrudge(n.id);
 // Where it buys: the first of its own cities where you have a working POP.
 const txCity=n=>n.pops.find(c=>popUp(c)&&bizCity(c))||null;
-// How much: its share of the internet, on a port-like step, from 10 Gbps to what your customer level takes.
+// How much: its share of the internet (times f, its growth: txBwAt()), on a port-like step, from 10 Gbps to what your
+// customer level takes.
 const txCap=()=>TX_CAPS[clamp(lvl()-BIZ_T.tcust.lv,0,TX_CAPS.length-1)];
-function txBw(n){const v=n.share*TX_VOL,s=TX_STEP.reduce((a,x)=>Math.abs(Math.log(x/v))<Math.abs(Math.log(a/v))?x:a,TX_STEP[0]);
+function txBw(n,f=1){const v=n.share*TX_VOL*f,s=TX_STEP.reduce((a,x)=>Math.abs(Math.log(x/v))<Math.abs(Math.log(a/v))?x:a,TX_STEP[0]);
   return clamp(s,10,txCap());}
 // Every network that would sign today, with its city: eligible, the price wins, the service holds.
 function txQual(){if(!txOn()||!R||lvl()<BIZ_T.tcust.lv||!(reachSolo()>0.99))return [];const free=txFree(),out=[];
@@ -37,7 +40,7 @@ function txRound(d){if(!txOn()||d%7)return;for(const k in S.tx.no)if(!(S.tx.no[k
   for(const {n,city} of txQual().sort((a,b)=>h(a)-h(b))){if(open++>=TX_OPEN)break;const exp=d+TX_DAYS,bw=txBw(n);
     S.offers.push({id:uid(),city,city2:null,name:n.name,type:'tcust',net:n.id,bw,rate:txC(txQuote(city,bw,n.id)),mk:mkt(),reqs:[],exp});S.tx.no[n.id]=exp+TX_NO_EXPIRE;}}
 // A declined prospect does not ask again for a while; a signed one needs no cool-down.
-function txAnswer(o,yes){if(!o||o.type!=='tcust'||!o.net||!S.tx)return;if(yes)delete S.tx.no[o.net];else S.tx.no[o.net]=S.day+TX_NO_DECLINE;}
+function txAnswer(o,yes){if(!o||o.type!=='tcust'||!o.net||!S.tx)return;if(yes){delete S.tx.no[o.net];txMood(o.net,'sign');}else S.tx.no[o.net]=S.day+TX_NO_DECLINE;}
 // Why it called, on its card: whom it buys from today, its own street price (at its size), and how far under it you are.
 function txWhy(o){if(!o||o.type!=='tcust'||!NET[o.net])return '';const u=NET[ANC[o.net][0]],s=txStreet(o.city,o.bw,o.net),p=Math.round((1-o.rate/Math.max(1e-9,s))*100),v={up:esc(u?u.name:''),price:txFmt(s)};
   return `<div class="meta">🤝 ${p>0?tr('transit_prospects.why_cut_own',{...v,p}):tr('transit_prospects.why_street_own',v)}</div>`;}
