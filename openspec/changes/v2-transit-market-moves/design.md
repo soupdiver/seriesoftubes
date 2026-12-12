@@ -223,13 +223,15 @@ Copied from Multimode's shapes, keyed by NET id and counted in game days:
   (restrictive Tier 1 300, selective `t2`/`t1` 400, others none). `txMiss(cond, pair)` is `fedCondMiss` without the
   rpki, tier1 and ai lines.
 - **Pair** `txPair(n)`: `fedPair`'s formula. `in = R.demTo[id]` Gbps (what the player's side pulls from it), `out =
-  in × (my content + 100) / (their content + 100)`; their content by type (cdn 900, t1 400, t2 400, eye 100); mine
+  in × (my content + 100) / (their content + 100)`; their content by type (cdn 900, eye 100, t1 and t2 `TX_CONT` = 50: a carrier's own content is not what it sends you,
+  and with Multimode's 400 the ratio tops out at 2.2, so drift could never fire; at 50 a restrictive Tier 1 gives notice
+  from about 57% of the player's traffic being content, a selective one from 80%); mine
   from a copy of `fedMixNow()`'s body (`txMyMix()`, with transit customers counted at their type's content share),
   never `fedMyMix()`, which caches in the Multimode runtime.
 - **Drift** (§5 step 3), for networks with `pol` restrictive, or selective with `share ≥ TX_BIG` (1%), that peer with
   the player: notice when `out ≥ 1` Gbps and `out / in > maxRatio × TX_DRIFT` (1.5, `fedDepeerDrift`'s hysteresis),
   or when `in < minG / 2`. Only the player sending too much counts, as the receiving network carries it.
-  The notice is a grudge entry with `ga = day + TX_NOTICE` (30) and `gu = ga + TX_DISPUTE` (180); at its next decision
+  The notice is a grudge entry with `ga = day + TX_NOTICE` (31: one more than `TX_SLOT`, so the network decides once more before it takes effect) and `gu = ga + TX_DISPUTE` (180); at its next decision
   before `ga` the network checks again without the hysteresis and withdraws when it fits.
 - **Effect** `txDark(id) = txOn() && (grudge in effect || ovr[id].k === 'cut')`: `txRefuses()` refuses it (one line,
   before the policy), `peerOk()` gives the grudge as its reason, `compute()` skips its PNIs when building exits, and
