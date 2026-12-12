@@ -28,9 +28,9 @@ Object.assign(ACT,{
    in three), or let them go. */
 function clHagOf(id){const b=S.biz.find(x=>x.id===id);return b&&b.hag?b:null;}
 Object.assign(ACT,{
-  renewMatch:({id})=>{const b=clHagOf(id);if(!b)return;clRenew(b,b.hag.rate);clNote('ren');toast(tr('lifecycle.matched',{name:esc(b.name)}),'good');sfx('coin');after();},
+  renewMatch:({id})=>{const b=clHagOf(id);if(!b)return;txHagMood(b,b.hag.rate);clRenew(b,b.hag.rate);clNote('ren');toast(tr('lifecycle.matched',{name:esc(b.name)}),'good');sfx('coin');after();},
   renewMeet:({id})=>{const b=clHagOf(id);if(!b)return;const mid=clMid(b);
-    if(clR(b,'meet')<salesMeet()){clRenew(b,mid);clNote('ren');toast(tr('lifecycle.meet_yes',{name:esc(b.name),price:fmt$(clBill(b,b.rate))}),'good');sfx('coin');}
+    if(clR(b,'meet')<salesMeet()){txHagMood(b,mid);clRenew(b,mid);clNote('ren');toast(tr('lifecycle.meet_yes',{name:esc(b.name),price:fmt$(clBill(b,b.rate))}),'good');sfx('coin');}
     else{clGone(b,'cheap');toast(tr('lifecycle.meet_no',{name:esc(b.name)}),'bad');sfx('err');}after();},
   renewLet:({id})=>{const b=clHagOf(id);if(!b)return;clGone(b,'cheap');toast(tr('lifecycle.let_go',{name:esc(b.name)}),'');after();},
 });
