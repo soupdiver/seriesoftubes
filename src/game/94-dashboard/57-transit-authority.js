@@ -24,7 +24,7 @@ function taHome(cs){const mo=cs.reduce((a,b)=>a+bizMo(b),0),g=cs.reduce((a,b)=>a
   let h=`<div class="dgrid bz-tiles">${bazTile(tr('common.customers'),cs.length,fmtG(g))}${bazTile(tr('transit_authority.sales'),tr('common.price_mo',{price:fmt$(mo)}))}`
     +`${bazTile(tr('transit_authority.cone'),trn('transit_authority.n_networks',k.n),tr('transit_authority.of_traffic',{p:taPct(k.sh)}))}${bazTile(tr('transit_authority.rule'),taCutL(c),taQuote(c))}</div>`;
   // The rule: each choice with what you would quote at your POPs under it.
-  h+=`<div class="panel2"><h3>${tr('transit_authority.rule')}</h3><p class="meta" style="margin-top:0">${tr('transit_authority.rule_d_10g')}</p>`
+  h+=`<div class="panel2"><h3>${tr('transit_authority.rule')}</h3><p class="meta" style="margin-top:0">${tr('transit_authority.rule_d_signed')}</p>`
     +`<div class="bz-pres ta-cut">${TX_CUT.map((_,i)=>`<button class="bz-pre${c===i?' on':''}" data-act="txCut" data-args='{"i":${i}}' aria-pressed="${c===i}"><b>${taCutL(i)}</b><small>${taQuote(i)}</small></button>`).join('')}</div></div>`;
   // The peering policy: the same picker as the Networks tab, always open here.
   h+=`<div class="panel2 ta-pol"><h3>🤝 ${tr('common.peering_policy')}: ${tr(PPOL_N[p])}${p==='selective'?` · ${txBarL(S.tx.bar)}`:''}</h3>${ppolPick(true)}</div>`;

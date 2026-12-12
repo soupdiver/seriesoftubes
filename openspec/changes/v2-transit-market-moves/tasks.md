@@ -75,15 +75,15 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
 
 ## 5. Renewal and haggles
 
-- [ ] 5.1 Change `clFair()`'s `tcust` branch to `txRenewPrice()` (signed price, or today's quote when higher; a hike
+- [x] 5.1 Change `clFair()`'s `tcust` branch to `txRenewPrice()` (signed price, or today's quote when higher; a hike
       over 15% lowers mood) (design §7); verify with tests that a quiet renewal after a deeper undercut keeps the signed
       price, that a renewal after a shallower one renews higher and lowers mood, and that a v1 customer keeps its
       signed rate after loading
-- [ ] 5.2 Add `txHaggle(b)` in `clDay()` for `tcust` (the alternative, the player's own quote, `thrOut`, the
+- [x] 5.2 Add `txHaggle(b)` in `clDay()` for `tcust` (the alternative, the player's own quote, `thrOut`, the
       personality's habit, `CL_HAG_MAX`); answers through `renewMatch`/`renewMeet`/`renewLet` with mood; verify with
       tests that a price hunter facing a rival cut asks for the alternative, that one facing a deeper player undercut
       asks for the player's price, that a loyal one mostly does not, and that matching renews at the ask
-- [ ] 5.3 Extend `txRenew()` with the departures in order (peer, service under the personality's floor, cheaper
+- [x] 5.3 Extend `txRenew()` with the departures in order (peer, service under the personality's floor, cheaper
       seller, a touchy network's hike grudge), each naming its reason; verify with tests for each departure, and that a
       cheaper seller mid-term changes nothing until the term ends
 

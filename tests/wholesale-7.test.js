@@ -1,5 +1,5 @@
-// Wholesale: a transit customer's life after signing. Signing ends its exchange sessions, and the end of its term:
-// it leaves to peer, leaves over price, or renews at your price of that day.
+// Wholesale: a transit customer's life after signing. Signing ends its exchange sessions, and at the end of its term
+// it leaves to peer. Renewal prices, haggles and the other departures are v2's (tests/market-4.test.js).
 
 // ─── end of a term ───────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
@@ -27,8 +27,6 @@ const sign = (ev, id, city) => {
 // Its term ends today.
 const end = (ev, id) => ev(`(()=>{const b=txCust('${id}');S.day=b.te;clDay(S.day);})()`);
 const lost = (ev, why) => ev(`S.cl.mo.reduce((a,e)=>a+(e.lost['${why}']||0),0)`);
-// A network you could sell to in Frankfurt (buys transit, no session with you), with loyalty in [lo,hi].
-const pick = (ev, lo, hi) => ev(`(()=>{const f=txFree();return NETS.find(n=>n.pops.includes('fra')&&txCan(n,f)&&txLoyal(n.id)>=${lo}&&txLoyal(n.id)<=${hi}).id;})()`);
 
 test('signing ends the network\'s exchange sessions and keeps its requests; at the end of the term it leaves to peer and gets them back', t => {
   const { ev, errors } = game(t, true);
@@ -50,43 +48,6 @@ test('signing ends the network\'s exchange sessions and keeps its requests; at t
   assert.deepEqual(errors, []);
 });
 
-test('a customer whose price no longer wins leaves at the end of its term, and keeps its signed price until then', t => {
-  const { ev, errors } = game(t, false);
-  ev('ACT.txCut({i:3})');
-  const id = pick(ev, 0, 0.25), b = sign(ev, id, 'fra');
-  assert.ok(b && ev(`txWins('${id}')`), 'it signed at the deepest rule');
-  const rev = ev('R.rev.business');
-  ev('ACT.txCut({i:0});compute()');
-  assert.equal(ev(`txWins('${id}')`), false, 'today\'s rule would not win it');
-  assert.equal(ev(`txCust('${id}').rate`), b.rate, 'the running term keeps its signed price');
-  assert.equal(ev('R.rev.business'), rev, 'and so does the bill');
-  end(ev, id);
-  assert.equal(ev(`!!txCust('${id}')`), false, 'it does not renew');
-  assert.equal(lost(ev, 'price'), 1, 'and names the price');
-  assert.ok(ev(`S.tx.no['${id}']`) > ev('S.day'), 'and does not ask again at once');
-  assert.deepEqual(errors, []);
-});
-
-test('a happy customer renews at your price of that day, not its old one, without haggling', t => {
-  const { ev, errors } = game(t, false);
-  const id = pick(ev, -0.05, -0.01), b = sign(ev, id, 'fra');
-  assert.ok(b && ev(`txWins('${id}')`), 'it wins at the street price');
-  ev('ACT.txCut({i:2});compute()');
-  assert.equal(ev(`txCust('${id}').rate`), b.rate, 'a deeper rule leaves the running term alone');
-  // The month before the end: transit customers do not haggle, even with competitors around.
-  ev(`(()=>{const b=txCust('${id}');for(let d=b.te-30;d<b.te;d++)clDay(d);})()`);
-  assert.equal(ev(`!!txCust('${id}').hag`), false, 'no haggle');
-  // The general renewal still rolls a not-your-fault leaving; this customer's roll keeps it (a hash of its term).
-  assert.ok(ev(`(()=>{const b=txCust('${id}');return clR(b,'leave')>=0.04+0.08*Math.min(1,clComp(b)/6);})()`), 'its roll stays');
-  const te = ev(`txCust('${id}').te`);
-  end(ev, id);
-  const now = JSON.parse(ev(`JSON.stringify(txCust('${id}')||null)`));
-  assert.ok(now, 'it renews');
-  assert.ok(now.te > te, 'for a new term');
-  assert.equal(now.rate, ev(`txC(txQuote('fra',${now.bw},'${id}'))`), 'at your price for its size in its city that day');
-  assert.ok(now.rate < b.rate, 'which the deeper rule made cheaper');
-  assert.deepEqual(errors, []);
-});
 test('the policy preview counts as possible buyers exactly the networks the weekly round could then offer', t => {
   const { ev, errors } = game(t, true);
   ev('S.tx.cut=3');
