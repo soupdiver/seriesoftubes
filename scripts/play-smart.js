@@ -429,7 +429,7 @@ const IXDONE = new Set();
 const wantsBB = c => !BROKER || c === HOME || BIGC.has(c);
 async function outfit(c, ixTier = NEW ? 1 : 2) {
   // A city the Tier 1 chase wanted gets its exchanges whatever the charter; once transit is being cut, no new port.
-  if (!G.pops[c] || !(wantsBB(c) || T1.want[c])) return;
+  if (!G.pops[c] || !(wantsBB(c) || wantOf(c))) return;
   if (wantsBB(c)) {
     if (!G.pops[c].bb) { const q = await quote('launchBB', { city: c }); if (!q.blocked.length && canSpend(q.setup || 0)) await act('launchBB', { city: c }, `${CITY[c].name}: broadband`); }
     if (!G.transit.some(t => t.city === c) && !(AIM === 't1' && T1.cutting)) await moreTransit(c, NEW ? 100 : 400, `${CITY[c].name}: transit`);
@@ -684,7 +684,8 @@ async function capDeal(o) {
 const AIM = opt('--aim', 't1');
 const NETC = {}; // network id -> its catalog entry
 let T1IDS = [];
-const T1 = { cut: {}, back: {}, fails: {}, ordered: {}, reach: {}, want: {}, said: {}, cutting: false };
+const T1 = { cut: {}, back: {}, fails: {}, ordered: {}, reach: {}, want: {}, wantT: {}, said: {}, cutting: false };
+const wantOf = c => (T1.want[c] || 0) + (T1.wantT[c] || 0);
 const sayOnce = (k, s) => { if (T1.said[k] !== s) { T1.said[k] = s; note(s); } };
 const pniUp = p => !(p.ready > today);
 const tierOf = name => Math.max(0, PORT.findIndex(p => p.n === name));
@@ -751,6 +752,9 @@ async function tier1() {
     const has = pni.some(p => p.net === id), r = await pniWith(id, `Tier 1 ${nn(id)}`, NETC[id].pol !== 'paid');
     T1.ordered[id] = today + (r.ok || has ? 91 : 28);
     if (!r.ok && !has) sayOnce('t1pni' + id, `T1  no PNI with ${nn(id)} yet: ${r.why}`);
+    // Nowhere we both are: a POP in one of its cities (it counts as much as the whole internet).
+    if (has) for (const c of NETC[id].pops) delete T1.wantT[c];
+    if (!has && r.none) for (const c of NETC[id].pops) if (CITY[c] && !G.pops[c] && !CITY[c].cn && !CITY[c].ixOnly && !CITY[c].off) T1.wantT[c] = 1;
   }
   const t1Up = T1IDS.every(id => pni.some(p => p.net === id && pniUp(p)));
   // 3. Once their cones are in, the networks only transit reaches: peering at our exchanges, a PNI where they say yes,
@@ -795,11 +799,11 @@ async function newRegion(why) {
 // A POP where a network only transit reaches is (the city with the most such traffic by share): over land from the
 // nearest POP, else by a leased wave; with its exchanges, whatever the charter.
 async function growWant() {
-  const c = Object.keys(T1.want).filter(x => !G.pops[x]).sort((a, b) => T1.want[b] - T1.want[a])[0];
+  const c = [...new Set([...Object.keys(T1.want), ...Object.keys(T1.wantT)])].filter(x => !G.pops[x]).sort((a, b) => wantOf(b) - wantOf(a) || CITY[b].P - CITY[a].P)[0];
   if (!c) return false;
   const qp = await quote('buildPop', { city: c });
   if (qp.blocked.length || !canSpend(qp.setup + floor() + 300000)) { sayOnce('want', `WAIT a POP in ${c} for reach: ${qp.blocked.join('; ') || 'cash'}`); return false; }
-  const why = `Tier 1: ${CITY[c].name} for networks only transit reaches (${(T1.want[c] * 100).toFixed(1)}% of the internet)`;
+  const why = T1.wantT[c] ? `Tier 1: ${CITY[c].name}, where a Tier 1 we have no PNI with is` : `Tier 1: ${CITY[c].name} for networks only transit reaches (${(T1.want[c] * 100).toFixed(1)}% of the internet)`;
   const land = nearest(CITY[c], true);
   if (land.from && land.km < 1500) {
     const r = await newGlass(land.from, c, 400, why);
