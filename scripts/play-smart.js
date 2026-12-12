@@ -45,6 +45,7 @@ const WEEKS = YEARS ? Math.ceil(YEARS * 365 / 7) + 1 : +opt('--weeks', 52), EVER
 const GROW = +opt('--grow', NEW ? 2 : 0), MAXPOPS = +opt('--max-pops', 80);
 const EXPAND = opt('--expand', '8,30').split(',').filter(Boolean).map(Number), LOG = opt('--log', null);
 const DEBUG = opt('--debug', null); // a file for every line of the game's log, as it came
+const SAVES = opt('--saves', null); // --new: a directory for a save at every year's end (DIR/yN.json), to look into later
 const SERVED_OK = 0.97;
 
 /* ---------- MCP over HTTP ---------- */
@@ -334,7 +335,9 @@ async function serve() {
       if (await moreLink(l.a, l.b, gap, `${why}, ${l.a}-${l.b} (${l.kind}) full`)) { did = true; break; }
     }
     // 3. Its own transit: more of it (a city with none gets a port).
-    if (!did && !cutCity(c)) did = await moreTransit(c, gap, `${why}: more transit here`);
+    // A city whose transit cut is being watched waits for its check; one transit-free since, that nothing else fixes,
+    // gets its transit back (and keeps it four months).
+    if (!did && !cutCity(c)) { const free = AIM === 't1' && T1.cutting && !G.transit.some(t => t.city === c); did = await moreTransit(c, gap, `${why}: ${free ? 'transit back, nothing else fixes it' : 'more transit here'}`); if (did && free) T1.back[c] = today + 120; }
     if (did) { PEND[c] = today + 6; await look(); }
   }
 }
@@ -485,6 +488,7 @@ async function byWave(c, from, why) {
   const before = new Set(G.links.map(l => l.id));
   let w = await act('buildLink', { a: from, b: c, tier }, `${why}: a leased wave, nobody sells glass ${from}-${c}`);
   if (!w.ok) { for (const x of [from, c]) await routerUp(x, `router for the wave ${from}-${c}`); w = await act('buildLink', { a: from, b: c, tier }, 'again, after the routers'); }
+  if (!w.ok && tier > 1) w = await act('buildLink', { a: from, b: c, tier: tier - 1 }, 'a size down, what the routers take');
   await look();
   REPLACE.push(...G.links.filter(l => l.kind === 'wave' && !before.has(l.id)).map(l => l.id));
   await routerUp(c, `${CITY[c].name}: the owner's router`, MODEL != null ? RG[MODEL].cls : 1);
@@ -492,6 +496,22 @@ async function byWave(c, from, why) {
   await outfit(c);
   PEND[c] = today + 14;
   return true;
+}
+
+// A POP with no link at all (its wave refused on the day, say) lives on its own exits: once a month it gets one, by
+// glass over land from the nearest POP, else a 100G leased wave.
+async function islands() {
+  for (const c of Object.keys(G.pops)) {
+    if (Object.keys(G.pops).length < 2 || linksAt(c).length || PEND['isl' + c] > today) continue;
+    PEND['isl' + c] = today + 28;
+    const land = nearest(CITY[c], true), why = `${CITY[c].name} has no link to the rest of the network`;
+    if (land.from && land.from !== c && land.km < 1500) { const r = await newGlass(land.from, c, 400, why); if (r.link || r.wait) continue; }
+    const any = Object.keys(G.pops).filter(x => x !== c).map(x => ({ x, km: hav(CITY[x], CITY[c]) })).sort((a, b) => a.km - b.km)[0];
+    if (!any) continue;
+    let w = await act('buildLink', { a: any.x, b: c, tier: 1 }, `${why}: a 100G leased wave from ${any.x}`);
+    if (!w.ok) { for (const x of [any.x, c]) await routerUp(x, `router for the wave ${any.x}-${c}`); w = await act('buildLink', { a: any.x, b: c, tier: 1 }, 'again, after the routers'); }
+    if (w.ok) { G.links = await st('links'); REPLACE.push(...G.links.filter(l => l.kind === 'wave' && pairKey(l.a, l.b) === pairKey(any.x, c)).map(l => l.id)); }
+  }
 }
 
 /* ---------- from the start: the intern, loans, classic offers ---------- */
@@ -649,7 +669,7 @@ const sayOnce = (k, s) => { if (T1.said[k] !== s) { T1.said[k] = s; note(s); } }
 const pniUp = p => !(p.ready > today);
 const tierOf = name => Math.max(0, PORT.findIndex(p => p.n === name));
 // Does this city keep its transit while the chase runs? Cut cities wait for their check; the rest may grow.
-const cutCity = c => AIM === 't1' && T1.cutting && !G.transit.some(t => t.city === c);
+const cutCity = c => !!T1.cut[c];
 // A PNI with net somewhere it says yes (the first check that is ok, in the city that sends it the most), at its minimum
 // size; with every shared POP (pniAll) where all is set. Returns the game's reasons when nowhere says yes.
 async function pniWith(id, why, all = false) {
@@ -678,7 +698,12 @@ async function tier1() {
   // 1. The Tier 1 club: until it lets us in, the plan grows as it does (a broker lays cables to new continents).
   const club = await call('peering_check', { network: T1IDS[0], via: 'pni' });
   const clubNo = (club.checks || []).find(x => !x.ok && /big enough/i.test(x.why || ''));
-  if (clubNo || !(club.checks || []).length) { sayOnce('club', `T1  the Tier 1 club: ${clubNo ? clubNo.why : club.note}`); T1.club = false; return; }
+  if (clubNo || !(club.checks || []).length) {
+    sayOnce('club', `T1  the Tier 1 club: ${clubNo ? clubNo.why : club.note}`); T1.club = false;
+    // A broker grows over land only: the continents the club asks for come by a POP and a leased wave, every two months.
+    if (BROKER && clubNo && /continent/i.test(clubNo.why) && !(PEND.region > today)) { PEND.region = today + 56; await newRegion('the Tier 1 club asks for POPs on 3 continents'); }
+    return;
+  }
   if (!T1.club) { T1.club = true; note('T1  the Tier 1 club lets us in: PNIs with every Tier 1, and the intern orders PNIs where they pay'); }
   // 2. A PNI with every Tier 1 at every shared POP, again once a quarter for new POPs: their cones are most of the
   // internet, and every city's traffic must find one near once its transit goes. A paid one (a fee a PNI) gets one.
@@ -708,6 +733,12 @@ async function tier1() {
   // 4. Transit cancelled city by city, once every Tier 1's PNI is up.
   await cutTransit(pni, t1Up);
 }
+// The biggest city in a region we are not in yet, from the nearest POP by a leased wave (glass where some is sold).
+async function newRegion(why) {
+  const regs = new Set(Object.keys(G.pops).map(c => CITY[c].reg));
+  const x = homeable().filter(x => !regs.has(x.reg)).map(x => ({ c: x.id, ...nearest(x, false) })).filter(x => x.from).sort((a, b) => CITY[b.c].P - CITY[a.c].P)[0];
+  return x ? byWave(x.c, x.from, `${why}: ${CITY[x.c].name} (${CITY[x.c].P} people-units) from ${x.from}`) : false;
+}
 // A POP where a network only transit reaches is (the city with the most such traffic by share): over land from the
 // nearest POP, else by a leased wave; with its exchanges, whatever the charter.
 async function growWant() {
@@ -726,14 +757,15 @@ async function growWant() {
   return any.from ? byWave(c, any.from, why) : false;
 }
 // A cut is watched for two weeks: the city or the whole network served worse, and the port goes back (and that city
-// waits four months). Up to four cities at once, the least transit first; the last only once every network is reached
-// without transit.
+// waits two months). A city is cut once its own PNIs and exchange ports have room for its transit traffic (else LAG
+// members on its Tier 1 PNIs first, and it waits for them); up to four at once, the least transit first; the last only
+// once every network is reached without transit.
 async function cutTransit(pni, t1Up) {
   const all = () => G.s.traffic.servedGbps / Math.max(1, G.s.traffic.demandGbps);
   for (const c of Object.keys(T1.cut)) {
     const k = T1.cut[c]; if (today - k.day < 7) continue;
     if ((served(c) < SERVED_OK && served(c) < k.city - 0.02) || all() < Math.min(SERVED_OK, k.all - 0.01)) {
-      delete T1.cut[c]; T1.back[c] = today + 120;
+      delete T1.cut[c]; T1.back[c] = today + 60;
       note(`T1  ${c} after its cut: served ${pct(served(c))} (was ${pct(k.city)}), the network ${pct(all())} (was ${pct(k.all)}): transit goes back`);
       await moreTransit(c, Math.max(10, k.used * 1.3), `${c}: the transit cut hurt, a port back`);
     } else if (today - k.day >= 14) delete T1.cut[c];
@@ -745,10 +777,32 @@ async function cutTransit(pni, t1Up) {
   for (const t of G.transit) (by[t.city] = by[t.city] || []).push(t);
   const cities = Object.keys(by).filter(c => !T1.cut[c] && !(T1.back[c] > today) && served(c) >= SERVED_OK && !(G.pops[c] || {}).down)
     .map(c => ({ c, used: by[c].reduce((a, t) => a + (G.useT[t.id] || 0), 0) })).sort((a, b) => a.used - b.used);
-  const reachNT = await res('reachNT');
+  const [reachNT, usePni, useIx, ixp, ixn] = await Promise.all([res('reachNT'), res('usePni'), res('useIx'), st('ixp'), st('ixn')]);
+  // Room at a city: its PNIs (an augment on order counts as there) and exchange ports, less what they carry today.
+  const room = c => pni.filter(p => p.city === c && pniUp(p)).reduce((a, p) => a + PORT[(p.up || p).tier].g * ((p.up || p).n || 1) * 0.95 - ((usePni || {})[p.id] || 0), 0)
+    + Object.keys(ixp || {}).filter(x => ixCity(x) === c).reduce((a, x) => a + PORT[ixp[x]].g * (((ixn || {})[x]) || 1) * 0.95 - ((useIx || {})[x] || 0), 0);
+  const augs = c => pni.some(p => p.city === c && p.up);
   for (const { c, used } of cities) {
     if (Object.keys(T1.cut).length >= 4) break;
     if (Object.keys(by).length === 1 && reachNT < 0.999) { sayOnce('last', `T1  ${c} keeps the last transit: ${(reachNT * 100).toFixed(2)}% reached without it`); break; }
+    if (augs(c)) continue;
+    const r = room(c);
+    if (r < 1.3 * used) {
+      // An augment on each of its Tier 1 PNIs, the busiest first, until they have the room: a LAG member, or from four
+      // members the next port size (each PNI takes one augment at a time; they land in about a month).
+      let need = 1.3 * used - r, n = 0;
+      const t1p = pni.filter(p => p.city === c && pniUp(p) && !p.up && T1IDS.includes(p.net)).sort((a, b) => ((usePni || {})[b.id] || 0) - ((usePni || {})[a.id] || 0));
+      for (const p of t1p) {
+        if (need <= 0 || !canSpend(20000)) break;
+        const k = p.n || 1, big = k >= 4 && PORT[p.tier + 1], why = `${c}: room for its ${Math.round(used)} Gbps of transit on the PNI with ${nn(p.net)} before the cut`;
+        let a = big ? await act('pni', { city: c, net: p.net, tier: p.tier + 1 }, `${why} (${k}× ${PORT[p.tier + 1].n})`) : await act('lagP', { id: p.id, d: 1 }, why);
+        if (!a.ok && /rout|port/i.test(a.said) && (await routerUp(c, `router ports for PNIs in ${c}`))) a = big ? await act('pni', { city: c, net: p.net, tier: p.tier + 1 }, 'again, after the router') : await act('lagP', { id: p.id, d: 1 }, 'again, after the router');
+        if (!a.ok) continue;
+        need -= big ? k * (PORT[p.tier + 1].g - PORT[p.tier].g) : PORT[p.tier].g; n++;
+      }
+      if (!n) sayOnce('room' + c, `T1  ${c} keeps its transit: ${Math.round(r)} Gbps of room on its PNIs and exchanges for ${Math.round(used)} Gbps`);
+      continue;
+    }
     T1.cut[c] = { day: today, city: served(c), all: all(), used };
     for (const t of by[c]) await act('cancelTransit', { id: t.id }, `${c}: transit-free (${Math.round(G.useT[t.id] || 0)} Gbps over ${nn(t.net)} moves to peers and PNIs)`);
     delete by[c];
@@ -833,6 +887,7 @@ function years() {
   const n = PAGE.js('__pw.years.length');
   while (RECS.length < n) {
     const y = PAGE.js(`__pw.years[${RECS.length}]`), r = row(y, META);
+    if (SAVES) fs.writeFileSync(`${SAVES}/y${y.day / 365 | 0}.json`, PAGE.ev(`JSON.stringify({app:'series-of-tubes',version:'0',S:packSave(fedPublic(S))})`));
     r.actions = ACTS; r.actionsBy = { ...TALLY_Y }; r.seconds = Math.round((Date.now() - T_YEAR) / 1000);
     ACTS = 0; for (const k of Object.keys(TALLY_Y)) TALLY_Y[k] = 0; T_YEAR = Date.now();
     RECS.push(r);
@@ -879,6 +934,7 @@ function years() {
     if (NEW) await offers();
     if (cash() > floor()) {
       await finish();
+      if (NEW) await islands();
       await replaceWaves(toReplace);
       await serve();
       await upkeep();
@@ -894,6 +950,8 @@ function years() {
       let a = await call('advance', { days: left });
       // A running clock (the player's tab can have one): wait for the days instead.
       if (a.error && /wait/i.test(a.error)) a = await call('wait', { days: left, maxSeconds: 600 });
+      // A window left open (a win, say) holds the days: said, closed, and on.
+      if (a.error && /window is open/i.test(a.error)) { const sc = await call('screen', {}); note(`a window was open (${String((sc.screen || sc).title || (sc.screen || sc).text || '').replace(/\s+/g, ' ').slice(0, 100)}): closed`); await call('act', { action: 'closeModal', args: {} }); a = await call('advance', { days: left }); }
       if (a.error) { note('advance: ' + a.error.slice(0, 200)); break; }
       log = log.concat(a.log || []); left -= a.daysRun || left;
       if (a.stoppedBecause) { note(`time stopped: ${a.stoppedBecause}`); const sc = await call('screen', {}); if (sc.question || NEW) await call('act', { action: 'closeModal', args: {} }); if (/bankrupt/i.test(a.stoppedBecause)) { week = WEEKS + 1; break; } }
