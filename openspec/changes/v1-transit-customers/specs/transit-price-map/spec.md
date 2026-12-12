@@ -9,7 +9,7 @@ invitation to build there. This capability covers the map's price view, the city
 
 ### Requirement: The map has a price view
 A Wholesale game SHALL offer a price view of the world map, switched on and off with one control. While it is on,
-every city shows its street price as a colour on one scale from cheap to dear, with a legend that names both ends in
+every city shows its street price (that of a 10 Gbps buyer) as a colour on one scale from cheap to dear, with a legend that names both ends in
 dollars per Gbps. Cities where the player sells transit are marked.
 
 #### Scenario: Switching the view on

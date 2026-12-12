@@ -114,3 +114,14 @@ per behaviour, no wording or layout pins.
       whether any policy was plainly best; adjust the constants once if the market is clearly off
 - [ ] 7.3 Hand the game to the user to play in the browser (`npm run dev`) and collect what felt good and what did
       not as input for `v2-transit-market-moves`
+
+## 8. One market (decided 2026-12-12, after a played game)
+
+- [ ] 8.1 Replace the street price with the transit market (design §3): `txSize()`, `txStreet(c, bw, self)`,
+      `txQuote()`, `street(c)` for a 10 Gbps buyer in the daily table; drop `mkt()`; quote each prospect and renewal
+      its own price, to the cent; update the reason line, the city panel's labels (say "for a 10G network"), the market
+      window's quotes and the policy preview; verify with tests that a 100G network's street price equals the cheapest
+      transit the player can buy there, that a 10G network pays more per Gbps than a 400G one, and that a dear region
+      is dearer; old saves keep their signed prices
+- [ ] 8.2 Play a seeded Wholesale game to three transit customers and write down in the change's notes their monthly
+      revenue against the transit bill, before and after the change

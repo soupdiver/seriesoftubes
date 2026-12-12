@@ -8,27 +8,28 @@ and renewal.
 
 ## ADDED Requirements
 
-### Requirement: Every city has a street price for transit
-Each city SHALL have a street price per Gbps a month: what a network there pays for transit today. It follows the
-same regional and competition differences as the transit the player buys, so a city that is dear to buy in is dear
-to sell in, and it moves with the world bandwidth market over time.
+### Requirement: A network's street price is what it would pay on its own
+Each network SHALL have a street price in each city: what it would pay per Gbps a month to buy transit there itself,
+from the cheapest seller in that city, at the prices the player sees, and at its size, a small network paying more
+per Gbps than a large one. A city's street price is that of a 10 Gbps buyer.
+
+#### Scenario: One market
+- **WHEN** the street price of a 100 Gbps network in a city is compared with the cheapest transit the player could
+  buy there per Gbps
+- **THEN** they are the same
+
+#### Scenario: Small networks pay more per Gbps
+- **WHEN** a 10 Gbps network and a 400 Gbps network in the same city are compared
+- **THEN** the smaller one has the higher street price per Gbps
 
 #### Scenario: Dear regions sell dear
-- **WHEN** the street prices of a crowded European hub and of a city in a region where transit costs the player a
-  multiple are compared on the same day
-- **THEN** the second city's street price is higher by that region's multiple
-
-#### Scenario: Thin markets sell dearer
-- **WHEN** two cities of one region differ only in how many networks are present
-- **THEN** the city with fewer networks has the higher street price
-
-#### Scenario: The market moves the price
-- **WHEN** the world bandwidth market falls over the years
-- **THEN** every street price falls with it
+- **WHEN** the street prices of a European hub and of a city in a region where transit costs the player a multiple
+  are compared for the same size
+- **THEN** the second city's street price is higher
 
 ### Requirement: The player sets one wholesale rule
 The player SHALL set how far under the street price the network sells transit, as one network-wide choice from a
-short list that starts at "at the street price". The player's price in a city is the street price less that share.
+short list that starts at "at the street price". The price quoted to a network is its street price less that share.
 The rule can be changed at any time and applies to new prospects and to renewals, never to a running term.
 
 #### Scenario: Setting the rule
@@ -58,7 +59,7 @@ that reaches it for free; and it is not already a customer or a prospect.
 - **THEN** it never becomes a prospect
 
 ### Requirement: A prospect appears only when the player's offer is good enough
-An eligible network SHALL turn into a prospect only when the player's price in that city beats the street price by
+An eligible network SHALL turn into a prospect only when the price quoted to it beats its street price by
 more than that network's loyalty to its current upstream, and the player's network reaches the whole internet and
 serves that city's traffic in full. Loyalty differs from network to network and stays the same for a network.
 

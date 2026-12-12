@@ -65,24 +65,32 @@ on `S.biz` and `S.offers` already.
 Consequences to handle: `slKinds()` must hide the kind outside Wholesale games (as it hides `br` kinds until seen);
 `clKind()` treats it as wholesale (`whole`).
 
-### 3. Street price reuses the multipliers the player already pays
+### 3. Street price: what a network would pay on its own, in the same market as the player
+
+A network's street price in a city is what it would pay per Gbps a month to buy transit there itself, at its size:
+the cheapest seller in that city, at the same price the player sees, times a size factor.
 
 ```
-street(c)  = ISP_RATE × regionMult(c) × mkt()        ISP_RATE = BIZ_T.isp.rate (15)
-myPrice(c) = street(c) × (1 − TX_CUT[S.tx.cut])       TX_CUT = [0, 0.10, 0.20, 0.30]
+txStreet(c, bw, self) = cheapest transitPerG(seller, c) × S.priceMul × txSize(bw)   (sellers in c other than self)
+txSize(bw)            = 4 (≤1G), 2.5 (5G), 1.6 (10G), 1 (100G), 0.85 (≥400G), log-interpolated between
+txQuote(c, bw, self)  = txStreet × (1 − TX_CUT[S.tx.cut])                          TX_CUT = [0, 0.10, 0.20, 0.30]
+street(c)             = txStreet(c, TX_REF, null), TX_REF = 10: a city's price for a 10 Gbps buyer
 ```
 
-`regionMult()` already holds the regional factor, the thin-market factor and the hand-set markets. In a European
-hub this gives exactly today's downstream-ISP rate, so the economy starts where it is. Elsewhere it pays more than
-today: the classic downstream ISP pays a flat $15 in every city (only Australia's ARPU differs), so selling in Asia at
-2.5× is a deliberate buff, matched by the 2.5× the player pays for transit there. Street prices are worked out once a
-day for all cities and kept in a table that the map and the panels read.
+`transitPerG()` already holds the seller's price, the region and the thin-market factor, so buyers and the player
+act in one market. The size factor is the real gap between what small and large buyers pay per Gbps (public price
+lists and TeleGeography, 2021–2026; sources in the change's research notes): a 10G network pays about 1.6× what a
+100G buyer pays, a 400G buyer a little less. The player earns a margin on small networks; on large ones the price is
+about the player's own transit price, and the margin is what the player delivers through peering and caches without
+paying for it. The bandwidth market (`mkt()`) does not apply: the transit the player buys does not follow it either.
+Street prices per city are worked out once a day for the map and the panels; each prospect is quoted its own.
 
-*Why:* the price map then mirrors the cost map the player knows, and the arbitrage (buy or peer where it is cheap,
-haul, sell where it is dear) appears without new data.
+*Why:* the first version used the classic downstream-ISP rate ($15 × region × market). In play it paid about five
+times the player's transit cost for nothing, while the networks on the map pay their upstreams $3–9. One market makes
+the margin honest and makes peering pay.
 
-*Alternative:* derive each network's price from its real upstreams' prices. More "true", but many upstreams have no
-price of their own, and it would give every network a different price in one city, which a map cannot show.
+*Alternative:* each network's price from its own upstream's price. Its alternative is the cheapest seller in its
+city, which is what it would switch to, so that sets its price.
 
 ### 4. Who becomes a prospect
 
@@ -108,7 +116,7 @@ opens offers until `TX_OPEN` (3) transit prospects are open.
 Transit prospects are an extra list next to the classic offers. The classic generator only spawns while fewer than 5
 offers are open (`S.offers.length<5` in the day tick); that check counts offers that are not `tcust`, so prospects
 never take the slots of enterprise, hosting and the rest. Prospects are pushed with `mk` set, so `mktPrice()` never
-applies the market a second time to a price that already holds `mkt()`.
+applies the bandwidth market to a price that follows the transit market instead.
 
 ### 5. The policy filters exchange sessions
 
@@ -161,7 +169,7 @@ test and its "missing" line.
 
 Transit customers take the wholesale terms. At the end of a term `txRenew(b)` decides, before the general renewal
 rolls: leave to peer (the policy no longer refuses the network), leave over price (the price test fails at today's
-rule), otherwise the standard renewal at `myPrice(city)` of that day, growth included. Unhappy customers leave by
+rule), otherwise the standard renewal at that day's `txQuote()` for the customer, growth included. Unhappy customers leave by
 the existing rule.
 
 ### 8. State
@@ -231,6 +239,9 @@ is sent upstream.
 - Decided with the user on 2026-12-11: prospects do not count toward the offer cap; Selective keeps the route server
   for networks at or above the bar; customers count toward the Tier 1 club; customers are refused peering while they
   buy and cannot get a PNI; the bar is 0.1%, 0.3%, 1%; the price view on the map is built last.
+
+- Decided with the user on 2026-12-12, after a played game: the street price follows the transit market at the
+  buyer's size (§3), replacing the downstream-ISP rate.
 
 ## Open Questions
 
