@@ -51,7 +51,8 @@ test('a restrictive Tier 1 you send mostly content gives notice; an eyeball-heav
   mix(ev, 0);
   decide(ev, 'lvl', 40);
   assert.equal(ev("!!S.tx.m.lvl"), false, 'eyeballs receive more than they send');
-  mix(ev, 700);
+  // Its 2:1 times TX_DRIFT: notice from about 350 per mille of your traffic being content.
+  mix(ev, 400);
   decide(ev, 'lvl', 40);
   const e = J(ev, 'S.tx.m.lvl');
   assert.equal(e.gw, 'ratio');

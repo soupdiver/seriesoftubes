@@ -8,13 +8,14 @@
 const TX_NOTICE=31,TX_DRIFT=1.5;
 // The content share (per mille) of what a network sends you, by type, as Multimode's mix[0]. A transit network's own
 // content is not what it sends you (at 400 the drift could never fire); at 50 restrictive Tier 1s complain from about
-// 575 of yours, selective ones only past 800, so a content-heavy player is not depeered by every Tier 2 at once.
+// 350 of yours, selective ones only past 800, so a content-heavy player is not depeered by every Tier 2 at once.
 const TX_CONT={cdn:900,t1:50,t2:50,eye:100};
 const txCont=n=>TX_CONT[n.type]??100;
 /* Its conditions in Multimode's shape: minMbps (minIx at exchanges, minPni over a PNI), maxRatio ×100 (restrictive
-   Tier 1s 3:1, selective transit networks 4:1, the rest no limit) and minShared exchanges. No state: the NET entry says it. */
+   Tier 1s 2:1, as their published policies ask, selective transit networks 4:1, the rest no limit) and minShared
+   exchanges. No state: the NET entry says it. */
 function txCond(n,pni){const t=n.type==='t1'||n.type==='t2';
-  return {minMbps:Math.round(((pni?n.minPni:n.minIx)||0)*1000),maxRatio:n.pol==='restrictive'&&n.type==='t1'?300:n.pol==='selective'&&t?400:1e5,minShared:pni?0:1};}
+  return {minMbps:Math.round(((pni?n.minPni:n.minIx)||0)*1000),maxRatio:n.pol==='restrictive'&&n.type==='t1'?200:n.pol==='selective'&&t?400:1e5,minShared:pni?0:1};}
 // What conditions still miss: fedCondMiss without RPKI, Tier 1 and AI. o: {mbps, ratio, shared}.
 function txMiss(cond,o){const m=[];if(!cond)return m;
   if(o.mbps<cond.minMbps)m.push({l:'mbps',n:cond.minMbps-o.mbps});
