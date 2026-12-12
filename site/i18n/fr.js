@@ -7718,6 +7718,8 @@
 "transfer.that_link_is_incomplete_or_damaged":"Ce lien est incomplet ou abîmé. Copie-le à nouveau, en entier.",
 "transfer.this_browser_cannot_open_transfer_links":"Ce navigateur ne sait pas ouvrir les liens de transfert. Utilise plutôt un fichier de sauvegarde.",
 "transit_market.transit_customer_a_network_on_the_map":"Client transit (un réseau de la carte)",
+"transit_prospects.why_cut":"Achète aujourd'hui du transit chez {up} ; ton prix est {p} % sous le prix du marché.",
+"transit_prospects.why_street":"Achète aujourd'hui du transit chez {up}, et changera au prix du marché.",
 "tutorial.businesses_pop_up_as_bubbles_on":"Les entreprises apparaissent sous forme de bulles $ sur la carte. Ouvre Offres et signe ton premier client.",
 "tutorial.grow_lay_fiber_to_a_nearby_city":"Grandis : pose de la fibre vers une ville proche pour un deuxième POP. Fais glisser depuis ton routeur rose jusqu’à elle, ou touche « Lien vers une ville » dans l’onglet Infra.",
 "tutorial.step_n_of_total":"Étape {n} sur {total}",

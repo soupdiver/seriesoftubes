@@ -7719,6 +7719,8 @@
 "transfer.that_link_is_incomplete_or_damaged":"That link is incomplete or damaged. Copy it again, all of it.",
 "transfer.this_browser_cannot_open_transfer_links":"This browser cannot open transfer links. Use a save file instead.",
 "transit_market.transit_customer_a_network_on_the_map":"Transit customer (a network on the map)",
+"transit_prospects.why_cut":"Buys transit from {up} today; your price is {p}% under the street price.",
+"transit_prospects.why_street":"Buys transit from {up} today, and will switch at the street price.",
 "tutorial.businesses_pop_up_as_bubbles_on":"Businesses pop up as $ bubbles on the map. Open Deals and sign your first customer.",
 "tutorial.grow_lay_fiber_to_a_nearby_city":"Grow: lay fiber to a nearby city for a second POP. Drag from your pink router onto it, or tap “Link to a city” in the Infra tab.",
 "tutorial.step_n_of_total":"Step {n} of {total}",

@@ -7720,6 +7720,8 @@
 "transfer.that_link_is_incomplete_or_damaged":"Der Link ist unvollständig oder beschädigt. Kopier ihn noch mal, komplett.",
 "transfer.this_browser_cannot_open_transfer_links":"Dieser Browser kann keine Transfer-Links öffnen. Nimm stattdessen eine Spielstand-Datei.",
 "transit_market.transit_customer_a_network_on_the_map":"Transitkunde (ein Netz auf der Karte)",
+"transit_prospects.why_cut":"Kauft heute Transit bei {up}; dein Preis liegt {p}% unter dem Marktpreis.",
+"transit_prospects.why_street":"Kauft heute Transit bei {up} und wechselt schon zum Marktpreis.",
 "tutorial.businesses_pop_up_as_bubbles_on":"Unternehmen tauchen als $-Blasen auf der Karte auf. Öffne Deals und gewinne deinen ersten Kunden.",
 "tutorial.grow_lay_fiber_to_a_nearby_city":"Wachse: Verleg Glasfaser zu einer Stadt in der Nähe für einen zweiten POP. Zieh von deinem pinken Router dorthin oder tipp im Tab Infra auf „Link zu einer Stadt“.",
 "tutorial.step_n_of_total":"Schritt {n} von {total}",

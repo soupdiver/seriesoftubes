@@ -7718,6 +7718,8 @@
 "transfer.that_link_is_incomplete_or_damaged":"Esse link está incompleto ou danificado. Copie de novo, inteiro.",
 "transfer.this_browser_cannot_open_transfer_links":"Este navegador não consegue abrir links de transferência. Use um arquivo de save.",
 "transit_market.transit_customer_a_network_on_the_map":"Cliente de transit (uma rede do mapa)",
+"transit_prospects.why_cut":"Hoje compra transit da {up}; seu preço está {p}% abaixo do preço de mercado.",
+"transit_prospects.why_street":"Hoje compra transit da {up} e troca pelo preço de mercado.",
 "tutorial.businesses_pop_up_as_bubbles_on":"Empresas aparecem como bolhas de $ no mapa. Abra Negócios e feche seu primeiro cliente.",
 "tutorial.grow_lay_fiber_to_a_nearby_city":"Cresça: lance fibra até uma cidade próxima para um segundo POP. Arraste do seu router rosa até ela, ou toque em “Link para uma cidade” na aba Infra.",
 "tutorial.step_n_of_total":"Passo {n} de {total}",

@@ -34,4 +34,4 @@ const txCust=id=>txOn()?txcMap().m.get(id):undefined;
 const txLoyal=id=>(hstr(S.asn+'|'+id)%31-5)/100;
 const txWins=id=>TX_CUT[S.tx.cut]>txLoyal(id);
 // The day's market step, after the day's events (a hardware shock moves mkt()).
-function txDay(d){txPx(true);}
+function txDay(d){txPx(true);txRound(d);}// and the weekly round of prospects (43-transit-prospects.js)

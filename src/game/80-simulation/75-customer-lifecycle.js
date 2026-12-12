@@ -15,7 +15,7 @@ function mkt(){if(!S||!rule('market'))return 1;const s=hwShock();return mktBase(
 // Terms in months: enterprise and hosting 1–3 years, wholesale and circuits 2–5, IRUs and fiber pairs 10–20.
 const CL_TERMS={ip:[12,24,36],whole:[24,36,48,60],iru:[120,180,240]};
 // Events, capacity deals and scripted scenario customers have their own endings.
-const clKind=t=>{const T=BIZ_T[t];if(!T||T.event||T.cap)return null;if(t==='dfpair'||t==='pairs')return 'iru';return T.l2||T.fiber||t==='isp'||t==='gpu'?'whole':'ip';};
+const clKind=t=>{const T=BIZ_T[t];if(!T||T.event||T.cap)return null;if(t==='dfpair'||t==='pairs')return 'iru';return T.l2||T.fiber||T.net||t==='isp'||t==='gpu'?'whole':'ip';};
 const clOn=b=>!!b&&!b.scripted&&!!clKind(b.type);
 // A stable roll in [0,1) for this customer, this term and this question.
 // Who the customer is (names are unique), not its id: ids come from the clock and would differ every time a game is replayed.
@@ -102,7 +102,7 @@ const mktTxt=()=>{const m=mkt();return Math.abs(m-1)<0.005?tr('lifecycle.market_
 /* Growth by word of mouth: about every six weeks the happiest long-standing customer (a year or more, 90%+ happy)
    tells someone like them, who shows up in Deals asking for the smallest size at today's price. */
 const CL_REF=['dia','game','host','isp','stream','edu','scrub','provedor','gpu','cgame','metav'];
-function clReferral(d){if(d%45!==0||S.offers.length>=6)return;
+function clReferral(d){if(d%45!==0||ofN()>=6)return;
   const b=S.biz.filter(x=>clOn(x)&&CL_REF.includes(x.type)&&x.mood>=90&&d-(x.since||0)>=365&&bizCity(x.city)&&lvl()>=(BIZ_T[x.type].lv||1)).sort((a,c)=>c.mood-a.mood||(a.since||0)-(c.since||0)||(a.id<c.id?-1:1))[0];
   if(!b||S.offers.some(o=>o.ref===b.id))return;const T=BIZ_T[b.type],list=(T.names||BIZ_N).filter(n=>!S.usedNames.includes(n));if(!list.length)return;
   const name=clPick(list,{type:b.type,city:b.city,city2:b.city2,name:b.name,te:d},'refname');useName(name);

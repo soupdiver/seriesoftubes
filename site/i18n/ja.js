@@ -7721,6 +7721,8 @@
 "transfer.that_link_is_incomplete_or_damaged":"そのリンクは不完全か、壊れています。もう一度、全体をコピーしてください。",
 "transfer.this_browser_cannot_open_transfer_links":"このブラウザでは転送リンクを開けません。代わりにセーブファイルを使ってください。",
 "transit_market.transit_customer_a_network_on_the_map":"トランジット顧客（地図上のネットワーク）",
+"transit_prospects.why_cut":"現在は{up}からトランジットを購入中。あなたの価格は相場より{p}%安い。",
+"transit_prospects.why_street":"現在は{up}からトランジットを購入中。相場価格なら乗り換える。",
 "tutorial.businesses_pop_up_as_bubbles_on":"マップに法人が$の吹き出しで現れます。取引を開いて、最初の顧客と契約しましょう。",
 "tutorial.grow_lay_fiber_to_a_nearby_city":"拡大しよう：近くの都市に光ファイバーを敷いて2つ目のPOPを作ります。ピンクのルーターからその都市へドラッグするか、インフラタブの「都市へリンク」をタップしてください。",
 "tutorial.step_n_of_total":"ステップ {n}/{total}",

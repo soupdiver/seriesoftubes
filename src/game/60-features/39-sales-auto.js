@@ -31,7 +31,7 @@ const SL_CATS=['net','circ','game','event','cap','orbit'];
 const slCat=t=>{const T=BIZ_T[t];return T.orbit?'orbit':T.fiber||T.cap?'cap':T.event?'event':T.gaming?'game':T.l2||T.sdwan?'circ':'net';};
 const slNo=t=>!!(S.slAuto&&S.slAuto.no&&S.slAuto.no.includes(t));
 function slKinds(){const L=lvl(),seen=new Set([...S.offers,...S.biz].map(x=>x.type));
-  return Object.keys(BIZ_T).filter(t=>{const T=BIZ_T[t];return seen.has(t)||((T.lv||1)<=L&&!T.nni&&!T.fiber&&!T.cap&&!T.core&&!T.mega&&!T.orbit&&!T.br);});}
+  return Object.keys(BIZ_T).filter(t=>{const T=BIZ_T[t];return bizKindOn(t)&&(seen.has(t)||((T.lv||1)<=L&&!T.nni&&!T.fiber&&!T.cap&&!T.core&&!T.mega&&!T.orbit&&!T.br&&!(txOn()&&TX_GONE.includes(t))));});}
 // Custom is on while any kind is off, or once the player picked it (for this game, until they pick All).
 const slCustom=()=>!!(S.slAuto&&S.slAuto.no)||UI.slCust===S;
 // An old save whose intern ran the sales order: the same switch and minimum, now at the sales desk (they run once someone is there).

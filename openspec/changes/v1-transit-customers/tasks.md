@@ -49,20 +49,20 @@ per behaviour, no wording or layout pins.
 
 ## 4. Prospects
 
-- [ ] 4.1 Add the kind `tcust` to `BIZ_T` and hide it from `slKinds()` and the level-unlock lists outside Wholesale
+- [x] 4.1 Add the kind `tcust` to `BIZ_T` and hide it from `slKinds()` and the level-unlock lists outside Wholesale
       games; verify `tests/gameplay-rules.test.js` and the customers suites stay green
-- [ ] 4.2 Implement eligibility, free reach, the price test, the quality test, city choice and volume; verify with
+- [x] 4.2 Implement eligibility, free reach, the price test, the quality test, city choice and volume; verify with
       tests: a non-peered small network in the player's city qualifies; a peered one, a Tier 1, a content network and
       a paid-peering network never do; a deeper rule only ever adds prospects
-- [ ] 4.3 Implement the weekly round `txDay()` (hash-ordered, at most `TX_OPEN` open, cool-downs after decline and
+- [x] 4.3 Implement the weekly round `txDay()` (hash-ordered, at most `TX_OPEN` open, cool-downs after decline and
       expiry, offers pushed with `mk` set) and call it from the day's post step; make the classic offer cap of 5 count
       only offers that are not `tcust`; verify with tests that two games with the same seed and moves open the same
       prospects on the same days, that nothing appears before customer level 2, and that with `TX_OPEN` prospects open
       other offers still spawn up to 5
-- [ ] 4.4 Remove the made-up kinds (`isp`, `provedor`) from the offer bag and from any other place that creates one,
+- [x] 4.4 Remove the made-up kinds (`isp`, `provedor`) from the offer bag and from any other place that creates one,
       only when `txOn()`; verify with a test that five played years of a Wholesale game hold no offer or customer of
       those kinds while enterprise and hosting offers still arrive, and that classic suites are unchanged
-- [ ] 4.5 Show a transit prospect in the Deals tab with network, city, Gbps, monthly price and its reason; verify by
+- [x] 4.5 Show a transit prospect in the Deals tab with network, city, Gbps, monthly price and its reason; verify by
       hand at 1440 px and 360 px and through the game server's `panel` read
 
 ## 5. Customers

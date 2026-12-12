@@ -18,10 +18,10 @@ Object.assign(ACT,{
    // a huge deal signed by hand otherwise took the company under that evening (#571).
    const com=o.by==='shark'?Math.round(bizMo(customer)):0;
    if(com>0&&S.cash<com){toast(tr('sales.commission_no_cash',{cost:fmt$(com)}),'bad');sfx('err');return;}
-   S.offers=S.offers.filter(x=>x!==o);if(o.mk)customer.mk=o.mk;if(o.by)customer.by=o.by;S.biz.push(clSign(customer));
+   S.offers=S.offers.filter(x=>x!==o);txAnswer(o,true);if(o.mk)customer.mk=o.mk;if(o.by)customer.by=o.by;S.biz.push(clSign(customer));
    if(com>0){S.cash-=com;toast(tr('sales.commission',{name:esc(o.name),cost:fmt$(com)}),'');}
    floater(CITY[o.city].x,CITY[o.city].y-30,tr('common.signed'),'#16A866');sfx('coin');after();},
- decline:({id})=>{if(salesOverride(S.offers.find(x=>x.id===id))){after();return;}S.offers=S.offers.filter(x=>x.id!==id);after();},
+ decline:({id})=>{const o=S.offers.find(x=>x.id===id);if(salesOverride(o)){after();return;}txAnswer(o,false);S.offers=S.offers.filter(x=>x.id!==id);after();},
  dropBiz:({id})=>{const b0=S.biz.find(x=>x.id===id);if(!b0)return;if(BIZ_T[b0.type].event&&S.day>=b0.start){toast(tr('customers.the_event_is_already_running_the'),'bad');sfx('err');return;}if(UI.confirm!==id){UI.confirm=id;renderPanel();return;}S.biz=S.biz.filter(b=>b.id!==id);UI.confirm=null;after();},
 });
 /* The renewal haggle (#178, 75-customer-lifecycle.js): match their price, meet halfway (they take it about two times

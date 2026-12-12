@@ -716,7 +716,10 @@ test('M17: Wholesale is opt-in and locked; only a Wholesale game sells transit t
   assert.ok(g.ev("!modeOn('wholesale')&&S.day>=120"), 'M17: a classic game played for months');
   const tc = g.ev("[...S.offers,...S.biz].filter(x=>x.type==='tcust').length");
   if (tc) bad.push(`${tc} transit customers or prospects in a classic game`);
-  // TODO(wholesale 4.4): a played Wholesale game holds no offer or customer of kind isp or provedor.
+  // A Wholesale game never has a made-up downstream ISP: São Paulo and New York would bring provedores and ISPs.
+  g.ev(`${W};S.cash=1e10;S.lvl=4;for(const c of ['sao','nyc'])ACT.buildPop({city:c});for(const c of ['fra','sao','nyc'])ACT.buyTransit({city:c,net:'cog',tier:1});window.__k=new Set();for(let i=0;i<120;i++){if(i%3===0)spawnOffer();dayTick();for(const x of [...S.offers,...S.biz])__k.add(x.type);}`);
+  assert.ok(g.ev("txOn()&&S.day>=120&&__k.size>2"), 'M17: a Wholesale game played for months');
+  if (g.ev("__k.has('isp')||__k.has('provedor')")) bad.push('a made-up downstream ISP in a Wholesale game');
   assert.deepEqual(g.errors, []);
   fail('M17', bad, 'Wholesale is a GAME_MODS option read only through txOn() (60-features/42-transit-market.js)');
 });
