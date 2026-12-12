@@ -44,23 +44,35 @@ const mix = (ev, c) => ev(`S.biz=S.biz.filter(b=>b.name!=='Host');{const e=Objec
   if(${c})S.biz.push({id:uid(),city:'fra',name:'Host',type:'host',bw:e*${c}/(1000-${c}),rate:1,since:S.day,te:S.day+365,mood:100,reqs:[]});}txMyMix().content`);
 const decide = (ev, id, g) => ev(`compute();R.demTo['${id}']=${g};TXF=null;txDecide(NET['${id}'],S.day)`);
 
-test('a big selective network you send far more than it sends you gives notice; a small swing or an open network does nothing', () => {
+test('a restrictive Tier 1 you send mostly content gives notice; an eyeball-heavy player keeps peering', () => {
   const { ev, errors } = load();
   setup(ev);
-  mix(ev, 450);
-  decide(ev, 'tng', 40);
-  assert.equal(ev("txOff(NET.tng,true)"), 'ratio', 'over its 4:1');
-  assert.equal(ev("!!txNotice('tng')"), false, 'but not by half again: no notice');
-  const open = ev("ixMembers('ams').find(id=>NET[id].pol==='open'&&NET[id].share>=TX_BIG&&!merged(id))");
-  mix(ev, 900);
-  ev(`S.peers['${open}@ams']=true`);
-  decide(ev, open, 40);
-  assert.equal(ev(`!!S.tx.m['${open}']`), false, 'an open network keeps peering');
-  decide(ev, 'tng', 40);
-  const e = J(ev, "S.tx.m.tng");
+  ev("S.pni.push({id:'pl',city:'fra',net:'lvl',tier:1,ready:0});compute()");
+  mix(ev, 0);
+  decide(ev, 'lvl', 40);
+  assert.equal(ev("!!S.tx.m.lvl"), false, 'eyeballs receive more than they send');
+  mix(ev, 700);
+  decide(ev, 'lvl', 40);
+  const e = J(ev, 'S.tx.m.lvl');
   assert.equal(e.gw, 'ratio');
   assert.equal(e.ga, ev('S.day+TX_NOTICE'), 'a notice about a month ahead');
-  assert.equal(ev("!!txNotice('tng')&&!txGrudge('tng')&&ixSessions('ams').has('tng')"), true, 'it still peers while the notice runs');
+  assert.equal(ev("!!txNotice('lvl')&&!txGrudge('lvl')&&!txDark('lvl')"), true, 'it still peers while the notice runs');
+  assert.deepEqual(errors, []);
+});
+
+test('a small swing does nothing, nor does an open or a small network however far off', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  mix(ev, 750);
+  decide(ev, 'tng', 40);
+  assert.equal(ev("txOff(NET.tng,true)"), 'ratio', 'over its 4:1');
+  assert.equal(ev("!!S.tx.m.tng"), false, 'but not by half again: no notice');
+  mix(ev, 950);
+  for (const id of J(ev, "[ixMembers('ams').find(id=>NET[id].pol==='open'&&NET[id].share>=TX_BIG&&!merged(id)),NETS.find(n=>n.pol==='selective'&&(n.type==='t2'||n.type==='t1')&&n.share<TX_BIG&&!n.fed).id]")) {
+    ev(`S.pni.push({id:'p_${id}',city:'fra',net:'${id}',tier:1,ready:0})`);
+    decide(ev, id, 40);
+    assert.equal(ev(`!!S.tx.m['${id}']`), false, `${id} keeps peering`);
+  }
   assert.deepEqual(errors, []);
 });
 

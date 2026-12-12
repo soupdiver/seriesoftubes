@@ -6,9 +6,10 @@
    own). You may depeer one network yourself, and take any exception back. Everything asks txOn() first. */
 // A notice runs past the network's next decision (TX_SLOT), so it can still be withdrawn; Multimode's hysteresis.
 const TX_NOTICE=31,TX_DRIFT=1.5;
-// The content share (per mille) of what a network sends, by type, as Multimode's mix[0]. Tier 1s and 2s carry their
-// customers' traffic both ways and count none: a player who sends them mostly content is the one they complain about.
-const TX_CONT={cdn:900,t1:0,t2:0,eye:100};
+// The content share (per mille) of what a network sends you, by type, as Multimode's mix[0]. A transit network's own
+// content is not what it sends you (at 400 the drift could never fire); at 50 restrictive Tier 1s complain from about
+// 575 of yours, selective ones only past 800, so a content-heavy player is not depeered by every Tier 2 at once.
+const TX_CONT={cdn:900,t1:50,t2:50,eye:100};
 const txCont=n=>TX_CONT[n.type]??100;
 /* Its conditions in Multimode's shape: minMbps (minIx at exchanges, minPni over a PNI), maxRatio ×100 (restrictive
    Tier 1s 3:1, selective transit networks 4:1, the rest no limit) and minShared exchanges. No state: the NET entry says it. */
