@@ -168,3 +168,35 @@ the personalities' weights.
 Fast tier green (1568 on the merged branch). Slow tier 100 of 102: the two failures fail the same way on v1 (57e18bb1)
 and touch nothing of v2: `frame-pacing.slow.test.js` "the latency floors read kept hop costs" (82321 floors differ)
 and `agent-relay.slow.test.js` "dev.js --https binds loopback too" (a 30 s timeout on the build box).
+
+## 2.3 / 7.2: performance (all of v2 merged, 7b790cf5)
+
+Big-network fixture against `origin/main` (`npm run perf -- --base-ref origin/main` on the build box):
+
+| What | Base | This PR | Change | p | |
+|---|--:|--:|--:|--:|---|
+| Routing: compute() | 34.1 | 30.9 | -10% | 0.15 | ≈ |
+| One game day: dayTick() | 36.5 | 40.9 | +12% | 0.87 | ≈ |
+| An action: after() | 2.26 | 2.33 | +3% | 0.68 | ≈ |
+| Side panel and left list | 15.5 | 15.8 | +2% | 0.84 | ≈ |
+| NOC dashboard tabs | 37.2 | 43.3 | +17% | 0.53 | ≈ |
+| Map at three zoom levels | 4.30 | 4.23 | -2% | 0.80 | ≈ |
+| The NOC intern's shift: opsDay() | 2.21 | 2.27 | +3% | 0.65 | ≈ |
+| One game day in play: page time only | – | – |  |  |  |
+
+✅ Routing results are identical to the base.
+
+No slowdowns beyond noise.
+
+The Wholesale game (`node scripts/perf-wholesale.js --base-ref 57e18bb1`, v1 as the base):
+
+| What | Base (57e18bb1) | This checkout | Change | p | |
+|---|--:|--:|--:|--:|---|
+| A day, mean | 13.7 (13.1–14.3) | 15.1 (14.4–15.6) | +10% | 0.002 | ≈ |
+| A day, median | 12.0 (11.6–12.3) | 13.3 (13.1–13.4) | +11% | 0.002 | ≈ |
+| A day, 95th percentile | 20.0 (19.1–20.9) | 21.7 (20.3–21.9) | +8% | 0.003 | ≈ |
+| A day, the slowest | 42.9 (27.6–58.1) | 45.1 (32.3–60.5) | +5% | 0.61 | ≈ |
+| All 730 days | 10003 (9578–10437) | 11041 (10532–11402) | +10% | 0.002 | ≈ |
+
+A Wholesale day is about 1.3 ms (10%) dearer than in v1, under the 15% line but steady (p 0.002): the cause is
+being profiled.
