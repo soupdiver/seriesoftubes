@@ -4,6 +4,8 @@
    runs differ only by the policy.
      node scripts/play-wholesale.js [--years 5] [--seed 7] [--home fra] [--pol open,selective] [--md FILE] [--json FILE]
        [--tweak JS] (page code run after the start, to try a change) [--debug] (says which windows it closed)
+       [--classic] (the same plan in a game without Wholesale; also runs on builds without it, where the market's rows
+       stay empty, to compare a build with the base game)
    About a minute a game-year on the build box, most of it the late years.
    The player moves only through the game's agent facade (TUBES.call, src/agent/: the MCP server's act and advance), a
    week at a time: it grows a network city by city from the start's money (a POP with broadband, a wave to the nearest
@@ -15,7 +17,11 @@
    - haggles: matches a discount up to 15%, meets one up to 30% halfway, lets the rest go.
    What the year saw is counted in the page by wrapping the market's own functions (counting only, they run unchanged):
    prospects, requests by kind and answer, sessions the policy took by itself, haggles and their answers, departures by
-   reason, price cuts by city, notices, withdrawals and disputes, grudges, and transit revenue against the transit bill. */
+   reason, price cuts by city, notices, withdrawals and disputes, grudges, and transit revenue against the transit bill.
+   And the year's books as the day's cash sees them (R.rev and R.cost over the month's days, transit customers apart
+   from classic ones; builds and one-offs are the rest of the cash's change, net of loans taken), the customers by kind,
+   and the peering at the year's end: exchanges, sessions, peers, PNIs (shared ones), what went out over each kind of
+   exit in the year, and the Tier rank. */
 const fs = require('node:fs');
 const { load } = require('../tests/harness');
 
@@ -26,15 +32,17 @@ const POLS = opt('--pol', 'open,selective').split(',');
 // --tweak JS: page code run right after the start, to try a change without editing the game. Constants are const and
 // cannot be reassigned: redefine the function that reads one instead (functions are the page's globals), e.g.
 // --tweak "txLoss=eval('('+txLoss.toString().replace('TX_WAR_N','3')+')')".
-const TWEAK = opt('--tweak', ''), DEBUG = args.includes('--debug');
+const TWEAK = opt('--tweak', ''), DEBUG = args.includes('--debug'), CLASSIC = args.includes('--classic');
 
 // In the page: the counters, kept per year in __pw.years, and the market's functions wrapped to count.
-const WATCH = String.raw`(()=>{const P=window.__pw={years:[],asks:new Map(),mine:new Set(),letting:false,gone:new Set(),had:new Set()};
+const WATCH = String.raw`(()=>{const P=window.__pw={years:[],asks:new Map(),mine:new Set(),letting:false,gone:new Set(),had:new Set(),seen:new Set()};
   const nY=()=>({prospects:0,signed:0,declined:0,req:{peer:0,pni:0},ans:{peer:{yes:0,no:0,exp:0,moot:0},pni:{yes:0,no:0,exp:0,moot:0}},auto:0,
     hag:0,hagAns:{match:0,meet:0,let:0},gone:{},cutEv:{new:0,deeper:0,eased:0,ended:0},cutMax:0,
-    notices:0,withdrawn:0,disputes:0,grudges:{},txRev:0,txBill:0,classic:0,renewed:0,cancel:0,hike:0});
+    notices:0,withdrawn:0,disputes:0,grudges:{},txRev:0,txBill:0,classic:0,renewed:0,cancel:0,hike:0,
+    rev:{},cost:{},bizTx:0,eg:{},egAll:0,loansIn:0,cash0:Math.round(S.cash)});
   P.y=nY();P.next=()=>{P.years.push(P.y);P.y=nY();};
-  const W=(name,after,pre)=>{const f=window[name];window[name]=function(...a){const p=pre?pre(...a):undefined;const r=f.apply(this,a);after(r,a,p);return r;};};
+  // A build without the market (the base game, v1) lacks some: those are not counted.
+  const W=(name,after,pre)=>{const f=window[name];if(typeof f!=='function')return;window[name]=function(...a){const p=pre?pre(...a):undefined;const r=f.apply(this,a);after(r,a,p);return r;};};
   W('txOffer',r=>{if(r)P.y.prospects++;});
   W('txDeskAdd',()=>{P.y.auto++;});
   W('txAskAdd',(r,[n,k])=>{if(!r)return;P.y.req[k]++;const a=S.tx.ask[S.tx.ask.length-1];P.asks.set(a.id,k);});
@@ -48,28 +56,45 @@ const WATCH = String.raw`(()=>{const P=window.__pw={years:[],asks:new Map(),mine
   W('txDisputeDay',(r,[d])=>{for(const id in S.tx.m){const e=S.tx.m[id];if((e.gw==='ratio'||e.gw==='vol')&&e.ga===d)P.y.disputes++;}});
   // Who would switch at your price (the city panel's count), at home and over every POP city, and by how much the
   // saving beats what each needs (gain − thrIn, the median, at home).
-  const sw=c=>{const b=txBuyers(c),m=b.map(n=>{const L=txLedger(n);return L&&L.g.tx!=null?L.g.tx-thrIn(n.id):null;}).filter(x=>x!==null).sort((a,b)=>a-b);
+  const sw=c=>{if(!has('txLedger'))return {b:0,w:0,mid:null};const b=txBuyers(c),m=b.map(n=>{const L=txLedger(n);return L&&L.g.tx!=null?L.g.tx-thrIn(n.id):null;}).filter(x=>x!==null).sort((a,b)=>a-b);
     return {b:b.length,w:b.reduce((a,n)=>a+txBuys(n,txLedger(n)),0),mid:m.length?Math.round(m[m.length>>1]*100):null};};
   // A day: requests that went away unanswered and not expired were moot; the day's transit revenue and transit bill.
-  P.day=()=>{const open=new Set(S.tx.ask.map(a=>a.id));for(const [id,k] of P.asks)if(!open.has(id)){if(!P.mine.has(id))P.y.ans[k].moot++;P.asks.delete(id);}
+  const TX=()=>typeof txOn==='function'&&txOn(),has=f=>typeof window[f]==='function';
+  // The day's books: what dayTick() adds to the cash, by line; transit customers' share of business revenue.
+  const books=()=>{const ml=has('monLen')?monLen(S.day):30,y=P.y;for(const k in R.rev)y.rev[k]=(y.rev[k]||0)+(R.rev[k]||0)/ml;
+    for(const k in R.cost)y.cost[k]=(y.cost[k]||0)+(R.cost[k]||0)/ml;
+    for(const k in R.egT){y.eg[k]=(y.eg[k]||0)+(R.egT[k]||0);y.egAll+=R.egT[k]||0;}};
+  P.day=()=>{books();if(!TX())return;
+    // A build without txOffer() (v1): prospects are the transit offers first seen that day.
+    if(!has('txOffer'))for(const o of S.offers)if(o.type==='tcust'&&!P.seen.has(o.id)){P.seen.add(o.id);P.y.prospects++;}
+    const open=new Set((S.tx.ask||[]).map(a=>a.id));for(const [id,k] of P.asks)if(!open.has(id)){if(!P.mine.has(id))P.y.ans[k].moot++;P.asks.delete(id);}
     // A customer gone without leaving at a renewal (clGone) cancelled mid-term over service (day-tick's mood at 0).
     const now=new Set(txCusts().map(b=>b.id));for(const id of P.had)if(!now.has(id)&&!P.gone.has(id))P.y.cancel++;P.had=now;P.gone.clear();
     // The day you can first sell transit: who at home would switch then.
-    if(!P.first&&lvl()>=BIZ_T.tcust.lv&&reachSolo()>0.99&&sfOf(R,S.home)>=TX_SF)P.first={day:S.day,...sw(S.home)};
-    let v=0;for(const b of txCusts())v+=b.bw*b.rate*Math.min(1,sfOf(R,b.city)/0.95);P.y.txRev+=v/30;P.y.txBill+=((R.cost&&R.cost.transit)||0)/30;};
+    if(!P.first&&has('txBuyers')&&lvl()>=BIZ_T.tcust.lv&&reachSolo()>0.99&&sfOf(R,S.home)>=TX_SF)P.first={day:S.day,...sw(S.home)};
+    let v=0;for(const b of txCusts())v+=b.bw*b.rate*Math.min(1,sfOf(R,b.city)/0.95);P.y.txRev+=v/30;P.y.txBill+=((R.cost&&R.cost.transit)||0)/30;
+    P.y.bizTx+=v/(has('monLen')?monLen(S.day):30);};
   // The year's end: the state of things.
-  P.end=()=>{const t=txPx(),cuts={};for(const c in t.w)cuts[c]=Math.round(txCutIn(t,c,null)*100);
+  P.end=()=>{const kinds={};for(const b of S.biz){const k=kinds[b.type]||(kinds[b.type]={n:0,g:0,mo:0});k.n++;k.g+=b.bw||0;k.mo+=bizMo(b);}
+    const peers=new Set(S.pni.filter(p=>pniOn(p)).map(p=>p.net)),ixs=Object.keys(S.ixp);let ixSes=0;
+    for(const c of ixs)for(const id of ixSessions(c)){ixSes++;peers.add(id);}
+    Object.assign(P.y,{kinds,ixs:ixs.length,ixSes,peers:peers.size,pniOn:S.pni.filter(p=>pniOn(p)).length,pniSh:S.pni.filter(p=>p.sh).length,
+      tier:tierLabel(),t1:isTier1(),t2:isTier2(),egNow:{...R.egT},revNow:{...R.rev},costNow:{...R.cost},
+      day:S.day,cash:Math.round(S.cash),pops:Object.keys(S.pops).length,lvl:S.lvl,served:Math.round(R.served),demand:Math.round(R.demand),sessions:R.sessions,pni:S.pni.length,
+      revMo:Math.round(R.revMo),costMo:Math.round(R.costMo),txBillMo:Math.round((R.cost&&R.cost.transit)||0),
+      trG:Math.round(Object.values(R.useT||{}).reduce((a,b)=>a+b,0)),viaT:Math.round(100*Object.values(R.useT||{}).reduce((a,b)=>a+b,0)/Math.max(1,R.served))});
+    if(!TX()){P.next();return;}
+    const t=txPx(),cuts={};if(has('txCutIn'))for(const c in t.w)cuts[c]=Math.round(txCutIn(t,c,null)*100);
     const gr={};for(const id in S.tx.m){const e=S.tx.m[id];if(e.gu>S.day)gr[e.ga>S.day?'notice':e.gw]=(gr[e.ga>S.day?'notice':e.gw]||0)+1;}
-    const moods=Object.values(S.tx.m).map(e=>e.md);
+    const moods=Object.values(S.tx.m||{}).map(e=>e.md);
     const all=Object.keys(S.pops).map(sw);P.y.swHome=sw(S.home);P.y.swAll={b:all.reduce((a,x)=>a+x.b,0),w:all.reduce((a,x)=>a+x.w,0)};
-    Object.assign(P.y,{day:S.day,cash:Math.round(S.cash),custs:txCusts().length,custG:txCusts().reduce((a,b)=>a+b.bw,0),pops:Object.keys(S.pops).length,lvl:S.lvl,
-      served:Math.round(R.served),sessions:R.sessions,pni:S.pni.length,exc:Object.values(S.tx.ovr).filter(o=>o.k==='peer').length,cutsNow:cuts,grudgeNow:gr,
-      moodLo:moods.filter(m=>m<=-50).length,moodHi:moods.filter(m=>m>=50).length,revMo:Math.round(R.revMo),costMo:Math.round(R.costMo),
-      txRevMo:Math.round(txCusts().reduce((a,b)=>a+b.bw*b.rate,0)),txBillMo:Math.round((R.cost&&R.cost.transit)||0),
-      trG:Math.round(Object.values(R.useT||{}).reduce((a,b)=>a+b,0)),
+    Object.assign(P.y,{custs:txCusts().length,custG:txCusts().reduce((a,b)=>a+b.bw,0),
+      exc:Object.values(S.tx.ovr||{}).filter(o=>o.k==='peer').length,cutsNow:cuts,grudgeNow:gr,
+      moodLo:moods.filter(m=>m<=-50).length,moodHi:moods.filter(m=>m>=50).length,
+      txRevMo:Math.round(txCusts().reduce((a,b)=>a+b.bw*b.rate,0)),
       // Your content share (per mille, as disputes see it) and the closest a big peer came to giving notice: what you
       // send it over what it allows (snd / maxRatio / TX_DRIFT), the highest.
-      mix:txMyMix().content,drift:Math.round(100*Math.max(0,...[...txFree()].map(id=>NET[id]).filter(n=>n&&txBigSel(n)).map(n=>{const p=txPair(n);return p.out>=1000?p.snd/txCond(n,txPniLit(n.id)).maxRatio/TX_DRIFT:0;})))/100,
+      mix:has('txMyMix')?txMyMix().content:null,drift:!has('txBigSel')?null:Math.round(100*Math.max(0,...[...txFree()].map(id=>NET[id]).filter(n=>n&&txBigSel(n)).map(n=>{const p=txPair(n);return p.out>=1000?p.snd/txCond(n,txPniLit(n.id)).maxRatio/TX_DRIFT:0;})))/100,
       // What customers pay against your own price for transit in their city (the cheapest seller there at list price, a Gbps).
       mgn:Math.round(100*txCusts().reduce((a,b)=>a+b.bw*b.rate,0)/Math.max(1,txCusts().reduce((a,b)=>a+b.bw*(txPx().q[b.city]||[1])[0],0)))/100,
       viaT:Math.round(100*Object.values(R.useT||{}).reduce((a,b)=>a+b,0)/Math.max(1,R.served))});P.next();};
@@ -82,7 +107,7 @@ function game(pol) {
   const act = (action, a = {}) => { try { return call('act', { action, args: a }); } catch (e) { return { outcome: 'error', why: String(e.message || e).slice(0, 200) }; } };
   const js = (x) => JSON.parse(ev(`JSON.stringify(${x})`));
   // The start: a Normal game with the Wholesale option, as the title screen starts one (new_game has no options).
-  ev(`UI.pitched=true;beginGame('Tubes Inc',${JSON.stringify(HOME)},{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip();UI.started=true;UI.speed=0;closeModal();compute();`);
+  ev(`UI.pitched=true;beginGame('Tubes Inc',${JSON.stringify(HOME)},{mode:'normal',preset:'oncall',rules:{mods:${CLASSIC ? '[]' : "['wholesale']"}}});if(UI.pendGame)ACT.pitchSkip();UI.started=true;UI.speed=0;closeModal();compute();`);
   if (TWEAK) ev(TWEAK);
   ev(WATCH);
   if (pol !== 'open') act('peerPol', { p: pol });
@@ -134,7 +159,7 @@ function game(pol) {
       if (o.t === 'tcust') { const yes = o.bw <= served * 0.25, n = js('txCusts().length'); act(yes ? 'accept' : 'decline', { id: o.id }); if (!yes) ev('__pw.y.declined++'); else if (js('txCusts().length') > n) { ev('__pw.y.signed++'); capUp(o.city, o.bw); } }
       else if (can(20000)) { const n = js('S.biz.length'); act('accept', { id: o.id }); if (js('S.biz.length') > n) ev('__pw.y.classic++'); }
     }
-    for (const a of js(`S.tx.ask.map(a=>({id:a.id,k:a.k,g:a.g,net:a.net,city:a.city}))`)) {
+    for (const a of js(`((S.tx&&S.tx.ask)||[]).map(a=>({id:a.id,k:a.k,g:a.g,net:a.net,city:a.city}))`)) {
       let yes = a.k === 'peer' ? a.g >= 1 : js(`(()=>{const q=txAskPni(S.tx.ask.find(x=>x.id===${JSON.stringify(a.id)}));return !!q&&!q.why&&S.cash>=q.cost+${reserve()};})()`);
       ev(`__pw.mine.add(${JSON.stringify(a.id)})`);
       act('txAsk', { id: a.id, yes });
@@ -150,7 +175,7 @@ function game(pol) {
       ev(`__pw.y.hagAns.${how}++`);
     }
   };
-  const loans = () => { if (js('S.cash') >= 60000 || js('(S.loans||[]).length') >= 2) return; const o = js(`(S.loanOffers||[]).filter(o=>!BANKS[o.bank].equity).map(o=>o.id)[0]||null`); if (o) { act('takeLoan', { id: o }); act('closeModal'); } };
+  const loans = () => { if (js('S.cash') >= 60000 || js('(S.loans||[]).length') >= 2) return; const o = js(`(S.loanOffers||[]).filter(o=>!BANKS[o.bank].equity).map(o=>o.id)[0]||null`); if (o) { const c0 = js('S.cash'); act('takeLoan', { id: o }); act('closeModal'); ev(`__pw.y.loansIn+=${js('S.cash') - c0}`); } };
   const days = YEARS * 365;
   for (let d = 1; d <= days; d++) {
     if (d % 7 === 1) { loans(); answer(); upkeep(); for (let k = 0; k < 2 && grow(); k++); }
@@ -197,13 +222,30 @@ const ROWS = [
   ['Classic customers signed', (y) => y.classic],
   ['Would switch at your price: home city (median margin) / all POP cities', (y) => `${y.swHome.w} of ${y.swHome.b} (${y.swHome.mid}%) / ${y.swAll.w} of ${y.swAll.b}`],
 ];
+// The books and the peering, in every build: what the year's cash saw by line, and the state at its end.
+const k$ = (v) => `$${Math.round((v || 0) / 1000)}k`, sh = (y, k) => `${Math.round(100 * (y.eg[k] || 0) / Math.max(1, y.egAll))}%`;
+const LINKS = ['links', 'optical', 'nni'], OWN = ['transit', 'ix', 'pni', 'pops', 'loans', ...LINKS];
+const BOOKS = [
+  ['Revenue: eyeballs / classic business / transit customers / the rest', (y) => [y.rev.eyeballs, (y.rev.business || 0) - y.bizTx, y.bizTx,
+    Object.entries(y.rev).filter(([k]) => !['eyeballs', 'business'].includes(k)).reduce((a, [, v]) => a + v, 0)].map(k$).join(' / ')],
+  ['Costs: transit / exchanges / PNIs / links and fibre / POPs', (y) => [y.cost.transit, y.cost.ix, y.cost.pni, LINKS.reduce((a, k) => a + (y.cost[k] || 0), 0), y.cost.pops].map(k$).join(' / ')],
+  ['Costs: loans / the rest', (y) => [y.cost.loans, Object.entries(y.cost).filter(([k]) => !OWN.includes(k)).reduce((a, [, v]) => a + v, 0)].map(k$).join(' / ')],
+  ['Running profit / builds and one-offs / loans taken', (y) => { const op = Object.values(y.rev).reduce((a, b) => a + b, 0) - Object.values(y.cost).reduce((a, b) => a + b, 0);
+    return [op, y.cash - y.cash0 - op - y.loansIn, y.loansIn].map(k$).join(' / '); }],
+  ['Customers by kind (Gbps)', (y) => Object.entries(y.kinds).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => `${k} ${v.n} (${Math.round(v.g)})`).join(', ') || '0'],
+  ['Exchanges, sessions there; peers; PNIs up (shared)', (y) => `${y.ixs}, ${y.ixSes}; ${y.peers}; ${y.pniOn} (${y.pniSh})`],
+  ['Traffic in the year over exchanges / PNIs / transit / caches', (y) => ['ix', 'p', 't', 'c'].map((k) => sh(y, k)).join(' / ')],
+  ['Tier rank (Tier 1 test / Tier 2 test)', (y) => `${y.tier} (${y.t1 ? 'yes' : 'no'} / ${y.t2 ? 'yes' : 'no'})`],
+  ['Gbps served of demand', (y) => `${y.served} of ${y.demand}`],
+];
+const cell = (f, y) => { try { const v = f(y); return v === undefined || /undefined|NaN/.test(String(v)) ? '–' : v; } catch (e) { return '–'; } };
 const runs = POLS.map((p) => game(p));
-let md = `Seed ${SEED}, home ${HOME}, ${YEARS} years${TWEAK ? `, tweak \`${TWEAK}\`` : ''}.\n`;
+let md = `Seed ${SEED}, home ${HOME}, ${YEARS} years${CLASSIC ? ', classic (no Wholesale)' : ''}${TWEAK ? `, tweak \`${TWEAK}\`` : ''}.\n`;
 for (const r of runs) {
   md += `\n### ${r.pol[0].toUpperCase() + r.pol.slice(1)}\n\n${r.first ? `The first day it could sell transit at home (day ${r.first.day}), ${r.first.w} of ${r.first.b} networks there would have switched at its price (median margin ${r.first.mid}%).\n\n` : ''}| | ${r.years.map((_, i) => `Year ${i + 1}`).join(' | ')} |\n|---|${r.years.map(() => '--:').join('|')}|\n`;
-  for (const [l, f] of ROWS) md += `| ${l} | ${r.years.map(f).join(' | ')} |\n`;
+  for (const [l, f] of [...ROWS, ...BOOKS]) md += `| ${l} | ${r.years.map((y) => cell(f, y)).join(' | ')} |\n`;
   if (r.errors.length) md += `\nPage errors: ${r.errors.map((e) => '`' + String(e).slice(0, 160) + '`').join(', ')}\n`;
 }
 console.log(md);
 if (opt('--md', null)) fs.writeFileSync(opt('--md', null), md);
-if (opt('--json', null)) fs.writeFileSync(opt('--json', null), JSON.stringify({ seed: SEED, home: HOME, years: YEARS, tweak: TWEAK, runs }, null, 1));
+if (opt('--json', null)) fs.writeFileSync(opt('--json', null), JSON.stringify({ seed: SEED, home: HOME, years: YEARS, classic: CLASSIC, tweak: TWEAK, runs }, null, 1));
