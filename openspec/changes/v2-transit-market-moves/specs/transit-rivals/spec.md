@@ -3,8 +3,8 @@
 ## Purpose
 
 In a Wholesale game the other sellers and the player's own customers answer the player's prices. This capability
-covers sellers cutting their price where they lose customers, the street price that follows, and transit customers
-haggling and leaving at renewal.
+covers sellers cutting their price where they lose customers, how a cut is shown, and transit customers haggling
+before renewal. The street price a cut lowers, and the renewal price and departures, are in `transit-customers`.
 
 ## ADDED Requirements
 
@@ -25,19 +25,9 @@ buying there, not to the player's own transit, and is named in the log.
 - **WHEN** a seller cuts its price in a city where the player buys transit from it
 - **THEN** the player's transit bill there is unchanged
 
-### Requirement: The street price follows the cuts
-A city's street price SHALL be the lowest price a network can buy at there, cuts included. A seller that cuts meets
-the cheapest seller there and goes under it by its cut, so every cut lowers the street price and the player's quotes
-in that city. Where no seller has cut, the street price is what v1 defines.
-
-#### Scenario: The margin falls where the player is strong
-- **WHEN** a seller cuts its price in a city where the player sells transit
-- **THEN** the street price there falls, new prospects there are quoted less, and customers there have a cheaper
-  alternative to name when they haggle
-
-#### Scenario: Other cities untouched
-- **WHEN** a seller cuts its price in one city
-- **THEN** the street price of every other city is unchanged
+### Requirement: A running cut is shown where prices are read
+Every cut that runs SHALL be shown in the city panel and in the market window, saying which seller cut, by how much
+and since when. The street price it lowers is defined in `transit-customers`.
 
 #### Scenario: The map shows it
 - **WHEN** a cut runs in a city
@@ -55,24 +45,11 @@ street price recovers slowly where the player stops winning.
 - **WHEN** a year passes with no new loss for a seller in a city
 - **THEN** its cut there eases by one step
 
-### Requirement: A transit customer renews at its signed price unless the price moves
-A transit customer that renews without haggling SHALL keep its signed price, or pay the player's price of that day
-when that is higher. A higher price is a price hike, which lowers its mood. This replaces v1's renewal at the
-player's price of that day, so a customer that does not ask keeps paying what it signed for.
-
-#### Scenario: A quiet renewal
-- **WHEN** a loyal customer renews after the player deepened its undercut, without asking for less
-- **THEN** it renews at its signed price
-
-#### Scenario: A price hike
-- **WHEN** the player's price on the day of renewal is above the customer's signed price
-- **THEN** it renews at the higher price, if it stays, and its mood falls
-
 ### Requirement: A transit customer haggles at renewal knowing its alternative
 A month before its term ends, a transit customer whose best alternative beats its renewal price by more than its
 loyalty SHALL ask for a lower price: its alternative, or the player's price to new networks when that is lower. The
 player answers as other haggles: match, meet halfway, or let it go. Price hunters ask first; loyal networks rarely ask.
-This replaces v1's rule that transit customers do not haggle.
+A haggle left unanswered renews at the asked price.
 
 #### Scenario: A rival cut makes it ask
 - **WHEN** a price hunter's term ends within a month and a seller in its city now sells cheaper than its renewal price
@@ -89,20 +66,3 @@ This replaces v1's rule that transit customers do not haggle.
 #### Scenario: Letting it go
 - **WHEN** the player lets a haggling customer go
 - **THEN** the customer leaves and says it found a cheaper seller
-
-### Requirement: A transit customer leaves for a cheaper seller or after bad service
-At the end of a term a transit customer SHALL leave when its best alternative beats the player's price by more than
-its loyalty, when it would now peer with the player for free, or when its mood towards the player is low after bad
-service. Quality-first networks leave at a higher mood than others. Each departure names its reason.
-
-#### Scenario: Served badly
-- **WHEN** a quality-first customer's POP dropped traffic for much of its term
-- **THEN** it leaves at the end of the term and names the service
-
-#### Scenario: Price hike
-- **WHEN** the player's price at renewal is much higher than the customer's signed price
-- **THEN** the customer's mood falls, and a touchy one holds a grudge and leaves
-
-#### Scenario: Held to the term
-- **WHEN** a cheaper seller appears in the middle of a customer's term
-- **THEN** the customer keeps paying its signed price until the term ends

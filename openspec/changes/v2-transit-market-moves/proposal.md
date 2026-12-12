@@ -44,7 +44,8 @@ All of it only in a Wholesale game (`txOn()`); a classic game and Multimode take
 Not in this slice, noted so they keep their place in the order:
 
 - Rebalancing the base game's fixed fees (IX ports, PNIs, transit port fees) and regional multipliers that the price
-  research found off (`v1-transit-customers/research-prices.md` §6.2, items 3–6). A separate change.
+  research found off (`openspec/changes/archive/2026-12-12-v1-transit-customers/research-prices.md` §6.2, items
+  3–6). A separate change.
 - Prospect pacing (how many prospects, how often): looked at after play.
 - From the earlier sketch, each a later change: the sales desk's wholesale rules (introductory discount, floor, price
   per region); several doors into the Tier 1 club; a network buying in more than one city; a Tier 1 refusing to peer
@@ -57,18 +58,26 @@ Not in this slice, noted so they keep their place in the order:
 
 - `network-ledger`: what each network works out once a month, its personality, growth, mood and grudges, when it
   acts, and how the player sees it.
-- `network-requests`: what networks ask the player for on their own (peering, a PNI, transit) and how the player
-  answers.
-- `transit-rivals`: sellers cutting prices where they lose customers, the street price that follows, and customers
-  haggling and leaving at renewal.
+- `network-requests`: what networks ask the player for on their own (peering, a PNI) and how the player answers.
+- `transit-rivals`: sellers cutting prices where they lose customers, how a cut is shown, and customers haggling
+  before renewal.
 - `peering-disputes`: big networks depeering the player when ratio or volume drift, the player depeering a network
   on purpose, and the exceptions the player makes to its own policy.
 
 ### Modified Capabilities
 
-None in `openspec/specs/`: `v1-transit-customers` is not archived yet, so its capabilities have no main spec. Four v1
-statements are superseded here and say so (the price test for prospects, renewal at the player's price of that day,
-"transit customers do not haggle", and the street price equal to the cheapest seller where a price cut runs); see design.md, Migration Plan.
+`v1-transit-customers` is archived and its specs are in `openspec/specs/`; this change modifies two of them.
+
+- `transit-customers`: the street price follows a seller's cut and is no longer always the cheapest price the player
+  could buy at ("A network's street price is what it would pay on its own"); prospects come from each network's
+  monthly decision instead of one price test, loyalty follows personality and mood, and a grudge blocks them ("A
+  prospect appears only when the player's offer is good enough"); a customer that leaves in a grudge gets its
+  sessions back only when the grudge ends ("A network is a customer or a peer, never both"); renewal keeps the signed
+  price, or today's quote when higher, may follow a haggle, and the departures name their reasons ("Transit customers
+  sign for a term and renew on today's terms").
+- `peering-policy`: the player's exceptions, disputes and the player's own depeer of one network come before the
+  policy (Open, Selective, Closed, the PNI exception, refused traffic, loosening), and a network that asks the player
+  directly is not the peering desk's to decline ("The peering desk follows the policy").
 
 ## Impact
 

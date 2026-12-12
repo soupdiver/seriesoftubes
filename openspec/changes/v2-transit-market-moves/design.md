@@ -305,16 +305,27 @@ Every choice is `hstr()` of the save's ASN, the network and a tag, or `clR()` fo
 - **Price cuts spiral to nothing** → one cut per seller and city, 30% at most, easing after a year.
 - **Hot paths** (`txRefuses()` in `ixSessions()`, `pniMo()` in every compute) → one flag check in a classic game, one
   or two map lookups in a Wholesale one; measured on the big-network fixture and on a Wholesale game.
-- **Superseding unarchived v1 requirements** → see Migration Plan.
+- **Superseding v1 requirements** → done as MODIFIED deltas of `transit-customers` and `peering-policy`; see
+  Migration Plan.
 
 ## Migration Plan
 
-- **Specs.** v1 is not archived, so `openspec/specs/` has no `transit-customers` yet and this change cannot MODIFY it.
-  Four v1 statements are superseded: the price test for prospects (`transit-customers`, "A prospect appears only when
-  the player's offer is good enough"), the renewal at the player's price of that day ("Transit customers sign for a
-  term and renew on today's terms"), "a transit customer does not haggle" (v1 design §7), and the street price equal
-  to the cheapest seller ("One market") where a cut runs. Archive v1 first, then re-cut those parts of this change's
-  specs as MODIFIED deltas of `transit-customers` before applying.
+- **Specs.** Done: v1 is archived (`openspec/changes/archive/2026-12-12-v1-transit-customers/`) and the v1 statements
+  this change supersedes are MODIFIED deltas, each stated once:
+  - `transit-customers`: the price test for prospects ("A prospect appears only when the player's offer is good
+    enough", now from the ledger, with the grudge block); the renewal at the player's price of that day and v1's
+    departures ("Transit customers sign for a term and renew on today's terms", now the signed price or today's quote
+    when higher, after any haggle, held to the term, with the departures in §7's order); the street price equal to the
+    cheapest seller ("A network's street price is what it would pay on its own", "One market" now only where no seller
+    cuts); and sessions coming back when a customer leaves ("A network is a customer or a peer, never both", not while
+    it holds a grudge). "A transit customer does not haggle" was never a spec statement (v1 said it in a code comment
+    in `clDay()`), so the haggle itself stays an ADDED requirement of `transit-rivals`, and the renewal requirement
+    names it.
+  - `peering-policy`: exceptions, disputes and the player's own depeer come before the policy (Open, Selective, Closed,
+    "A PNI is the player's own exception", refused traffic, loosening), and the peering desk declines only the requests
+    it receives, not a network's own request to the player.
+  The ADDED requirements these replaced are gone from `network-requests` ("Transit prospects come from the ledger") and
+  `transit-rivals` (the street price, renewal and departure requirements); the cut's display stays there.
 - **Saves.** No migration: new fields default empty. Running v1 customers keep their signed `rate`, which v2's
   renewal now respects. An older build opening a v2 save drops the new fields in `txFix()` (it rebuilds `S.tx` from
   `cut`, `bar`, `no`), losing moods and cuts but loading fine.
@@ -326,8 +337,8 @@ Every choice is `hstr()` of the save's ASN, the network and a tag, or `clR()` fo
 Settled with the user on 2026-12-12: every recommendation below is taken. Two gaps found while reading were settled the
 same day and are written into §3 and §4: personalities, growth and slots hash a per-game salt (ASN, home city,
 company name), and a depeer or a hike gives a touchy network a grudge always and any other only under mood −50.
-v1 is closed separately; this change is built on the `wholesale` branch without waiting for v1's archive, and the
-superseded v1 statements are re-cut as MODIFIED deltas when v1 is archived.
+v1 is closed separately; this change is built on the `wholesale` branch without waiting for v1's archive. v1 has since
+been archived and the superseded v1 statements are re-cut as MODIFIED deltas (Migration Plan).
 
 1. **Personalities and weights.** Recommend the four in §3 (price hunter, loyal, quality first, touchy) with those
    weights: eyeball ISPs lean to price, carriers to quality. (`network-ledger`, "Every network has a personality".)
@@ -346,7 +357,7 @@ superseded v1 statements are re-cut as MODIFIED deltas when v1 is archived.
    quiet after a no or an expiry. (`network-requests`, "Few requests at once, and they expire".)
 8. **May rivals poach the player's customers mid-term?** Recommend no: rivals act through the street price and the
    renewal haggle only, and a customer is held to its term; bad service works through mood at renewal.
-   (`transit-rivals`, "Held to the term".)
+   (`transit-customers`, "Held to the term".)
 9. **Renewal price.** Recommend the signed price, or today's quote when higher (§7), replacing v1's "today's price".
    Keeping v1 makes cuts lower every renewal by themselves and haggles never happen.
 10. **Do disputes cover PNIs?** Recommend yes, dark and unbilled for the dispute (§9). Exchange-only is milder but
@@ -357,4 +368,4 @@ superseded v1 statements are re-cut as MODIFIED deltas when v1 is archived.
 13. **The player's own depeer of one network.** Recommend in this slice: it is one entry in `ovr` and the policy
     already does the rest. (`peering-disputes`, "The player can depeer one network".)
 14. **Archive v1 before applying v2.** Recommend yes (Migration Plan), so the overlapping requirements become
-    MODIFIED deltas instead of standing side by side.
+    MODIFIED deltas instead of standing side by side. Done on 2026-12-12.

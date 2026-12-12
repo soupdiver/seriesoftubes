@@ -2,8 +2,9 @@
 
 ## Purpose
 
-In a Wholesale game networks come to the player on their own: for peering, for a PNI and for transit. This
-capability covers when they ask, how a request reaches the player, and what each answer does.
+In a Wholesale game networks come to the player on their own: for peering and for a PNI. This capability covers when
+they ask, how a request reaches the player, and what each answer does. Transit prospects, which now come from the same
+monthly decision, are in `transit-customers`.
 
 ## ADDED Requirements
 
@@ -73,21 +74,8 @@ as the player would order it by hand, at the usual price and lead time.
 - **WHEN** the player accepts a PNI request but the POP has no free router port
 - **THEN** nothing is ordered, the request stays open, and the reason is shown as for a hand-made order
 
-### Requirement: Transit prospects come from the ledger
-A network SHALL become a transit prospect when its monthly decision finds the player's offer its best alternative by
-more than its loyalty, and v1's eligibility, service and size rules hold. This replaces v1's single price test; the
-limit on open prospects and the cool-downs stay.
-
-#### Scenario: A network on a dear seller comes first
-- **WHEN** the player sells at the street price and two eligible networks pay a dear seller and a cheap one
-- **THEN** the one on the dear seller can become a prospect and the one on the cheap seller does not
-
-#### Scenario: A grudge blocks it
-- **WHEN** an eligible network holds a grudge against the player
-- **THEN** it does not become a prospect, however low the player's price
-
 ### Requirement: Few requests at once, and they expire
-At most a few peering and PNI requests SHALL wait at once, beside v1's transit prospects and without taking their
+At most a few peering and PNI requests SHALL wait at once, beside the transit prospects and without taking their
 places or those of other offers. An unanswered request expires after a month; expiry counts as a mild no, and the
 network does not ask again for a while.
 
