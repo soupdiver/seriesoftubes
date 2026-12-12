@@ -82,9 +82,9 @@ let TXC=null;
 function txcMap(){const B=S.biz;if(TXC&&TXC.b===B&&TXC.n===B.length)return TXC;const l=B.filter(b=>b.type==='tcust'),m=new Map(l.map(b=>[b.net,b]));return TXC={b:B,n:B.length,l,m};}
 const txCusts=()=>txOn()?txcMap().l:[];
 const txCust=id=>txOn()?txcMap().m.get(id):undefined;
-// How much a network likes its upstream: -5% to +25% (a stable hash of this game and the network); it comes when you cut deeper.
+// How much a network likes its upstream: -5% to +25% (a stable hash of this game and the network), the base of the
+// saving it needs to move (thrIn(), 45-net-ledger.js).
 const txLoyal=id=>(hstr(S.asn+'|'+id)%31-5)/100;
-const txWins=id=>TX_CUT[S.tx.cut]>txLoyal(id);
 // The day's market step, after the day's events: today's street prices, the weekly housekeeping of prospects
 // (43-transit-prospects.js), the networks whose day of the month it is (45-net-ledger.js), requests that expire (46),
 // price cuts that ease (47), disputes that start or end (48).

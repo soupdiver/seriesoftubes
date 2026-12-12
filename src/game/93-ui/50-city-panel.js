@@ -1,6 +1,6 @@
 /* Selling transit (Wholesale): possible buyers are the networks in a city that could buy from you at all (txCan: they
    pay an upstream, reach you for nothing today, are not yours or on offer or cooling down), whatever your price; how
-   many of them your price wins is said under it. Worked out for every city at once, again only when routing (which
+   many of them would come (their ledger: txBuys()) is said under it. Worked out for every city at once, again only when routing (which
    holds the sessions), the day, the offers or the customers change, since the panel redraws often. */
 let TXB=null;
 function txBuyers(c){const k=[S,R,S.day,S.offers.length,S.biz.length];
@@ -9,7 +9,7 @@ function txBuyers(c){const k=[S,R,S.day,S.offers.length,S.biz.length];
 // The Transit tab's lines: street price and your price for a 10G network, possible buyers and customers; without a POP,
 // what one here could sell.
 function txCitySec(c,p){if(!txOn())return '';const G=v=>tr('city_panel.price_per_gbps_month',{price:v.toFixed(2)}),kv=(l,v)=>`<div class="kv"><span>${l}</span><b>${v}</b></div>`;
-  const b=txBuyers(c),w=b.reduce((a,n)=>a+txWins(n.id),0),cu=p?txCusts().filter(x=>x.city===c):[];
+  const b=txBuyers(c),w=b.reduce((a,n)=>a+txBuys(n,txLedger(n)),0),cu=p?txCusts().filter(x=>x.city===c):[];
   const why=!p?'':lvl()<BIZ_T.tcust.lv?tr('city_panel.tx_from_level_n',{n:BIZ_T.tcust.lv}):!(reachSolo()>0.99)||sfOf(R,c)<TX_SF?tr('city_panel.tx_serve_in_full'):'';
   return `<section><h3>${tr('city_panel.selling_transit')}</h3>${kv(tr('city_panel.street_price_10g'),G(txPx().p[c]))}${p?kv(tr('city_panel.your_price_10g'),G(txQuote(c,TX_REF,null))):''}${txCutSec(c)}<div class="meta">${tr('city_panel.tx_size_note')}</div>
     ${kv(p?tr('city_panel.possible_buyers'):tr('city_panel.possible_buyers_with_a_pop'),b.length)}${b.length?`<div class="meta">${w?trn('city_panel.n_would_switch_at_your_price',w):tr('city_panel.none_would_switch_at_your_price')}</div>`:''}

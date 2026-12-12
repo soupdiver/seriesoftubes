@@ -45,7 +45,7 @@ function txPolPreview(p,bar){const p0=S.ppol,b0=S.tx.bar;return txPrev(()=>{S.pp
 /* What any change does to who reaches you for free: set() makes it, undo() puts it back. end and back: sessions it ends
    and brings back; lost: networks left without any free path (no session, no PNI that is not dark, in no peer's cone);
    g: the Gbps towards them; buy: networks whose last session with you it ends and that could then buy transit from you
-   (txCan, as the weekly round asks it, and your price wins); mo: g at the average transit price paid now (null without
+   (txCan, and their ledger sends them to you: txBuys()); mo: g at the average transit price paid now (null without
    transit). */
 function txPrev(set,undo){
   const ses=()=>{const s=new Map();for(const c in S.ixp)s.set(c,ixSessions(c));return {s,p:S.pni.filter(q=>!txDark(q.net))};},
@@ -64,7 +64,7 @@ function txPolModal(p,bar,v,ta){const pol=tr(PPOL_N[p])+(p==='selective'?` · ${
   <p class="note">${tr('peering_desk.refused_networks_note')}</p>
   <div class="btns">${btn(tr('peering_desk.switch'),'peerPol',ta?{p,bar,ok:1,ta:1}:{p,bar,ok:1},'pink')}${btn(tr('common.cancel'),ta?'taOpen':'closeModal',{},'ghost')}</div>`;}
 // Who may buy instead: the sessions a change ends, of networks it leaves with no session or PNI (txFree() under the new
-// policy) that could buy from you, in a city where you have a POP, at your price.
+// policy) that could buy from you and whose ledger sends them to you at your price (txBuys(), as prospects come).
 function txPolBuyers(a,b){const f0=new Set(),f1=new Set();for(const s of a.s.values())for(const id of s)f0.add(id);for(const s of b.s.values())for(const id of s)f1.add(id);
   for(const q of a.p)f0.add(q.net);for(const q of b.p)f1.add(q.net);let n=0;
-  for(const id of f0){const x=NET[id];if(!f1.has(id)&&x&&txWins(id)&&txCan(x,f1)&&txCity(x))n++;}return n;}
+  for(const id of f0){const x=NET[id];if(!f1.has(id)&&x&&txCan(x,f1)&&txBuys(x,txLedger(x)))n++;}return n;}
