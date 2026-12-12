@@ -72,11 +72,11 @@ per behaviour, no wording or layout pins.
       the kind and let the player take it off the desk; verify with tests: accept creates the customer, removes the
       offer and ends its sessions; a PNI order with the customer is refused; a customer that leaves gets its old session
       back; a checking salesperson signs a serviceable prospect; with the kind off the desk it waits
-- [ ] 5.2 Add the customer exit in `compute()` (kind `p`, customer label, reaching the network and its cone, tried
+- [x] 5.2 Add the customer exit in `compute()` (kind `p`, customer label, reaching the network and its cone, tried
       before plain peering and transit, no session counted, no PNI billing) and the same in traceroute; verify with
       tests that traffic to the customer and to a network in its cone leaves on its port, that the transit bill for
       that traffic is zero, that the customer's own traffic raises served traffic, and that a trace names the port
-- [ ] 5.3 Bill the customer like other IP customers; verify with a test that full service pays Gbps times the signed
+- [x] 5.3 Bill the customer like other IP customers; verify with a test that full service pays Gbps times the signed
       price and a starved POP pays less
 - [ ] 5.4 Hook the end of a term: leave to peer, leave over price, otherwise the standard renewal at that day's price;
       verify with tests for each of the three outcomes, and that changing the rule mid-term leaves the signed price
