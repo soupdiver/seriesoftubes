@@ -97,7 +97,7 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
       receiving far more than it sends gives notice, that a small swing or an open network does nothing, that fixing
       the ratio withdraws the notice, that after notice its sessions end and its PNI carries nothing and bills 0, and
       that both come back after the dispute
-- [ ] 6.3 The player's depeer `txDepeer {net}` with its preview, and exceptions `txExcept {net, clear}`, in
+- [x] 6.3 The player's depeer `txDepeer {net}` with its preview, and exceptions `txExcept {net, clear}`, in
       `90-actions/54-wholesale.js`, classified in the agent facade; the order in `txRefuses()` (customer, dark,
       exception, policy); verify with tests that depeering a price hunter whose gain wins makes it a prospect the same
       day, that depeering a touchy one starts a grudge, that no depeer is offered for a Tier 1 or content network, and
