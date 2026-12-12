@@ -17,7 +17,7 @@ const txRat=r=>+(r/100).toFixed(1);
    place for the question (as txPolPreview() asks ixSessions() under another policy), so its own minimum, snubs and
    remote ports all count as they do for a session ordered by hand. */
 function txAskIx(id){const O=S.tx.ovr,o=O[id];O[id]={k:'peer',d:S.day};
-  try{for(const x in S.ixp)if(isIx(x)&&ixMembers(x).includes(id)&&peerOk(id,'ix',x).ok)return x;return null;}
+  try{for(const x in S.ixp)if(isIx(x)&&ixMember(x,id)&&peerOk(id,'ix',x).ok)return x;return null;}
   finally{if(o)O[id]=o;else delete O[id];}}
 // The peering desk took it: this week's tally counts the session with its own (40-peering-desk.js).
 function txDeskAdd(x,d){const D=S.pdesk;if(!D||D.w!==Math.floor(d/7))return;D.a++;if(!D.ix.includes(x)&&D.ix.length<PDESK_IX)D.ix.push(x);}
@@ -30,19 +30,19 @@ function txAskAdd(n,k,x,d){const A=S.tx.ask;if(A.length>=TX_ASK)return false;
    loyalty has no say there. One you depeered yourself (ovr 'cut') asks for neither session nor PNI, but may buy.
    While a request or an offer of its own waits for your answer it does nothing else. */
 function txChoose(n,L,d){const id=n.id;if(txAskOf(id)||S.offers.some(o=>o.net===id))return;
-  const o=S.tx.ovr[id],cut=!!o&&o.k==='cut',e=S.tx.m[id],quiet=!!e&&e.na>d,free=txFreeD(),buys=!!(n.up&&n.up.length);
+  const o=S.tx.ovr[id],cut=!!o&&o.k==='cut',e=S.tx.m[id],quiet=!!e&&e.na>d,buys=!!(n.up&&n.up.length);
   // Tier 1s never ask at exchanges; a network that pays nobody has nothing to save.
-  if(buys&&!cut&&n.type!=='t1'&&!free.has(id)&&L.g.peer!=null&&L.g.peer>thrIn(id)){const x=txAskIx(id);
-    if(x&&!txRefuses(id)){S.peers[id+'@'+x]=true;txDeskAdd(x,d);free.add(id);return;}
+  if(buys&&!cut&&n.type!=='t1'&&L.g.peer!=null&&L.g.peer>thrIn(id)&&!txFreeOf(id)){const x=txAskIx(id);
+    if(x&&!txRefuses(id)){S.peers[id+'@'+x]=true;txDeskAdd(x,d);return;}
     if(x&&!quiet){txAskAdd(n,'peer',x,d);return;}}// a full list: it asks again next month
   if(L.pni&&!cut&&!quiet&&!txNotice(id)&&S.pops[L.c]&&!S.pni.some(p=>p.net===id)&&peerOk(id,'pni',L.c).ok){
-    const x=Object.keys(S.ixp).find(x=>ixCity(x)===L.c&&ixSessions(x).has(id));if(x)txAskAdd(n,'pni',x,d);return;}
-  if(txBuys(n,L)&&txCan(n,free))txOffer(n,L,d);}
+    const x=Object.keys(S.ixp).find(x=>ixCity(x)===L.c&&ixSesHas(x,id));if(x)txAskAdd(n,'pni',x,d);return;}
+  if(txBuys(n,L)&&txCan(n))txOffer(n,L,d);}
 /* A request nobody needs any more: the network is gone, buys from you, is in a dispute with you or was depeered
    (txDark()), gave notice, the exchange port or the POP is gone, or the session or PNI it asked for is there. */
 function txAskMoot(a){const id=a.net,c=ixCity(a.city);
   if(!NET[id]||merged(id)||txCust(id)||txDark(id)||txNotice(id)||S.ixp[a.city]===undefined)return true;
-  return a.k==='peer'?ixSessions(a.city).has(id):!S.pops[c]||S.pni.some(p=>p.net===id&&p.city===c);}
+  return a.k==='peer'?ixSesHas(a.city,id):!S.pops[c]||S.pni.some(p=>p.net===id&&p.city===c);}
 const txAskDrop=a=>{S.tx.ask=S.tx.ask.filter(x=>x!==a);};
 // A no ('decl') or an expiry ('exp'): its mood falls and it asks for no session or PNI for a while. It may still buy.
 function txAskNo(a,ev){txMood(a.net,ev);txMSet(a.net,e=>{e.na=S.day+TX_NO_ASK;});txAskDrop(a);}

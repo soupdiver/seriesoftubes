@@ -17,7 +17,7 @@ Object.assign(ACT,{
    closeModal();txDepGo(n);after();taRefresh();},
  // clear: take an exception back (either kind); otherwise let in a network your policy turns away.
  txExcept:({net,clear})=>{const n=NET[net];if(!txOn()||!n)return;if(clear){if(!S.tx.ovr[net])return;txExceptOff(net);}
-   else{if(!txLetCan(n))return;S.tx.ovr[net]={k:'peer',d:S.day};TXF=null;toast(tr('peering_disputes.let_in_done',{net:esc(n.name)}),'good');}
+   else{if(!txLetCan(n))return;S.tx.ovr[net]={k:'peer',d:S.day};toast(tr('peering_disputes.let_in_done',{net:esc(n.name)}),'good');}
    after();taRefresh();},
 });
 /* ---------- Requests: a network asks to peer or for a PNI (60-features/46-net-asks.js) ---------- */

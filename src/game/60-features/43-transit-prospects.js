@@ -18,10 +18,13 @@ const txWall=n=>!!(n.cn||n.kr)||[].concat(n.cc||[]).some(c=>c==='CN'||c==='KR'||
 // Who reaches you for free: in a session on one of your exchanges, or with a PNI (ordered or lit, not dark). Being in a peer's
 // cone does not count: that network still pays its upstream.
 function txFree(){const s=new Set();for(const c in S.ixp)for(const id of ixSessions(c))s.add(id);for(const p of S.pni)if(!txDark(p.net))s.add(p.net);return s;}
+// The same for one network: txFree().has(id) without every exchange's sessions (a day's decisions ask about a dozen networks).
+const txFreeOf=id=>!txDark(id)&&S.pni.some(p=>p.net===id)||Object.keys(S.ixp).some(c=>ixSesHas(c,id));
 // Could this network ever buy transit from you (who it is)? And today (not your price or your service): it reaches you
 // for nothing, already buys or asks, or cools down after you said no. A grudge only raises its price (thrIn()).
+// free: txFree() from the ones that ask about many networks; without it this one is asked alone (txFreeOf()).
 const txKind=n=>!!(n.up&&n.up.length)&&(n.type==='eye'||n.type==='t2')&&n.pol!=='paid'&&!txWall(n)&&!merged(n.id);
-const txCan=(n,free)=>txKind(n)&&!free.has(n.id)&&!txCust(n.id)&&!S.offers.some(o=>o.net===n.id)&&!(S.tx.no[n.id]>S.day);
+const txCan=(n,free)=>txKind(n)&&!(free?free.has(n.id):txFreeOf(n.id))&&!txCust(n.id)&&!S.offers.some(o=>o.net===n.id)&&!(S.tx.no[n.id]>S.day);
 // Where it buys: the first of its own cities where you have a working POP.
 const txCity=n=>n.pops.find(c=>popUp(c)&&bizCity(c))||null;
 // How much: its share of the internet (times f, its growth: txBwAt()), on a port-like step, from 10 Gbps to what your
