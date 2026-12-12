@@ -65,7 +65,7 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
 
 ## 4. Sellers fight back
 
-- [ ] 4.1 Create `60-features/47-price-cuts.js`: `txLoss()` from `txAnswer(o, true)`, steps, the largest cut, holding
+- [x] 4.1 Create `60-features/47-price-cuts.js`: `txLoss()` from `txAnswer(o, true)`, steps, the largest cut, holding
       and easing (design §8); fold cuts into the daily price table; verify with tests that two losses to one seller in
       one city within a year cut its price there one step and lower that city's street price and quotes, that no
       other city moves, that the cut stops at 30%, that it eases a step after a quiet year, and that the player's
