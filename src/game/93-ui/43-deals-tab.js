@@ -61,7 +61,7 @@ function dealsTab(){const st=custStats();
   // 2. Open offers, the ones you can sign first.
   h+=dlOffers();
   // 3. One line each.
-  h+=`<div class="dl-rest">${dlSeat()}${hsfDealsSec()}${dlConf()}${dlSales()}${st.n&&!st.unhappy?dlCust(st):''}${dlLvl()}</div>`;
+  h+=`<div class="dl-rest">${taDealsLine()}${dlSeat()}${hsfDealsSec()}${dlConf()}${dlSales()}${st.n&&!st.unhappy?dlCust(st):''}${dlLvl()}</div>`;
   return h;}
 // The desktop tab's count: the same as the phone's.
 const dealsCnt=()=>{const d=dealsBadge();return d.c?`<span class="cnt${d.red?' red':''}">${d.c}</span>`:d.red?`<span class="cnt red dot" aria-hidden="true"></span>`:'';};

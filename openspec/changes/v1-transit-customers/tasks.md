@@ -93,7 +93,7 @@ per behaviour, no wording or layout pins.
 
 - [x] 6.1 Add the Transit tab's lines to the city panel (street price, your price, possible buyers, customers; without
       a POP: street price and possible buyers); verify by hand at 1440 px and 360 px
-- [ ] 6.2 Build the market window `94-dashboard/57-transit-authority.js` on Lambda Bazaar's pattern (wholesale rule,
+- [x] 6.2 Build the market window `94-dashboard/57-transit-authority.js` on Lambda Bazaar's pattern (wholesale rule,
       policy and bar, customers with city, Gbps, price and term, cone size and share, dearest cities without a POP
       with "go there") and its entry in the Deals tab; verify in the browser at 1440 px, and at 360 px in portrait
       and landscape as a bottom sheet
