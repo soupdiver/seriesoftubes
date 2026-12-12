@@ -18,13 +18,26 @@
      node scripts/play-smart.js [URL=http://127.0.0.1:7781/mcp] [--weeks 52] [--every 13] [--floor 2000000]
        [--expand 8,30] (weeks to try a new city) [--log FILE] (also write the log there)
        [--debug FILE] (every line of the game's own log, as it came)
-   A token: SOT_MCP_TOKEN=… (sent as Authorization: Bearer). */
+   A token: SOT_MCP_TOKEN=… (sent as Authorization: Bearer).
+   Long games from the start, in this process (the jsdom harness, the same agent facade the server serves), with one
+   record a game year (scripts/lib/sim-year.js) written to --json as it goes:
+     node scripts/play-smart.js --new fra,7,broker,wholesale+optics,selective --years 15 [--json FILE] [--log FILE]
+   (home, seed, charter global or broker, the game's mods joined by +, peering policy). From the start it also outfits
+   home (broadband, transit, every exchange), hires the NOC intern, takes a bank loan when cash runs out, signs the
+   classic offers it can pay for, grows every --grow weeks (default 2) up to --max-pops POPs (default 60), over the sea
+   by a leased wave once no city is left on its own land, and keeps its cash floor at 1.5 months of costs.
+   A Cable broker (charter broker) plays glass instead: it turns the capacity market on for every product, digs its own
+   fiber where carriers want the most capacity for the money (the game's own route values), lights it with
+   transponders and more where buyers ask, buys consortium seats and later its own subsea cables when it is rich, takes
+   carriers' capacity deals it can deliver, and has broadband only at home and in the world's biggest cities. */
 const fs = require('node:fs');
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
 const URL_ = argv.find((a, i) => !a.startsWith('--') && (i === 0 || !argv[i - 1].startsWith('--'))) || 'http://127.0.0.1:7781/mcp';
-const WEEKS = +opt('--weeks', 52), EVERY = +opt('--every', 13), FLOOR = +opt('--floor', 2e6);
+const NEW = opt('--new', null), YEARS = +opt('--years', 0), JSON_OUT = opt('--json', null);
+const WEEKS = YEARS ? Math.ceil(YEARS * 365 / 7) + 1 : +opt('--weeks', 52), EVERY = +opt('--every', NEW ? 52 : 13), FLOOR = +opt('--floor', NEW ? 60000 : 2e6);
+const GROW = +opt('--grow', NEW ? 2 : 0), MAXPOPS = +opt('--max-pops', 80);
 const EXPAND = opt('--expand', '8,30').split(',').filter(Boolean).map(Number), LOG = opt('--log', null);
 const DEBUG = opt('--debug', null); // a file for every line of the game's log, as it came
 const SERVED_OK = 0.97;
@@ -40,7 +53,12 @@ async function rpc(method, params) {
   return line ? JSON.parse(line.slice(5)) : (t ? JSON.parse(t) : null);
 }
 // A tool's JSON result; a tool error comes back as {error}, never thrown, so one refusal does not end the year.
+let PAGE = null; // --new: the page in this process, {ev, js}
 async function call(name, args = {}) {
+  if (PAGE) {
+    try { PAGE.w.__a = JSON.parse(JSON.stringify(args)); const t = PAGE.ev(`JSON.stringify(TUBES.call(${JSON.stringify(name)},__a))`); return t ? JSON.parse(t) : {}; }
+    catch (e) { return { error: String(e.message || e).slice(0, 400) }; }
+  }
   const m = await rpc('tools/call', { name, arguments: args });
   if (m.error) return { error: JSON.stringify(m.error) };
   const txt = (m.result.content || []).map(c => c.text).join('\n');
@@ -48,6 +66,7 @@ async function call(name, args = {}) {
   try { return JSON.parse(txt); } catch { return { error: txt }; }
 }
 const st = path => call('state', { path });
+const arr = x => (Array.isArray(x) ? x : []); // a path the build has not got (the base game's tx) reads as nothing
 const res = path => call('results', { path });
 const quote = async (action, args) => { const r = await call('act', { action, args, dryRun: true }); return r.quote || { blocked: [r.error || r.outcome] }; };
 
@@ -55,7 +74,8 @@ const quote = async (action, args) => { const r = await call('act', { action, ar
 let week = 0, today = 0;
 const out = LOG ? fs.createWriteStream(LOG) : null;
 const say = s => { console.log(s); if (out) out.write(s + '\n'); };
-const note = (s) => say(`W${String(week).padStart(2)} ${dateOf(today)}  ${s}`);
+// With --new and a log file, the moves go to the file only; the console gets the summaries.
+const note = (s) => { const t = `W${String(week).padStart(2)} ${dateOf(today)}  ${s}`; if (NEW && out) out.write(t + '\n'); else say(t); };
 let dateOf = d => 'day ' + d;
 const k$ = x => (Math.abs(x) >= 1e6 ? (x / 1e6).toFixed(2) + 'M' : Math.abs(x) >= 1000 ? Math.round(x / 1000) + 'k' : String(Math.round(x)));
 const pct = x => Math.round(x * 100) + '%';
@@ -63,13 +83,13 @@ const pct = x => Math.round(x * 100) + '%';
 // What every action did, kept for the summary.
 const TALLY = {};
 const tally = k => { TALLY[k] = (TALLY[k] || 0) + 1; };
-let SPENT = 0;
+let SPENT = 0, ACTS = 0; // ACTS: actions applied since the last game year closed
 // Run an action and say why. Applied: the money it took is counted; anything else is logged with the game's words.
 async function act(action, args, why) {
   const r = await call('act', { action, args });
   const ok = r.outcome === 'applied';
   const said = (r.toasts || []).map(t => String(t).replace(/<[^>]+>/g, '')).join(' / ').slice(0, 200);
-  if (ok) { SPENT += r.charged || 0; tally(action); }
+  if (ok) { SPENT += r.charged || 0; tally(action); ACTS++; if (NEW) TALLY_Y[action] = (TALLY_Y[action] || 0) + 1; }
   if (why !== null) note(`${ok ? 'DO ' : 'NO '} ${action} ${JSON.stringify(args)}${r.charged ? ` $${k$(r.charged)}` : ''}: ${why}${ok ? '' : ` -> ${r.outcome || ''} ${said || r.error || ''}`.slice(0, 260)}`);
   if (r.outcome === 'decision') await answerDecision(r, action);
   return { ok, r, said };
@@ -113,7 +133,9 @@ const linksAt = c => G.links.filter(l => l.a === c || l.b === c);
 const pairOf = (l, c) => (l.a === c ? l.b : l.a);
 const tUse = t => (G.useT[t.id] || 0) / (PORT[t.tier].g * (t.n || 1) * ((t.n || 1) > 1 ? 0.95 : 1));
 const cash = () => G.s.cash;
-const canSpend = x => cash() - x >= FLOOR;
+// The floor: --floor, and from the start never under 1.5 months of running costs.
+const floor = () => (NEW ? Math.max(FLOOR, 1.5 * ((G.s.monthly || {}).cost || 0)) : FLOOR);
+const canSpend = x => cash() - x >= floor();
 const ixCity = x => String(x).split('~')[0];
 
 /* ---------- routers ---------- */
@@ -131,7 +153,12 @@ async function routerUp(c, why, cls = -1) {
     const q = await quote('upRouter', { city: c, g: MODEL });
     if (!q.blocked.length && canSpend(q.setup)) { const a = await act('upRouter', { city: c, g: MODEL }, `${why}; to ${RG[MODEL].n}`); if (a.ok) return true; }
   }
-  if (cls >= 0) return false;
+  if (cls >= 0) {
+    if (MODEL != null || !NEW) return false;
+    // From the start, before the intern names a model: the next class up, one swap a day, until the optics fit.
+    const q = await quote('upRouter', { city: c });
+    return !q.blocked.length && canSpend(q.setup) && (await act('upRouter', { city: c }, `${why}; the next class up`)).ok;
+  }
   const q = await quote('addRouter', { city: c });
   if (!q.blocked.length && canSpend(q.setup)) return (await act('addRouter', { city: c }, why)).ok;
   return false;
@@ -147,10 +174,17 @@ async function offered(id) {
 }
 // Light more channels, up to need Gbps, of the optic that gives the most Gbps for the money among those the link panel
 // offers. None offered at all: the routers at its ends may be too small for coherent optics (400G ports for 400ZR+).
-async function light(l, need, why) {
+// tp: transponders only where the panel offers any (a broker's managed waves ride them, never a router's pluggable).
+async function light(l, need, why, tp = false) {
   let os = await offered(l.id);
-  if (!os.length) { let up = false; for (const c of [l.a, l.b]) up = (await routerUp(c, `routers that take optics on ${l.a}-${l.b}`, 1)) || up; if (up) os = await offered(l.id); }
+  if (!os.length) { let up = false; for (const c of [l.a, l.b]) up = (await routerUp(c, `routers that take optics on ${l.a}-${l.b}`, tp ? 2 : 1)) || up; if (up) os = await offered(l.id); }
   os = os.map(o => ({ o, g: modeG(o, Math.ceil(l.km / ((l.regen | 0) + 1)), l.sys, l.sub) })).filter(x => x.g > 0);
+  if (tp && !os.some(x => OPT[x.o].sys === 'roadm')) {
+    // No transponder fits the routers yet: a class up at each end (one swap a day), and the fiber waits for them.
+    let up = false; for (const c of [l.a, l.b]) up = (await routerUp(c, `routers that take transponders on ${l.a}-${l.b}`, 2)) || up;
+    if (up) os = (await offered(l.id)).map(o => ({ o, g: modeG(o, Math.ceil(l.km / ((l.regen | 0) + 1)), l.sys, l.sub) })).filter(x => x.g > 0);
+  }
+  if (tp) os = os.filter(x => OPT[x.o].sys === 'roadm');
   if (!os.length) return 0;
   os.sort((a, b) => b.g / OPT[b.o].cost - a.g / OPT[a.o].cost || b.g - a.g);
   const { o, g } = os[0];
@@ -198,12 +232,12 @@ const PEND = {}; // pair or city -> day until which a fix is on its way
 const NEWL = {}; // link id -> the Gbps it was ordered for, until its optics carry that
 const pairKey = (a, b) => [a, b].sort().join('-');
 // A new spectrum lease or IRU from a to b for need Gbps: the cheaper over a year (rent, setup and optics), lit at once.
-const NOSALE = new Set(); // pairs where neither dark fiber nor spectrum is sold
+const NOSALE = new Map(); // pair -> day until which neither dark fiber nor spectrum is sold there (asked again half a year on: a level opens them)
 async function newGlass(a, b, need, why) {
-  if (NOSALE.has(pairKey(a, b))) return { none: true };
+  if (NOSALE.get(pairKey(a, b)) > today) return { none: true };
   const info = await routeInfo(a, b);
   if (!info) { note(`WAIT ${a}-${b}: the link window could not be read (a window of the player's in the way?)`); return { wait: true }; }
-  if (!info.df && !info.spec) { NOSALE.add(pairKey(a, b)); return { none: true }; }
+  if (!info.df && !info.spec) { NOSALE.set(pairKey(a, b), today + 180); return { none: true }; }
   const opts = [];
   if (info.df && info.km <= 3000) {
     const p = iruPlan(info.km), g = modeG(p.o, info.km, p.sys, false), n = Math.ceil(need * 1.3 / g);
@@ -261,13 +295,18 @@ async function moreTransit(c, need, why) {
   // A LAG member on the fullest port first (the intern grows ports too; this is for a city that is short today).
   const t = ts.sort((x, y) => tUse(y) - tUse(x))[0];
   if (t && (t.n || 1) < 8) { const q = await quote('lagT', { id: t.id, d: 1 }); if (!q.blocked.length && canSpend(q.setup)) return (await act('lagT', { id: t.id, d: 1 }, why)).ok; }
-  const fit = PORT.findIndex(p => p.g >= need * 1.5), tier = fit < 0 ? PORT.length - 1 : fit;
+  const fit = PORT.findIndex(p => p.g >= need * 1.5);
+  let tier = fit < 0 ? PORT.length - 1 : fit;
   for (const n of (await sellers(c)).filter(n => !ts.some(t => t.net === n)).slice(0, 3)) {
     const q = await quote('buyTransit', { city: c, net: n, tier });
     if (q.blocked.length || !canSpend(q.setup)) continue;
     const a = await act('buyTransit', { city: c, net: n, tier }, why);
     if (a.ok) return true;
-    if (/rout|ルーター|라우터/i.test(a.said)) { await routerUp(c, `router for a transit port in ${c}`); if ((await act('buyTransit', { city: c, net: n, tier }, 'again, after the router')).ok) return true; }
+    if (/rout|ルーター|라우터/i.test(a.said)) {
+      await routerUp(c, `router for a transit port in ${c}`); if ((await act('buyTransit', { city: c, net: n, tier }, 'again, after the router')).ok) return true;
+      // From the start the router may take no port that big yet: the next size down.
+      while (NEW && tier > 1) { tier--; if ((await act('buyTransit', { city: c, net: n, tier }, `a ${PORT[tier].g}G port, what the router takes`)).ok) return true; }
+    }
   }
   return false;
 }
@@ -311,13 +350,14 @@ async function upkeep() {
 }
 // Leased waves into a city replaced by spectrum or an IRU where either is sold, and handed back once that carries.
 const REPL = {}; // wave id -> the new link id
+const REPLACE = []; // the leased waves to replace: into the newest POPs at the start, and every wave the player leases itself
 async function replaceWaves(ids) {
   for (const id of ids) {
     const w = G.links.find(l => l.id === id); if (!w) continue;
     if (!REPL[id]) {
       const r = await newGlass(w.a, w.b, Math.max(400, (G.use[id] || {}).used || 0) * 2, `replace the leased wave ${w.a}-${w.b} (${(w.tier != null ? ['10G', '100G', '400G', '800G', '1.6T', '6.4T', '12.8T'][w.tier] : '')})`);
       if (r.link) REPL[id] = r.link.id;
-      else if (r.none) { REPL[id] = 'none'; note(`KEEP the leased wave ${w.a}-${w.b}: nobody sells dark fiber or spectrum on this route`); }
+      else if (r.none && !NEW) { REPL[id] = 'none'; note(`KEEP the leased wave ${w.a}-${w.b}: nobody sells dark fiber or spectrum on this route`); }
       continue;
     }
     const n = G.use[REPL[id]];
@@ -329,21 +369,25 @@ async function replaceWaves(ids) {
 const nn = id => NETN[id] || id;
 async function market() {
   // Requests: peering yes from 1 Gbps; a PNI yes while cash allows, a router where its ports run out.
-  for (const a of (await st('tx.ask')) || []) {
+  for (const a of arr(await st('tx.ask'))) {
     const c = ixCity(a.city), what = `${nn(a.net)} asks for ${a.k === 'pni' ? 'a PNI' : 'peering'} at ${a.city} (${Math.round(a.g)} Gbps, ratio ${(a.r / 100 || 0).toFixed(2)})`;
     if (a.k === 'peer') { await act('txAsk', { id: a.id, yes: a.g >= 1 }, `${what}: ${a.g >= 1 ? 'yes' : 'no, under 1 Gbps'}`); tally(a.g >= 1 ? 'peer yes' : 'peer no'); continue; }
-    if (cash() < FLOOR) { note(`WAIT ${what}: cash under the floor`); continue; }
+    if (cash() < floor()) { note(`WAIT ${what}: cash under the floor`); continue; }
     let r = await act('txAsk', { id: a.id, yes: true }, `${what}: yes`);
-    const still = async () => ((await st('tx.ask')) || []).some(x => x.id === a.id);
+    const still = async () => arr(await st('tx.ask')).some(x => x.id === a.id);
     if (await still()) {
-      if (/rout|ルーター|라우터/i.test(r.said) && (await routerUp(c, `router ports for ${nn(a.net)}'s PNI in ${c}`))) r = await act('txAsk', { id: a.id, yes: true }, `${what}: yes, after the router`);
+      if (/rout|ルーター|라우터/i.test(r.said) && (await routerUp(c, `router ports for ${nn(a.net)}'s PNI in ${c}`, NEW ? RG[(G.pops[c] || {}).rgen || 0].cls + 1 : -1))) {
+        // From the start a bigger router is a swap that lands tomorrow: the request waits for next week's answer.
+        if (NEW) { note(`WAIT ${what}: routers a class up first`); continue; }
+        r = await act('txAsk', { id: a.id, yes: true }, `${what}: yes, after the router`);
+      }
       if (await still()) { await act('txAsk', { id: a.id, yes: false }, `${what}: cannot be ordered (${r.said.slice(0, 120)}), so no`); tally('pni no'); continue; }
     }
     tally('pni yes');
   }
   // Transit prospects: signed where the city is served and its routers have the room.
   await look();
-  for (const o of ((await st('offers')) || []).filter(o => o.type === 'tcust')) {
+  for (const o of arr(await st('offers')).filter(o => o.type === 'tcust')) {
     const c = o.city, room = rtrUse(c) * (G.nc[c] || 0) + o.bw <= 0.9 * (G.nc[c] || 0);
     const what = `transit prospect ${o.name} ${o.bw}G in ${c} at $${o.rate}/Gbps`;
     if (served(c) >= SERVED_OK && room) { const a = await act('accept', { id: o.id }, `${what}: ${c} served ${pct(served(c))}, routers have room`); if (a.ok) tally('signed'); continue; }
@@ -351,48 +395,239 @@ async function market() {
     if (o.exp - today <= 7) await act('decline', { id: o.id }, `${what}: ${c} cannot carry it (served ${pct(served(c))}, routers ${pct(rtrUse(c))})`);
   }
   // Haggles (transit customers and classic ones alike): match up to 15% off, meet halfway up to 30%, else let go.
-  for (const b of ((await st('biz')) || []).filter(b => b.hag)) {
+  for (const b of arr(await st('biz')).filter(b => b.hag)) {
     const off = 1 - b.hag.rate / b.rate, k = off <= 0.15 ? 'renewMatch' : off <= 0.30 ? 'renewMeet' : 'renewLet';
     await act(k, { id: b.id }, `${b.name} (${b.bw}G in ${b.city}) haggles ${pct(off)} off $${b.rate}`);
   }
 }
 
 /* ---------- growing ---------- */
+const hav = (a, b) => { const t = Math.PI / 180, dl = (b.lat - a.lat) * t, dn = (b.lon - a.lon) * t, x = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(dn / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+// A city where a POP can be, and the nearest POP to it (on its own land, or anywhere).
+const homeable = () => Object.values(CITY).filter(x => !G.pops[x.id] && !x.cn && !x.ixOnly && !x.off);
+function nearest(x, land) { let from = null, km = Infinity; for (const p of Object.keys(G.pops)) if (!land || CITY[p].land === x.land) { const d = hav(CITY[p], x); if (d < km) { km = d; from = p; } } return { from, km }; }
+// A city's broadband, its transit and its exchanges (each exchange once), as a new POP gets them. A broker has
+// broadband only at home and in the world's biggest cities (BIGC), and transit and exchanges only there.
+let HOME = null, BROKER = false, BIGC = new Set();
+const IXDONE = new Set();
+const wantsBB = c => !BROKER || c === HOME || BIGC.has(c);
+async function outfit(c, ixTier = NEW ? 1 : 2) {
+  if (!wantsBB(c) || !G.pops[c]) return;
+  if (!G.pops[c].bb) { const q = await quote('launchBB', { city: c }); if (!q.blocked.length && canSpend(q.setup || 0)) await act('launchBB', { city: c }, `${CITY[c].name}: broadband`); }
+  if (!G.transit.some(t => t.city === c)) await moreTransit(c, NEW ? 100 : 400, `${CITY[c].name}: transit`);
+  if (IXDONE.has(c)) return;
+  IXDONE.add(c);
+  const x = await call('city', { city: c });
+  for (const e of x.exchanges || []) {
+    const b = await act('buyIx', { city: e.id, tier: ixTier, signed: true }, `${CITY[c].name}: a port at ${e.name}`);
+    if (b.ok) { await act('rs', { city: e.id }, `${e.name}: the route server`); await act('peerAll', { city: e.id }, `${e.name}: everyone who says yes`); }
+  }
+  G.transit = await st('transit');
+}
 // A new city where it pays: the biggest city near a POP on the same land, by people per km of fiber to it.
+let NGROW = 0;
 async function expand() {
-  const pops = Object.keys(G.pops), hav = (a, b) => { const t = Math.PI / 180, dl = (b.lat - a.lat) * t, dn = (b.lon - a.lon) * t, x = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(dn / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
-  const cand = Object.values(CITY).filter(x => !G.pops[x.id] && !x.cn && !x.ixOnly && !x.off).map(x => {
-    let from = null, km = Infinity; for (const p of pops) if (CITY[p].land === x.land) { const d = hav(CITY[p], x); if (d < km) { km = d; from = p; } }
-    return { c: x.id, from, km, score: x.P / (1 + km / 1000) };
-  }).filter(x => x.from && x.km < 1200).sort((a, b) => b.score - a.score).slice(0, 4);
+  if (Object.keys(G.pops).length >= MAXPOPS) return false;
+  // From the start, every fourth city is the biggest in a region it is not in yet (the levels ask for regions).
+  const regs = new Set(Object.keys(G.pops).map(c => CITY[c].reg));
+  if (NEW && ++NGROW % 4 === 0 && Object.keys(G.pops).length >= 8) {
+    const x = homeable().filter(x => !regs.has(x.reg)).map(x => ({ c: x.id, ...nearest(x, false) })).filter(x => x.from).sort((a, b) => CITY[b.c].P - CITY[a.c].P)[0];
+    if (x) {
+      const why = `new region: ${CITY[x.c].name} (${CITY[x.c].P} people-units) from ${x.from}`, qp = await quote('buildPop', { city: x.c });
+      if (qp.blocked.length || !canSpend(qp.setup + floor() + 300000)) { note(`WAIT ${why}: ${qp.blocked.join('; ') || 'cash'}`); NGROW--; return false; }
+      const r = await newGlass(x.from, x.c, 800, why);
+      if (r.none) return byWave(x.c, x.from, why);
+      if (!r.link) { NGROW--; return false; }
+      await look(); await routerUp(x.c, `${CITY[x.c].name}: the owner's router`, MODEL != null ? RG[MODEL].cls : 1); await look(); await outfit(x.c); PEND[x.c] = today + 14;
+      return true;
+    }
+  }
+  const cand = homeable().map(x => ({ c: x.id, ...nearest(x, true) })).filter(x => x.from && x.km < 1200)
+    .map(x => ({ ...x, score: CITY[x.c].P / (1 + x.km / 1000) })).sort((a, b) => b.score - a.score).slice(0, 4);
+  const margin = NEW ? floor() + 50000 : 1.5e6;
   for (const { c, from, km } of cand) {
     const qp = await quote('buildPop', { city: c }); if (qp.blocked.length) continue;
-    if (!canSpend(qp.setup + 1.5e6)) { note(`WAIT growing to ${c}: cash`); return false; }
+    if (!canSpend(qp.setup + margin)) { note(`WAIT growing to ${c}: cash`); return false; }
     const why = `new city ${CITY[c].name} (${CITY[c].P} people-units, ${Math.round(km)} km from ${from})`;
     const r = await newGlass(from, c, 800, why);
+    if (!r.link && NEW && r.none) return byWave(c, from, why);
     if (!r.link) continue;
     await look();
     if (!G.pops[c]) continue;
     await routerUp(c, `${CITY[c].name}: the owner's router before anything is plugged in`, MODEL != null ? RG[MODEL].cls : 1);
-    await act('launchBB', { city: c }, `${CITY[c].name}: broadband`);
-    await moreTransit(c, 400, `${CITY[c].name}: transit`);
-    const x = await call('city', { city: c });
-    for (const e of x.exchanges || []) {
-      const b = await act('buyIx', { city: e.id, tier: 2, signed: true }, `${CITY[c].name}: a port at ${e.name}`);
-      if (b.ok) { await act('rs', { city: e.id }, `${e.name}: the route server`); await act('peerAll', { city: e.id }, `${e.name}: everyone who says yes`); }
-    }
+    await look();
+    await outfit(c);
     PEND[c] = today + 14;
     return true;
   }
+  // From the start only: nothing left on its own land, so the biggest city over the sea, by a leased wave.
+  if (NEW && !cand.length) {
+    const x = homeable().map(x => ({ c: x.id, ...nearest(x, false) })).filter(x => x.from).sort((a, b) => CITY[b.c].P - CITY[a.c].P)[0];
+    if (x) return byWave(x.c, x.from, `new city over the sea ${CITY[x.c].name} (${CITY[x.c].P} people-units) from ${x.from}`);
+  }
   note('no city to grow into today');
   return false;
+}
+// Where nobody sells glass (yet: dark fiber and spectrum open at level 2; most of the sea): the POP and a leased
+// wave from the nearest POP, replaced by glass once some is sold.
+async function byWave(c, from, why) {
+  const qp = await quote('buildPop', { city: c }), tier = today < 365 ? 1 : 2;
+  if (qp.blocked.length || !canSpend(qp.setup + floor() + (tier > 1 ? 300000 : 60000))) { note(`WAIT growing to ${c} by a leased wave: ${qp.blocked.join('; ') || 'cash'}`); return false; }
+  if (!(await act('buildPop', { city: c }, why)).ok) return false;
+  const before = new Set(G.links.map(l => l.id));
+  let w = await act('buildLink', { a: from, b: c, tier }, `${why}: a leased wave, nobody sells glass ${from}-${c}`);
+  if (!w.ok) { for (const x of [from, c]) await routerUp(x, `router for the wave ${from}-${c}`); w = await act('buildLink', { a: from, b: c, tier }, 'again, after the routers'); }
+  await look();
+  REPLACE.push(...G.links.filter(l => l.kind === 'wave' && !before.has(l.id)).map(l => l.id));
+  await routerUp(c, `${CITY[c].name}: the owner's router`, MODEL != null ? RG[MODEL].cls : 1);
+  await look();
+  await outfit(c);
+  PEND[c] = today + 14;
+  return true;
+}
+
+/* ---------- from the start: the intern, loans, classic offers ---------- */
+let OPS_AT = 0;
+const OPS_CAPS = [10000, 50000, 250000, 1e6, 5e6], OPS_DEF = { transit: 50000, ports: 50000, routers: 250000 };
+async function staff() {
+  const o = await st('ops');
+  if (o && o.intern) {
+    for (const k of ['transit', 'ports', 'routers', 'repair']) if (!(o.on || {})[k]) await act('opsToggle', { k }, `the intern does ${k}`);
+    // Budgets that grow with the network: a month's budget of at least 5% of a month's revenue.
+    for (const k of ['transit', 'ports', 'routers']) {
+      const cur = (o.cap || {})[k] || OPS_DEF[k], i = OPS_CAPS.findIndex(c => c >= Math.max(OPS_DEF[k], 0.05 * (G.s.monthly.revenue || 0)));
+      if (i >= 0 && OPS_CAPS[i] > cur) await act('opsCap', { k, v: String(i) }, `the intern's ${k} budget to $${k$(OPS_CAPS[i])} a month`);
+    }
+    if (MODEL == null && o.p && o.p.routers && Number.isInteger(o.p.routers.model)) MODEL = o.p.routers.model;
+    return;
+  }
+  if (week < OPS_AT) return;
+  OPS_AT = week + 4;
+  const q = await quote('opsHire', { id: 'kevin' });
+  if (q.blocked.length || !canSpend(4 * (q.setup || 0) + 100000)) return;
+  if ((await act('opsHire', { id: 'kevin' }, 'the NOC intern: transit ports, routers and repairs')).ok) await call('act', { action: 'closeModal', args: {} });
+}
+// A plain bank loan (paid off month by month: no equity, balloon, crypto, revenue share or other odd model), the
+// cheapest offered, when cash runs low, at most two at once. For glass (force) only while the month's profit still
+// covers its payment.
+async function loans(force = false) {
+  if (!PAGE || (cash() >= 60000 && !force)) return false;
+  const o = PAGE.js(`(S.loans||[]).length>=2?null:((S.loanOffers||[]).filter(o=>{const B=BANKS[o.bank];return !B.equity&&!B.model&&!B.crypto&&!o.share&&o.pay>0;}).sort((a,b)=>a.apr-b.apr)[0]||null)`);
+  if (!o || (force && (G.s.monthly.profit || 0) - o.pay <= 0)) return false;
+  const ok = (await act('takeLoan', { id: o.id }, `cash $${k$(cash())}: a bank loan of $${k$(o.amount)} at ${Math.round(o.apr * 1000) / 10}%, $${k$(o.pay)}/mo${force ? ' for glass that pays' : ''}`)).ok;
+  await call('act', { action: 'closeModal', args: {} });
+  if (ok) G.s = await call('status');
+  return ok;
+}
+// Classic offers: every one it can pay for, once (a refusal stays a refusal). Capacity deals only for a broker.
+const TRIED = new Set(), CAPDEAL = ['capw', 'capsub', 'capfib'];
+async function offers() {
+  for (const o of arr(await st('offers'))) {
+    if (o.type === 'tcust' || TRIED.has(o.id)) continue;
+    if (CAPDEAL.includes(o.type)) { if (BROKER) await capDeal(o); continue; }
+    if (!canSpend(20000)) break;
+    TRIED.add(o.id);
+    await act('accept', { id: o.id }, `${o.type} ${o.name}${o.city ? ' in ' + o.city : ''}${o.city2 ? '-' + o.city2 : ''}`);
+  }
+}
+
+/* ---------- the Cable broker: glass where carriers want it ---------- */
+// Page helpers (in this process only): routes worth digging and cables worth laying by the capacity market's own
+// values (cmBuildVal: what buyers want there a month, at list), and the broker's fiber as the market sees it.
+const BRK = String.raw`window.__brk={
+ routes:(max,n)=>{const ps=Object.keys(S.pops),have=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey)),out=[],seen=new Set();
+   for(const a of ps)for(const C of CITIES){const b=C.id;if(b===a||C.off||C.ixOnly||C.cn||kmBetween(a,b)>max)continue;const k=a<b?a+'|'+b:b+'|'+a;
+     if(seen.has(k)||have.has(k)||isSub(a,b)||!dfAllowed(a,b))continue;seen.add(k);const km=landKm(a,b);if(km>max*1.4)continue;
+     const r=cmRoute(a,b),v=cmBuildVal(r,cmBuildG(r.km,false)),c=digCost(km)+DF_SYS.roadm.cost+ampCount(km)*ampUp(true)*sysHx('roadm')+(S.pops[b]?0:popCost(b));out.push({a,b,km,v:Math.round(v),c:Math.round(c),y:v*12/c});}
+   return out.sort((x,y)=>y.y-x.y).slice(0,n);},
+ sea:(n)=>{const cr=new Set();for(const l of S.links)if(ownGlassL(l)&&l.sub)for(const c of [l.a,l.b])cr.add(CITY[c].reg);
+   const have=new Set(S.links.filter(l=>l.kind==='df'&&l.own&&l.sub).map(edgeKey)),ps=Object.keys(S.pops).sort((x,y)=>CITY[y].P-CITY[x].P).slice(0,8),
+     big=CITIES.filter(C=>!C.off&&!C.ixOnly&&!C.cn).sort((x,y)=>y.P-x.P).slice(0,40).map(C=>C.id),out=[],up={terminal:true,engineering:true};
+   for(const a of ps)for(const b of big){const k=a<b?a+'|'+b:b+'|'+a;if(a===b||!isSub(a,b)||have.has(k)||ownCabWhy(a,b))continue;let q;try{q=seaQuote(a,b,'standard',up);}catch(e){continue;}
+     if(!q||!q.cost)continue;const v=cmBuildVal(cmRoute(a,b),cmBuildG(q.km,true,up)),nc=(cr.has(CITY[a].reg)?0:1)+(cr.has(CITY[b].reg)?0:1),c=q.cost+(S.pops[b]?0:popCost(b));
+     out.push({a,b,km:q.km,v:Math.round(v),c:Math.round(c),y:v*12/c,nc,s:v*12/c*(1+0.5*nc)});}
+   return out.sort((x,y)=>y.s-x.s).slice(0,n);},
+ glass:()=>{const rs=cmRoutes(),sold=cmSold(rs);return S.links.filter(l=>l.kind==='df'&&l.own&&l.ready<=S.day&&!(l.cut>S.day)).map(l=>({id:l.id,a:l.a,b:l.b,ch:(l.ch||[]).length,lit:Math.round(dfCap(l)),press:cmPress(l,rs,sold,true)}));},
+ digging:()=>S.links.filter(l=>l.kind==='df'&&l.own&&l.ready>S.day).length,
+ seat:()=>{const o=S.seatOff;if(!o||o.exp<=S.day)return null;return {name:o.name,a:o.a,b:o.b,cost:seatCost(o.km,1)+[o.a,o.b].filter(c=>!S.pops[c]).reduce((x,c)=>x+popCost(c),0)};},
+};`;
+const NEED = {}; // pair -> Gbps signed in capacity deals there
+const LIT_AT = {}; // link id -> week it last got optics
+// Dig own fiber from a POP to b on the ROADM line system (managed waves ride its transponders).
+async function dig(a, b, why) {
+  const q = await quote('orderDf', { a, b, source: 'build', system: 'roadm' });
+  if (q.blocked.length) { note(`NO  dig ${a}-${b}: ${q.blocked.join('; ').slice(0, 160)}`); return null; }
+  const before = new Set(G.links.map(l => l.id));
+  const r = await act('orderDf', { a, b, source: 'build', system: 'roadm' }, `${why}; ${q.days} days, $${k$(q.setup)}`);
+  if (!r.ok) return null;
+  G.links = await st('links'); G.pops = await st('pops');
+  return G.links.find(x => !before.has(x.id)) || null;
+}
+// Once or twice a month: the best land route to dig, if it pays back at list within about four years.
+async function growGlass() {
+  if (PAGE.js('__brk.digging()') >= 3) return false;
+  for (const r of PAGE.js('__brk.routes(1500,5)')) {
+    if (r.y < 0.25) { note(`no route worth digging (best ${r.a}-${r.b}: ${Math.round(r.y * 100)}% a year at list)`); return false; }
+    // A route that pays its digging back at list within a year is worth a bank loan.
+    if (!canSpend(r.c + 250000) && !(r.y >= 1 && (await loans(true)) && canSpend(r.c + 250000))) { note(`WAIT digging ${r.a}-${r.b}: cash`); return false; }
+    const l = await dig(r.a, r.b, `glass ${r.a}-${r.b} (${r.km} km): carriers want $${k$(r.v)}/mo at list, ${Math.round(r.y * 100)}% a year on $${k$(r.c)}`);
+    if (l) { await look(); await outfit(r.b); return true; }
+  }
+  return false;
+}
+// Own fiber lit: two transponders when it is handed over, more where buyers want waves it has no room for or a
+// capacity deal needs them, at most every four weeks a fiber.
+async function glassUp() {
+  for (const g of PAGE.js('__brk.glass()')) {
+    const need = (NEED[pairKey(g.a, g.b)] || 0) * 1.1, l = G.links.find(x => x.id === g.id);
+    if (!l || LIT_AT[g.id] > week - 4 || !(g.ch === 0 || g.press || g.lit < need)) continue;
+    if (!canSpend(200000)) return;
+    if (await light(l, Math.max(g.ch === 0 ? 3200 : 1600, need - g.lit), `${g.a}-${g.b} lit ${g.lit}G: ${g.ch === 0 ? 'handed over' : g.press ? 'carriers want more waves than it has room for' : `deals need ${Math.round(need)}G`}`, true)) LIT_AT[g.id] = week;
+  }
+}
+// A consortium seat (one pair) when one is offered and cash is ample; an own cable when rich, the route that pays
+// best at list, a new continent counting half again.
+async function seat() {
+  const o = PAGE.js('__brk.seat()');
+  if (o && canSpend(2 * o.cost)) await act('seatBuy', { n: 1 }, `a seat on ${o.name} (${o.a}-${o.b}), $${k$(o.cost)}`);
+}
+async function cable() {
+  if (cash() < 20e6) return;
+  const rs = PAGE.js('__brk.sea(3)');
+  if (rs[0] && !canSpend(1.2 * rs[0].c)) note(`WAIT an own cable: the best, ${rs[0].a}-${rs[0].b} (${rs[0].km} km, $${k$(rs[0].v)}/mo at list), costs $${k$(rs[0].c)}`);
+  for (const r of rs) {
+    if (!canSpend(1.2 * r.c)) continue;
+    let args = null, q = null;
+    for (const up of [{}, { terminal: true }, { engineering: true }, { terminal: true, engineering: true }]) { q = await quote('orderCable', { a: r.a, b: r.b, ...up }); if (!q.blocked.length) { args = { a: r.a, b: r.b, ...up }; break; } }
+    if (!args || !canSpend(1.2 * q.setup)) continue;
+    if ((await act('orderCable', args, `own cable ${r.a}-${r.b} (${r.km} km${r.nc ? `, ${r.nc} new continent(s)` : ''}): carriers want $${k$(r.v)}/mo at list, ${Math.round(r.y * 100)}% a year on $${k$(q.setup)}`)).ok) {
+      await call('act', { action: 'closeModal', args: {} }); G.links = await st('links'); return true;
+    }
+  }
+  return false;
+}
+// A carrier's capacity deal: pairs or waves on a land route it has or can dig in time, waves on its own cable.
+async function capDeal(o) {
+  TRIED.add(o.id);
+  const k = pairKey(o.city, o.city2), sub = o.type === 'capsub', why = `${o.type} ${o.name} ${o.city}-${o.city2} (${o.type === 'capfib' ? `${o.slots} pairs` : `${o.bw}G`}, $${k$(o.type === 'capfib' ? o.rate : o.rate * o.bw)}/mo, ${o.win} days)`;
+  const have = G.links.find(l => l.kind === 'df' && l.own && !!l.sub === sub && pairKey(l.a, l.b) === k);
+  if (!have) {
+    if (sub) { note(`SKIP ${why}: no cable of ours there`); return; }
+    const from = G.pops[o.city] ? o.city : G.pops[o.city2] ? o.city2 : null, to = from === o.city ? o.city2 : o.city;
+    if (!from) { note(`SKIP ${why}: no POP at either end`); return; }
+    const q = await quote('orderDf', { a: from, b: to, source: 'build', system: 'roadm' });
+    if (q.blocked.length || q.days > o.win - 45 || !canSpend(q.setup + 250000)) { note(`SKIP ${why}: ${q.blocked.join('; ').slice(0, 120) || (q.days > o.win - 45 ? `digging takes ${q.days} days` : 'cash')}`); return; }
+    if (!(await dig(from, to, `${why}: dig it`))) return;
+    await look();
+  }
+  if ((await act('accept', { id: o.id }, why)).ok && o.type !== 'capfib') NEED[k] = (NEED[k] || 0) + o.bw;
 }
 
 /* ---------- events, seen as the state changes ---------- */
 let SEEN = null;
 async function snapshot() {
   const [biz, tx, pni] = await Promise.all([st('biz'), st('tx'), st('pni')]);
-  return { biz: biz || [], tx: tx || {}, pni: pni || [] };
+  return { biz: arr(biz), tx: tx && !tx.error ? tx : {}, pni: arr(pni) };
 }
 const MK = {}; const mk = k => { MK[k] = (MK[k] || 0) + 1; };
 const ev = (s, k) => { if (k) mk(k); note('EV  ' + s); };
@@ -428,7 +663,7 @@ async function events(log) {
 /* ---------- the summary ---------- */
 async function summary() {
   await look();
-  const s = G.s, m = s.monthly, biz = (await st('biz')) || [], tc = biz.filter(b => b.type === 'tcust'), pni = (await st('pni')) || [];
+  const s = G.s, m = s.monthly, biz = arr(await st('biz')), tc = biz.filter(b => b.type === 'tcust'), pni = arr(await st('pni'));
   const by = o => Object.entries(o || {}).filter(([, v]) => v).map(([k, v]) => `${k} ${k$(v)}`).join(', ');
   say(`\n== ${s.date} (week ${week}) cash $${k$(s.cash)} | revenue $${k$(m.revenue)}/mo, costs $${k$(m.cost)}/mo, profit $${k$(m.profit)}/mo | ${s.tier} | spent this run $${k$(SPENT)}`);
   say(`   revenue: ${by(m.revenueBy)}`);
@@ -443,9 +678,42 @@ async function summary() {
 }
 
 /* ---------- the year ---------- */
+// --new: the game in this process, started as the title screen starts one, with the year watcher in the page.
+let GAME = null, META = null;
+const RECS = [], TALLY_Y = {};
+function start() {
+  const [home, seed, ch, mods, pol] = NEW.split(',');
+  const { load } = require('../tests/harness');
+  const { WATCH } = require('./lib/sim-year');
+  GAME = load({ seed: +seed, agent: true });
+  PAGE = { ev: GAME.ev, w: GAME.dom.window, js: x => JSON.parse(GAME.ev(`JSON.stringify(${x})`)) };
+  const ms = (mods || '').split('+').filter(Boolean);
+  GAME.ev(`UI.pitched=true;beginGame('Tubes Inc',${JSON.stringify(home)},{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(ms)}}});if(UI.pendGame)ACT.pitchSkip();UI.started=true;UI.speed=0;closeModal();ACT.charter({k:${JSON.stringify(ch || 'global')}});closeModal();compute();`);
+  GAME.ev(WATCH); GAME.ev(BRK);
+  META = { home, seed: +seed, charter: ch || 'global', mods: ms, policy: pol || 'open', build: process.env.SIM_BUILD || null };
+  return pol;
+}
+// A game year closed in the page: its record, with the actions taken and the time it took.
+let T_YEAR = Date.now();
+function years() {
+  const { row } = require('./lib/sim-year');
+  const n = PAGE.js('__pw.years.length');
+  while (RECS.length < n) {
+    const y = PAGE.js(`__pw.years[${RECS.length}]`), r = row(y, META);
+    r.actions = ACTS; r.actionsBy = { ...TALLY_Y }; r.seconds = Math.round((Date.now() - T_YEAR) / 1000);
+    ACTS = 0; for (const k of Object.keys(TALLY_Y)) TALLY_Y[k] = 0; T_YEAR = Date.now();
+    RECS.push(r);
+    console.error(`${META.charter} ${META.home} s${META.seed}: year ${r.year} in ${r.seconds}s, cash $${k$(r.cash)}, revenue $${k$(r.revenue.total)} (eyeballs ${k$(r.revenue.eyeballs)}, capacity ${k$(r.revenue.capacity)}, transit customers ${k$(r.revenue.transitCustomers)}), ${r.network.pops} POPs, L${r.network.level}, ${r.actions} actions`);
+  }
+  if (JSON_OUT) fs.writeFileSync(JSON_OUT, JSON.stringify({ meta: META, years: RECS, pageErrors: GAME.errors.slice(0, 5), watchError: PAGE.js('__pw.err||null') }, null, 1));
+}
 (async () => {
-  await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'play-smart', version: '1' } });
-  await fetch(URL_, { method: 'POST', headers: { ...H, 'mcp-session-id': sid }, body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) });
+  let pol = null;
+  if (NEW) pol = start();
+  else {
+    await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'play-smart', version: '1' } });
+    await fetch(URL_, { method: 'POST', headers: { ...H, 'mcp-session-id': sid }, body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) });
+  }
   const tb = async n => call('catalog', { name: n });
   [OPT, DF_SYS, RG, PORT] = await Promise.all([tb('OPT'), tb('DF_SYS'), tb('RG'), tb('PORT')]);
   for (const n of (await tb('NETS'))) NETN[n.id] = n.name;
@@ -453,36 +721,61 @@ async function summary() {
   const ops = await st('ops');
   MODEL = ops && ops.p && ops.p.routers && Number.isInteger(ops.p.routers.model) ? ops.p.routers.model : null;
   await look();
-  say(`play-smart on ${URL_}: ${G.s.name}, ${G.s.date}, cash $${k$(cash())}, profit $${k$(G.s.monthly.profit)}/mo, ${Object.keys(G.pops).length} POPs; router model ${MODEL != null ? RG[MODEL].n : 'next class up'}; floor $${k$(FLOOR)}`);
+  if (NEW) {
+    HOME = Object.keys(G.pops)[0]; BROKER = META.charter === 'broker';
+    BIGC = new Set(Object.values(CITY).filter(x => !x.cn && !x.ixOnly && !x.off).sort((a, b) => b.P - a.P).slice(0, 15).map(x => x.id));
+    if (pol && pol !== 'open') await act('peerPol', { p: pol }, `peering policy ${pol}`);
+    if (BROKER) { await act('mktPreset', { v: 'all' }, 'the capacity market sells every product'); await act('mktHold', { v: 10 }, 'keeps 10% back for our own traffic'); }
+  }
+  say(`play-smart on ${NEW ? 'this process, ' + JSON.stringify(META) : URL_}: ${G.s.name}, ${G.s.date}, cash $${k$(cash())}, profit $${k$(G.s.monthly.profit)}/mo, ${Object.keys(G.pops).length} POPs; router model ${MODEL != null ? RG[MODEL].n : 'next class up'}; floor $${k$(FLOOR)}`);
   // The leased waves into the newest POPs: the ones to replace.
-  const newest = Object.keys(G.pops).filter(c => G.pops[c].day >= Math.max(...Object.values(G.pops).map(p => p.day || 0)) - 30);
-  const toReplace = G.links.filter(l => l.kind === 'wave' && (newest.includes(l.a) || newest.includes(l.b))).map(l => l.id);
+  const newest = NEW ? [] : Object.keys(G.pops).filter(c => G.pops[c].day >= Math.max(...Object.values(G.pops).map(p => p.day || 0)) - 30);
+  const toReplace = REPLACE;
+  REPLACE.push(...G.links.filter(l => l.kind === 'wave' && (newest.includes(l.a) || newest.includes(l.b))).map(l => l.id));
   say(`   leased waves to replace: ${toReplace.map(id => { const l = G.links.find(x => x.id === id); return `${l.a}-${l.b}`; }).join(', ') || 'none'}`);
   for (const l of G.links.filter(l => l.kind === 'spec' && !(l.ch || []).length && l.ready <= today)) say(`   note: spectrum ${l.a}-${l.b} (${l.id}) is rented and dark`);
   await summary();
   SEEN = await snapshot();
-  for (week = 1; week <= WEEKS; week++) {
+  const END = YEARS ? YEARS * 365 : Infinity;
+  let still = 0;
+  for (week = 1; week <= WEEKS && today < END; week++) {
     await look();
+    if (NEW) { await loans(); await staff(); await outfit(HOME); }
     await market();
-    if (cash() > FLOOR) {
+    if (NEW) await offers();
+    if (cash() > floor()) {
       await finish();
       await replaceWaves(toReplace);
       await serve();
       await upkeep();
-      if (EXPAND.includes(week) || (EXPAND.includes(week - 1) && !GREW[week - 1])) GREW[week] = await expand();
+      if (BROKER) { await glassUp(); await seat(); if (week % 13 === 0) await cable(); }
+      const grow = GROW ? week % GROW === 0 : EXPAND.includes(week) || (EXPAND.includes(week - 1) && !GREW[week - 1]);
+      if (grow) GREW[week] = BROKER ? await growGlass() : await expand();
     }
-    let left = 7, log = [];
+    let left = Math.min(7, END - today), log = [];
+    const d0 = today;
     while (left > 0) {
       let a = await call('advance', { days: left });
       // A running clock (the player's tab can have one): wait for the days instead.
       if (a.error && /wait/i.test(a.error)) a = await call('wait', { days: left, maxSeconds: 600 });
       if (a.error) { note('advance: ' + a.error.slice(0, 200)); break; }
       log = log.concat(a.log || []); left -= a.daysRun || left;
-      if (a.stoppedBecause) { note(`time stopped: ${a.stoppedBecause}`); const sc = await call('screen', {}); if (sc.question) await call('act', { action: 'closeModal', args: {} }); if (/bankrupt/i.test(a.stoppedBecause)) { week = WEEKS + 1; break; } }
+      if (a.stoppedBecause) { note(`time stopped: ${a.stoppedBecause}`); const sc = await call('screen', {}); if (sc.question || NEW) await call('act', { action: 'closeModal', args: {} }); if (/bankrupt/i.test(a.stoppedBecause)) { week = WEEKS + 1; break; } }
     }
     await look();
     await events(log);
+    if (NEW) note(`cash $${k$(cash())}, $${k$(G.s.monthly.revenue)}/mo in, $${k$(G.s.monthly.cost)}/mo out`);
+    if (NEW) {
+      if (G.s.lost) { PAGE.ev('__pw.end()'); say(`bankrupt on day ${today}`); META.bankrupt = today; }
+      years();
+      if (G.s.lost) break;
+      // Time that will not move is a stall: said, and the game ends there.
+      still = today > d0 ? 0 : still + 1;
+      if (still >= 3) { say(`stalled on day ${today}`); META.stalled = today; years(); break; }
+    }
     if (week % EVERY === 0 || week === WEEKS) await summary();
   }
-  if (out) out.end();
+  if (NEW) { years(); GAME.dom.window.close(); }
+  if (out) await new Promise(r => out.end(r));
+  if (NEW) process.exit(0);
 })().catch(e => { console.error('play-smart:', e.stack || e.message); process.exit(1); });
