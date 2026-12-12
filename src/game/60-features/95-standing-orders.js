@@ -114,7 +114,9 @@ function opsLogOk(e){if(!e||typeof e!=='object'||!own(INTERNS,e.i))return null;c
   return {d:int(e.d,0,1e7,0),i:e.i,r,...(f!==undefined&&isCity(e.c)?{f,c:e.c}:{}),...(up?{up}:{}),...(mo?{mo}:{})};}
 // A week's tally, for the shift report and the one NOC notice a week: {w: week, i: intern, n: {kind: count}, wh: {kind: [where…]}, up, mo, ff}.
 function opsWkOk(x){if(!x||typeof x!=='object'||Array.isArray(x)||!own(INTERNS,x.i))return null;const n={},wh={},xn=x.n&&typeof x.n==='object'?x.n:{},xw=x.wh&&typeof x.wh==='object'?x.wh:{};
-  for(const k of Object.keys(OPS_SAY)){if(own(xn,k)){const v=int(xn[k],0,1e6,0);if(v)n[k]=v;}if(own(xw,k)&&Array.isArray(xw[k])){const w=xw[k].filter(opsWhereOk).slice(0,3);if(w.length)wh[k]=w;}}
+  for(const k of Object.keys(OPS_SAY)){if(own(xn,k)){const v=int(xn[k],0,1e6,0);if(v)n[k]=v;}if(own(xw,k)&&Array.isArray(xw[k])){const w=xw[k].filter(opsWhereOk).slice(0,k==='broke'?OPS.length:3);if(w.length)wh[k]=w;}}
+  // Budgets reached are counted in orders (opsRun()); older saves counted one for every day an order stopped.
+  if(n.broke&&wh.broke)n.broke=Math.min(n.broke,wh.broke.length);
   // A tally of only the retired sales order says nothing any more.
   const ff=int(x.ff,0,7,0);if(Object.keys(xn).length&&!Object.keys(n).length&&!ff)return null;
   return {w:int(x.w,0,1e6,0),i:x.i,n,wh,up:int(x.up,0,1e12,0),mo:int(x.mo,-1e9,1e9,0),ff};}
@@ -474,7 +476,8 @@ function* opsRun(d){if(!opsHired())return;const O=S.ops;opsMonth(d);
   if(X.dirty)yield;
   if(e.r.length||e.f!==undefined){O.log.unshift(e);O.log.length=Math.min(O.log.length,OPS_LOG);}
   // The day's detail stays in the Ops sheet; the NOC gets one notice a week (above).
-  const W=O.wk;for(const [k,n,ws] of e.r){W.n[k]=(W.n[k]||0)+n;const a=W.wh[k]||(W.wh[k]=[]);for(const x of ws)if(a.length<3&&!a.includes(x))a.push(x);}
+  // Budgets reached are the orders that stopped this week, each named once: three that stop every day are 3, not 21.
+  const W=O.wk;for(const [k,n,ws] of e.r){const a=W.wh[k]||(W.wh[k]=[]),bk=k==='broke';for(const x of ws)if((bk||a.length<3)&&!a.includes(x))a.push(x);W.n[k]=bk?a.length:(W.n[k]||0)+n;}
   W.up+=e.up||0;W.mo+=e.mo||0;if(e.f!==undefined)W.ff=Math.min(7,W.ff+1);}
 // New POP from the template: price the whole bundle first, then click through it in one go.
 function opsTplQuote(c){if(!S||S.pops[c]||!cityOn(c)||(cnCity(c)&&!cnOk()))return null;const T=S.ops.tpl,parts=[];let cost=popCost(c),net=null,ix=null,kit=null;

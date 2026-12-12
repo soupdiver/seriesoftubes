@@ -739,6 +739,17 @@ test('the monthly budget cap and the cash floor stop the intern; a new month res
   assert.deepEqual(errors, []);
 });
 
+test('the week counts the orders that stopped at their budget, not the days they stopped on', t => {
+  const { ev, errors } = game(t);
+  hire(ev); ev('S.transit[0].hist=[600]'); on(ev, 'transit', { x: 3 }, 10000);
+  shift(ev); shift(ev); shift(ev);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify([S.ops.wk.n.broke,S.ops.wk.wh.broke])')), [1, ['transit']], 'one order, stopped three days running');
+  // A week tallied the old way, a count for every day, reads right once it is loaded.
+  ev("S.ops.wk.n.broke=21;S.ops.wk.wh.broke=['transit','ports','caches'];S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev('S.ops.wk.n.broke'), 3);
+  assert.deepEqual(errors, []);
+});
+
 test('pause: an order switched off does nothing, and per-POP switches leave a city alone', t => {
   const { ev, errors } = game(t, "ACT.buildPop({city:'ams'});ACT.buyTransit({city:'ams',net:'cog',tier:1});for(const t of S.transit)t.hist=[90]");
   hire(ev); on(ev, 'transit', { x: 2 });
