@@ -186,6 +186,17 @@ is too hard."
 4. **Restrictive Tier 1s ask for 2:1** (was 3:1): notice from about 350‰ of the player's traffic being content (was
    about 575‰).
 
+**2026-12-12 evening, from a year of the user's own game** (Wholesale, Tier 2, 23 POPs): an under-built Hong Kong
+(demand 1,300 Gbps, served 400) churned. Prospects only asked whether the city was served in full today, so networks
+signed, the city drowned, they cancelled over outages, the city looked fine again and they were offered again weeks
+later; VNPT signed about 10 times and StarHubble 7 in the year, and every re-signing was a new loss for the rival
+seller, whose Hong Kong cut reached 30% on that alone. The user kept "no cool-down after leaving" and took two fixes:
+5. **A prospect needs room** (design §5): a network comes only if the city stays served in full with its Gbps added
+   (`txFits()`: the spare on the city's exits and the links leaving it, at most its routers' room; the ledger's `fit`).
+   The prospect, the network panel and the city's "would switch" agree; the city's Transit tab says how much room it has.
+6. **No phantom losses** (design §8): signing again within a year of its last signing (`S.tx.m[id].sg`) is no new loss
+   for the seller.
+
 ### Year 1 again, with all four
 
 `node scripts/play-wholesale.js --years 1` (seed 7, Frankfurt), against year 1 of the five-year runs above. Year 1 has

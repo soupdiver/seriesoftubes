@@ -56,7 +56,9 @@ pay    what it pays per Gbps a month, its contract (txPays()): street + (list �
        txSeller(up, c, bw) (with any cut, §8) and street txStreet(c, bw, n.id); TX_PREM = 0.25, quality first
        TX_PREM_Q = 0.125 (it values the quality it pays for, so it is the hardest to win on price); a list price at or under the street price (a seller's cut) is paid as it is; the street price
        if up sells nowhere in c
-mine   the player's quote: txQuote(c, bw, n.id), or none where the player cannot sell (v1 eligibility, service, reach)
+mine   the player's quote: txQuote(c, bw, n.id), or none where the player cannot sell (v1 eligibility, service, reach,
+       room: fit below)
+fit    false where all else holds but c has no room for bw: txFits(c, bw), §5
 peer   what peering with the player saves a month: min(bw, R.demTo[id]) × pay, if its conditions hold (§9), else 0
 pni    true when it peers with the player at an exchange in c and R.demTo[id] ≥ its minPni
 sf     sfOf(R, c): how well the player serves its city
@@ -80,15 +82,16 @@ never change; no gain in play.
 
 ```
 S.tx = { cut, bar, no,                                       // v1
-  m:   { <net>: {md, gu, gw, ga, na} },   // mood −100..100; grudge until day, why ('dep'|'hike'|'ratio'|'vol'),
-                                          // day it takes effect (a notice runs until then); no peering/PNI ask until day
+  m:   { <net>: {md, gu, gw, ga, na, sg} }, // mood −100..100; grudge until day, why ('dep'|'hike'|'ratio'|'vol'),
+                                          // day it takes effect (a notice runs until then); no peering/PNI ask until day;
+                                          // day it last signed with the player, kept a year (§8)
   war: { '<seller>|<city>': {n, d, p} },  // losses to the player in the last year, day of the last, cut 0..TX_WAR_MAX
   ask: [ {id, net, k, city, exp, g, r} ], // open requests: k 'peer'|'pni', Gbps and ratio ×100 when asked
   ovr: { <net>: {k, d} } }                // the player's exceptions: k 'peer' (in despite the policy) | 'cut' (depeered)
 ```
 
 `txNew()` adds them empty; `txFix()` keeps entries for known networks that are not merged or a player's, clamps
-numbers, drops `m` entries that are back to default (mood 0, every day past), keeps `war` keys whose seller sells in
+numbers, drops `m` entries that are back to default (mood 0, every day past, the last signing a year ago), keeps `war` keys whose seller sells in
 that city, caps `ask` at `TX_ASK` with known kinds, cities and networks, and keeps `ovr` kinds it knows. A save from
 before this change has none of them and loads as a market with no history.
 
@@ -165,14 +168,28 @@ once at load (every network with `up`, plus big selective and restrictive networ
      exchange, no session yet): if the player's policy admits it, `S.peers[id@ix] = true` at once and the desk's
      weekly tally counts it; if the policy refuses it, a `peer` request (§6), unless `na` says not yet;
    - **PNI** (`pni` true, no PNI yet, the player has the POP): a `pni` request;
-   - **transit** (`mine` set, v1's `txCan`, city service and reach hold): a v1 prospect offer, if fewer than
-     `TX_OPEN` are open; otherwise it decides again next month.
+   - **transit** (`mine` set, v1's `txCan`, city service and reach hold, and the city has room for it): a v1
+     prospect offer, if fewer than `TX_OPEN` are open; otherwise it decides again next month.
    Peering comes before transit: a network that could peer for free asks for that first, and buys only after being
    refused.
 
 The v1 weekly round keeps its housekeeping (pruning `S.tx.no`) and loses its selection; `txWins()` is no longer the
 test. Whether a candidate reaches the player for free is asked for that network alone (`txFreeOf()`), not from the
 whole list `txFree()` builds for the panels.
+
+**Room** (decided after play, 2026-12-12 evening): a network fits only where the city stays served in full with its
+Gbps added: `txFits(c, bw)` is `bw ≤ txSpare(c) = (R.citySrv[c] + txRoom(c)) / TX_SF − R.cityDem[c]`, where
+`txRoom(c)` is what the city can still send out today: the spare on its own exits (transit ports, lit PNIs, exchange
+ports, `R.useT`/`usePni`/`useIx` against their live capacity) and on the live links leaving it (`R.load` against
+`capOf()`), at most what its routers have left (`R.nodeCap − R.nodeLoad`). The first hop only: beyond it the next
+city's own traffic shows its own room. Kept per `R` and day, since the city panel asks for every buyer there. The ledger
+sets `mine` only when the network fits (`fit` says when that alone stops it), so the prospect, the network panel's
+"would buy" (which then says the city has no room for its Gbps) and the city's "would switch" count agree; the city's
+Transit tab says how much room it has when a network there needs more. *Why:* `sfOf()` only says how well the city is
+served today. In the user's game an under-built Hong Kong kept drawing prospects: they signed, the city drowned, they
+cancelled over outages, the city looked fine again and they came back weeks later (no cool-down after leaving), one
+network about ten times in a year. *Alternative:* a trial `compute()` with the network added: exact, but a routing run
+per decision.
 
 *Why monthly and spread:* the user's cadence; spread so no day carries a spike, and decisions read as a steady trickle
 in the log. *Alternative:* weekly, as v1's round. Four times the work and four times the noise for a market that moves
@@ -245,7 +262,11 @@ are margin, price hunters bring their alternative, and the player matches or let
 
 ### 8. Sellers fight back
 
-`txLoss(net, city)` runs when a transit prospect is signed (wherever v1 calls `txAnswer(o, true)`). It charges the
+`txLoss(net, city)` runs when a transit prospect is signed (wherever v1 calls `txAnswer(o, true)`, through
+`txSigned()`), unless the network signed with the player less than a year before (`m[net].sg`, kept a year): a network
+that leaves and comes back was lost by its seller once, and a churn would otherwise count as a fight the player keeps
+winning (decided after play, 2026-12-12 evening: one seller's Hong Kong cut reached the largest step on re-signings
+alone). It charges the
 loss to the network's seller in that city (§1's `up`): `war[s|c].n` counts losses in the last 365 days, `d` is the
 day of the last. Each `TX_WAR_N` = 2 losses within the year deepen the cut by `TX_WAR_STEP` = 10%, up to
 `TX_WAR_MAX` = 30%. A cut holds `TX_WAR_HOLD` = 365 days after the last loss, then eases one step a year; the entry is
