@@ -67,7 +67,7 @@ per behaviour, no wording or layout pins.
 
 ## 5. Customers
 
-- [ ] 5.1 Make signing a prospect create the customer, which ends its exchange sessions through `txRefuses()` while
+- [x] 5.1 Make signing a prospect create the customer, which ends its exchange sessions through `txRefuses()` while
       keeping its `S.peers` entries; refuse a PNI with a live transit customer in `pniQuote()`; let the sales desk sign
       the kind and let the player take it off the desk; verify with tests: accept creates the customer, removes the
       offer and ends its sessions; a PNI order with the customer is refused; a customer that leaves gets its old session
@@ -78,7 +78,7 @@ per behaviour, no wording or layout pins.
       that traffic is zero, that the customer's own traffic raises served traffic, and that a trace names the port
 - [x] 5.3 Bill the customer like other IP customers; verify with a test that full service pays Gbps times the signed
       price and a starved POP pays less
-- [ ] 5.4 Hook the end of a term: leave to peer, leave over price, otherwise the standard renewal at that day's price;
+- [x] 5.4 Hook the end of a term: leave to peer, leave over price, otherwise the standard renewal at that day's price;
       verify with tests for each of the three outcomes, and that changing the rule mid-term leaves the signed price
 - [x] 5.5 In a Wholesale game count live transit customers toward `t1Club()`'s 20 sessions, without changing
       `R.sessions`; verify with a test that 12 sessions and 8 customers meet the requirement and the same game without

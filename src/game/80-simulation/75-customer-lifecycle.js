@@ -25,7 +25,8 @@ const clPick=(a,b,q)=>a[Math.floor(clR(b,q)*a.length)];
 function clTerm(b,from){const m=clPick(CL_TERMS[clKind(b.type)],{type:b.type,city:b.city,city2:b.city2,name:b.name,te:from},'term');return from+Math.round(m*365/12);}
 // What this customer's contract would be priced at today: its price moved by the market since it was signed.
 // A renewal moves at most 25% down or 10% up at once, so an old save is not repriced in one go.
-const clFair=b=>rule('market')&&b.mk>0?Math.round(b.rate*clamp(mkt()/b.mk,0.75,1.1)):b.rate;
+// A transit customer (Wholesale) renews at your price in its city that day, whatever it paid before.
+const clFair=b=>b.type==='tcust'&&txOn()?Math.round(myPrice(b.city)):rule('market')&&b.mk>0?Math.round(b.rate*clamp(mkt()/b.mk,0.75,1.1)):b.rate;
 // Competition where the customer is: carriers selling transit there (a fiber or circuit customer counts both ends).
 const clComp=b=>{const cs=bCities(b);let n=0;for(const n2 of NETS)if(cs.some(c=>sellsAt(n2,c)))n++;return n;};
 
@@ -34,12 +35,15 @@ const CL_WHY={
   acq:{l:N_('lifecycle.why_acquired'),left:N_('lifecycle.left_acquired'),ok:()=>true},
   bust:{l:N_('lifecycle.why_bust'),left:N_('lifecycle.left_bust'),ok:t=>['gpu','stream','game','cgame','metav','ai','agi','hft','provedor','dia','host','mars'].includes(t)},
   insrc:{l:N_('lifecycle.why_insourced'),left:N_('lifecycle.left_insourced'),ok:t=>['isp','hyper','onramp','provedor','edu','sov','aiwan','stream'].includes(t)},
-  moved:{l:N_('lifecycle.why_moved'),left:N_('lifecycle.left_moved'),ok:t=>{const T=BIZ_T[t];return !T.l2&&!T.fiber&&!T.nni;}},
+  moved:{l:N_('lifecycle.why_moved'),left:N_('lifecycle.left_moved'),ok:t=>{const T=BIZ_T[t];return !T.l2&&!T.fiber&&!T.nni&&!T.net;}},
   multi:{l:N_('lifecycle.why_multihomed'),left:N_('lifecycle.left_multihomed'),ok:t=>{const T=BIZ_T[t];return !T.l2&&!T.fiber;}},
   ended:{l:N_('lifecycle.why_project_ended'),left:N_('lifecycle.left_project_ended'),ok:t=>{const T=BIZ_T[t];return T.l2||T.fiber||t==='bulk';}},
   cheap:{l:N_('lifecycle.why_cheaper_bid'),left:N_('lifecycle.left_cheaper'),ok:()=>true},
   sad:{l:N_('lifecycle.why_unhappy'),ok:()=>false},
   odd:{l:N_('lifecycle.why_other'),ok:()=>false},
+  // Wholesale (txRenew): a transit customer your policy would now peer with, or that your price no longer wins.
+  peer:{l:N_('lifecycle.why_peers_instead'),ok:()=>false},
+  price:{l:N_('lifecycle.why_your_price'),ok:()=>false},
 };
 // The other reasons: now and then (never more than once every two months) a customer leaves for one of these.
 const CL_ODD=[N_('lifecycle.odd_asn_six'),N_('lifecycle.odd_bad_holiday'),N_('lifecycle.odd_rdns'),N_('lifecycle.odd_too_many_feet'),N_('lifecycle.odd_dead_beef'),N_('lifecycle.odd_looking_glass'),
@@ -55,12 +59,16 @@ function clNote(k,why){const C=S.cl||(S.cl={odd:-1e9,mo:[]}),c=cal(S.day),m=c.y*
 // A new customer: its first term and the market it signed in.
 function clSign(b){if(!clOn(b))return b;b.mk=b.mk>0?b.mk:mkt();b.te=clTerm(b,S.day);clNote('won');return b;}
 function clRenew(b,rate){b.rate=Math.max(0,Math.round(rate));b.mk=mkt();delete b.hag;delete b.hr;b.te=clTerm(b,b.te);}
-function clGone(b,why){S.biz=S.biz.filter(x=>x!==b);clNote('lost',why);}
+// A network that stopped buying transit from you does not come back as a prospect at once.
+function clGone(b,why){S.biz=S.biz.filter(x=>x!==b);clNote('lost',why);if(b.type==='tcust'&&b.net&&S.tx)S.tx.no[b.net]=S.day+TX_NO_DECLINE;}
 const clWhere=b=>bCities(b).map(c=>CITY[c].name).join(' ⇄ ');
 
 // Growing: the next size up their type sells, or twice the bandwidth past the top one. Fiber grows by renewing.
 // A type with a most (max) never grows past it (#137).
-function clGrow(b){const T=BIZ_T[b.type];if(T.fiber||(T.max&&b.bw>=T.max))return false;const up=(T.opts||[]).find(x=>x>b.bw);b.bw=T.max?Math.min(T.max,up||b.bw*2):up||b.bw*2;return true;}
+// A transit customer grows a port step at a time, up to what your customer level sells.
+function clGrow(b){const T=BIZ_T[b.type];if(T.fiber||(T.max&&b.bw>=T.max))return false;
+  if(T.net){const up=TX_STEP.find(x=>x>b.bw);if(!up||up>txCap())return false;b.bw=up;return true;}
+  const up=(T.opts||[]).find(x=>x>b.bw);b.bw=T.max?Math.min(T.max,up||b.bw*2):up||b.bw*2;return true;}
 // Leaving, or one of the not-your-fault turns that keeps them. Returns what the log says.
 function clLeave(b,d,out){const T=BIZ_T[b.type],v={name:esc(b.name),city:esc(clWhere(b))};
   if(b.mood<50){clGone(b,'sad');out.lost.push(tr('lifecycle.left_unhappy',v));return;}
@@ -70,8 +78,18 @@ function clLeave(b,d,out){const T=BIZ_T[b.type],v={name:esc(b.name),city:esc(clW
   if(k==='moved'){const reg=CITY[b.city].reg,to=Object.keys(S.pops).filter(c=>c!==b.city&&CITY[c].reg===reg&&bizCity(c)).sort();
     const c2=to.length&&clR(b,'stay')<0.5?clPick(to,b,'to'):null;
     if(c2){const from=CITY[b.city].name;b.city=c2;clRenew(b,clFair(b));clNote('ren');out.ok.push(tr('lifecycle.moved_stays',{name:v.name,from:esc(from),to:esc(CITY[c2].name)}));return;}}
-  if(k==='multi'&&b.bw>=2){const keep=(T.opts||[]).filter(x=>x<=b.bw/2).pop()||b.bw/2;b.bw=keep;clRenew(b,clFair(b));clNote('ren');out.ok.push(tr('lifecycle.multihomed_keeps',{...v,bw:fmtG(b.bw)}));return;}
+  if(k==='multi'&&b.bw>=2){const keep=(T.net?TX_STEP:T.opts||[]).filter(x=>x<=b.bw/2).pop()||b.bw/2;b.bw=keep;clRenew(b,clFair(b));clNote('ren');out.ok.push(tr('lifecycle.multihomed_keeps',{...v,bw:fmtG(b.bw)}));return;}
   clGone(b,k);out.lost.push(tr(CL_WHY[k].left,v));}
+
+/* Wholesale: a transit customer's term ends (before the general rolls). It leaves to peer when your policy would now
+   give it a session if it were not your customer, and over price when today's rule no longer beats its loyalty;
+   otherwise it renews like everyone else, at your price that day (clFair). Returns true when it left. */
+function txRenew(b,out){if(b.type!=='tcust'||!txOn()||!NET[b.net])return false;const v={name:esc(b.name),city:esc(clWhere(b))};
+  if(txWouldPeer(b)){clGone(b,'peer');out.lost.push(tr('lifecycle.left_to_peer',v));return true;}
+  if(!txWins(b.net)){clGone(b,'price');out.lost.push(tr('lifecycle.left_over_price',{...v,price:fmt$(Math.round(myPrice(b.city)))}));return true;}
+  return false;}
+// Would the network have a session with you if it were not your customer? ixSessions() asked without it (put back after).
+function txWouldPeer(b){const B=S.biz;S.biz=B.filter(x=>x!==b);try{for(const c in S.ixp)if(ixSessions(c).has(b.net))return true;}finally{S.biz=B;}return false;}
 
 /* A day of contracts, after the moods. 30 days before a term ends a customer with competitors around may ask for a
    discount (at most three open at a time); at the end, the rest renew, grow or leave. An unanswered haggle renews at
@@ -81,10 +99,12 @@ function clDay(d){if(!S.cl)S.cl={odd:-1e9,mo:[]};const out={ren:0,grew:0,ok:[],l
   for(const b of S.biz.slice()){if(!b.te||!clOn(b))continue;
     if(b.hag){if(d>=b.hag.until){clRenew(b,b.hag.rate);clNote('ren');out.ren++;}continue;}
     if(d<b.te-30)continue;
-    if(d<b.te){if(b.hr===b.te)continue;b.hr=b.te;const comp=clComp(b),cf=Math.min(1,comp/6);
+    // A transit customer does not haggle: your wholesale rule is the price, and txRenew() decides at the end.
+    if(d<b.te){if(b.hr===b.te||b.type==='tcust')continue;b.hr=b.te;const comp=clComp(b),cf=Math.min(1,comp/6);
       if(open<CL_HAG_MAX&&comp>=2&&b.mood>=40&&clR(b,'hag')<(0.05+0.15*cf)*pat){const fair=clFair(b),ask=Math.round(fair*(salesAsk()+0.12*clR(b,'ask')));
         if(ask>0&&ask<b.rate){b.hag={rate:ask,until:b.te};open++;clNote('hag');out.hag.push(b);}}
       continue;}
+    if(txRenew(b,out))continue;
     const cf=Math.min(1,clComp(b)/6),u=(100-b.mood)/100,leave=(0.04+0.08*cf+0.35*u*u)*pat*salesLeaveMul(b);
     if(clR(b,'leave')<leave){clLeave(b,d,out);continue;}
     const g=clR(b,'grow');if((b.mood>=80&&g<0.3)||(b.mood>=60&&g<0.12)){if(clGrow(b)){clRenew(b,clFair(b));clNote('grew');out.grew++;out.ok.push(tr('lifecycle.renewed_and_grew',{name:esc(b.name),city:esc(clWhere(b)),bw:fmtG(b.bw)}));continue;}}

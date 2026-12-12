@@ -96,7 +96,7 @@ test('a stricter policy shows what it ends and changes nothing until confirmed',
   ev("closeModal();ACT.peerPol({p:'closed',ok:1});compute()");
   assert.equal(ev('ppol()'), 'closed');
   assert.equal(v.end, s0 - ses(ev).length, 'the preview counted the sessions that ended');
-  assert.ok(v.lost >= 1 && v.buy <= v.lost && v.mo > 0, 'and the networks left without a free path, at a transit price');
+  assert.ok(v.lost >= 1 && v.mo > 0, 'and the networks left without a free path, at a transit price');
   ev("ACT.peerPol({p:'open'})");
   assert.equal(ev('ppol()'), 'open', 'a looser policy needs no confirmation');
   assert.deepEqual(errors, []);
