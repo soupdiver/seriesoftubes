@@ -54,7 +54,7 @@ bw     Gbps it needs: txBw(n) × growth (§3), on v1's port-like steps and caps
 up     its seller in c: the first of n.up that sells in c, else the cheapest seller there
 pay    what it pays per Gbps a month, its contract (txPays()): street + (list − street) × TX_PREM, where list is
        txSeller(up, c, bw) (with any cut, §8) and street txStreet(c, bw, n.id); TX_PREM = 0.25, quality first
-       TX_PREM_Q = 0.5; a list price at or under the street price (a seller's cut) is paid as it is; the street price
+       TX_PREM_Q = 0.125 (it values the quality it pays for, so it is the hardest to win on price); a list price at or under the street price (a seller's cut) is paid as it is; the street price
        if up sells nowhere in c
 mine   the player's quote: txQuote(c, bw, n.id), or none where the player cannot sell (v1 eligibility, service, reach)
 peer   what peering with the player saves a month: min(bw, R.demTo[id]) × pay, if its conditions hold (§9), else 0

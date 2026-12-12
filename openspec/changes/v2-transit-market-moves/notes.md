@@ -170,8 +170,8 @@ won't take your money … if you come back and have money, the grudge won't stop
 is too hard."
 
 1. **What a network pays is a contract, not the list price** (finding 1): `pay = street + (list − street) × TX_PREM`,
-   `TX_PREM = 0.25`, quality first `TX_PREM_Q = 0.5` (it pays for the quality it chose; this replaces "half the
-   premium"), in `txPays()` (`45-net-ledger.js`), read by the ledger, the prospect's card (`txWhy()`), the panel and a
+   `TX_PREM = 0.25`, quality first `TX_PREM_Q = 0.125` (first built at 0.5, which made quality-first networks the most eager to
+   switch; lowered at the merge so they are the hardest to win on price, as "half the premium" meant), in `txPays()` (`45-net-ledger.js`), read by the ledger, the prospect's card (`txWhy()`), the panel and a
    renewing customer's alternative (`txAlt()`). A seller's cut under the street price is paid as it is.
 2. **A grudge raises the price, it does not block business**: while one is in effect `thrIn += TX_GRUDGE` and
    `thrOut −= TX_GRUDGE` (`TX_GRUDGE = 0.20`); the network may become a prospect, ask for peering or a PNI, haggle and
