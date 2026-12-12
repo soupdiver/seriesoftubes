@@ -162,3 +162,9 @@ Each was tried by redefining the one function that reads it in the page (`--twea
 
 Unchanged: `TX_ASK`, `TX_OPEN`, `TX_ASK_DAYS`, `TX_NO_ASK`, `TX_WAR_N`, `TX_WAR_MAX`, `TX_NOTICE`, `TX_DISPUTE`, `TX_HIKE`,
 the personalities' weights.
+
+## 7.1: the test tiers
+
+Fast tier green (1568 on the merged branch). Slow tier 100 of 102: the two failures fail the same way on v1 (57e18bb1)
+and touch nothing of v2: `frame-pacing.slow.test.js` "the latency floors read kept hop costs" (82321 floors differ)
+and `agent-relay.slow.test.js` "dev.js --https binds loopback too" (a 30 s timeout on the build box).

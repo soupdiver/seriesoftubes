@@ -108,7 +108,7 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
 
 ## 7. Play it
 
-- [ ] 7.1 Run the whole fast tier and the slow tier (`npm test`, `npm test -- --slow`), including the route-cache and
+- [x] 7.1 Run the whole fast tier and the slow tier (`npm test`, `npm test -- --slow`), including the route-cache and
       routing-equivalence suites once on a Wholesale game with a dispute running; all green
 - [ ] 7.2 Measure again on the big-network fixture and the Wholesale game of 2.3 and record both tables in the
       change's notes and the summary
