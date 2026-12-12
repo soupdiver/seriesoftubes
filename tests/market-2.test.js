@@ -70,9 +70,9 @@ test('under Selective a network under the bar asks you and one over it peers at 
 
 test('a request left unanswered expires: the mood falls a little and the network keeps quiet for months, but may buy', t => {
   const { ev, errors } = game(t);
-  // A network under the bar whose seller is dear enough that your price wins it whatever its character; only it has
-  // traffic with you, so nobody else asks on the days played here.
-  const id = ev("ixMembers('fra').map(id=>NET[id]).find(n=>txKind(n)&&n.share<TX_BAR[2]&&txLedger(n).g.tx>0.45).id");
+  // A network under the bar whose seller is dear enough that your price wins it, with room to spare for the mood it
+  // loses when its request expires; only it has traffic with you, so nobody else asks on the days played here.
+  const id = ev("ixMembers('fra').map(id=>NET[id]).find(n=>txKind(n)&&n.share<TX_BAR[2]&&txLedger(n).g.tx>thrIn(n.id)+0.05).id");
   const dem = () => ev(`R.demTo['${id}']=5000`);
   ev("S.ppol='selective';S.tx.bar=2"); dem();
   decide(ev, id);

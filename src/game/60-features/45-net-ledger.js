@@ -59,10 +59,10 @@ function txFade(id){if(!S.tx.m[id])return;const f=txPers(id).fade;
   txMSet(id,e=>{if(!e.md)return;const s=Math.max(1,Math.round(Math.abs(e.md)*f));e.md=e.md>0?Math.max(0,e.md-s):Math.min(0,e.md+s);});}
 
 /* What a network pays its seller s in city c for bw Gbps: a contract, not the list price. A big buyer has negotiated
-   most of its seller's premium over the street price away; the share it still pays (TX_PREM, a quality-first network
-   TX_PREM_Q: it pays for the quality it chose) buys reach and quality. A seller's cut under the street price (S.tx.war)
+   most of its seller's premium over the street price away; the share it still counts as money (TX_PREM) buys reach and quality.
+   A quality-first network counts less of it (TX_PREM_Q): it chose that seller for its quality and stays for it. A seller's cut under the street price (S.tx.war)
    is what it pays. No seller there: the street price. */
-const TX_PREM=0.25,TX_PREM_Q=0.5;
+const TX_PREM=0.25,TX_PREM_Q=0.125;
 const txPays=(id,s,c,bw)=>{const st=txStreet(c,bw,id);if(!s)return st;const l=txSeller(s,c,bw);return l>st?st+(l-st)*(txPers(id).k==='qual'?TX_PREM_Q:TX_PREM):l;};
 /* The ledger (design §1), worked out when asked and never stored:
    c its city (where you have a working POP, else its first); bw what it needs today; up its seller there; pay what it
