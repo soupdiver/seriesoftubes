@@ -89,10 +89,10 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
 
 ## 6. Disputes and exceptions
 
-- [ ] 6.1 Create `60-features/48-peering-disputes.js` with `txCond()`, `txMiss()`, `txMyMix()` and `txPair()` copied
+- [x] 6.1 Create `60-features/48-peering-disputes.js` with `txCond()`, `txMiss()`, `txMyMix()` and `txPair()` copied
       from Multimode's shapes (design §9, §10); verify with a test that `txPair()` gives the ratio `fedPair()` would
       give for the same traffic and mixes, without loading any Multimode state
-- [ ] 6.2 Drift: notice, withdrawal at the next decision, start, end (design §9); `txDark()` in `txRefuses()`,
+- [x] 6.2 Drift: notice, withdrawal at the next decision, start, end (design §9); `txDark()` in `txRefuses()`,
       `peerOk()` (reason), the PNI exits in `compute()` and `pniMo()`; verify with tests that a big selective network
       receiving far more than it sends gives notice, that a small swing or an open network does nothing, that fixing
       the ratio withdraws the notice, that after notice its sessions end and its PNI carries nothing and bills 0, and
