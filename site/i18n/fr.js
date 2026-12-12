@@ -5349,7 +5349,7 @@
 "net_asks.requests_note":"Des réseaux qui veulent peerer avec toi ou veulent un PNI. Sans réponse à temps, c'est un petit non.",
 "net_asks.traffic":"Vous échangez {g}",
 "net_asks.traffic_ratio":"Vous échangez {g}, avec un ratio de {r}:1",
-"net_asks.wants_peer":"Demande à peerer sur {ix}",
+"net_asks.wants_peer":"Demande à peerer sur {ix} à {city}",
 "net_asks.wants_pni":"Demande un PNI à {city}",
 "net_asks.you_pay":"tu paies {price}",
 "net_filter.clear":"Effacer",

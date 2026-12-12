@@ -5350,7 +5350,7 @@
 "net_asks.requests_note":"Networks that want to peer with you or want a PNI. No answer before the time runs out counts as a mild no.",
 "net_asks.traffic":"You exchange {g} with it",
 "net_asks.traffic_ratio":"You exchange {g} with it, at a ratio of {r}:1",
-"net_asks.wants_peer":"Asks to peer at {ix}",
+"net_asks.wants_peer":"Asks to peer at {ix} in {city}",
 "net_asks.wants_pni":"Asks for a PNI in {city}",
 "net_asks.you_pay":"you pay {price}",
 "net_filter.clear":"Clear",

@@ -5351,7 +5351,7 @@
 "net_asks.requests_note":"피어링이나 PNI를 원하는 네트워크예요. 기한까지 답하지 않으면 가벼운 거절로 쳐요.",
 "net_asks.traffic":"서로 주고받는 트래픽 {g}",
 "net_asks.traffic_ratio":"서로 주고받는 트래픽 {g}, 비율 {r}:1",
-"net_asks.wants_peer":"{ix}에서 피어링 요청",
+"net_asks.wants_peer":"{city}의 {ix}에서 피어링 요청",
 "net_asks.wants_pni":"{city}에서 PNI 요청",
 "net_asks.you_pay":"내 부담 {price}",
 "net_filter.clear":"지우기",

@@ -5352,7 +5352,7 @@
 "net_asks.requests_note":"ピアリングやPNIを希望しているネットワークです。期限までに回答しないと、やんわり断ったことになります。",
 "net_asks.traffic":"お互いのトラフィックは{g}",
 "net_asks.traffic_ratio":"お互いのトラフィックは{g}、比率は{r}:1",
-"net_asks.wants_peer":"{ix}でのピアリングを希望",
+"net_asks.wants_peer":"{city}の{ix}でのピアリングを希望",
 "net_asks.wants_pni":"{city}でのPNIを希望",
 "net_asks.you_pay":"こちらの負担 {price}",
 "net_filter.clear":"クリア",

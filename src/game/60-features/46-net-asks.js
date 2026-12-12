@@ -70,7 +70,7 @@ function txAskAnswer(a,yes){const n=NET[a.net],v={net:esc(n.name),ix:esc(ixName(
   txMood(a.net,'yes');txAskDrop(a);}
 
 /* ---------- the cards: the Deals tab, Transit Authority, the network's panel ---------- */
-const txAskWhat=a=>a.k==='pni'?tr('net_asks.wants_pni',{city:esc(CITY[ixCity(a.city)].name)}):tr('net_asks.wants_peer',{ix:esc(ixName(a.city))});
+const txAskWhat=a=>a.k==='pni'?tr('net_asks.wants_pni',{city:esc(CITY[ixCity(a.city)].name)}):tr('net_asks.wants_peer',{ix:esc(ixName(a.city)),city:esc(CITY[ixCity(a.city)].name)});
 const txAskBtns=a=>btn(tr('common.accept'),'txAsk',{id:a.id,yes:true},'green sm')+btn(tr('common.decline'),'txAsk',{id:a.id,yes:false},'ghost sm');
 /* Why it asks: the traffic between you (and the ratio) when it asked; for peering what it buys otherwise, what peering
    saves it and whether your policy refuses it; for a PNI the port it would be, your part of an order's price, who

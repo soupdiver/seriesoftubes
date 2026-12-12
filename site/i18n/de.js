@@ -5351,7 +5351,7 @@
 "net_asks.requests_note":"Netze, die mit dir peeren oder einen PNI wollen. Keine Antwort bis zum Ablauf zählt als mildes Nein.",
 "net_asks.traffic":"Ihr tauscht {g} aus",
 "net_asks.traffic_ratio":"Ihr tauscht {g} aus, im Verhältnis {r}:1",
-"net_asks.wants_peer":"Möchte bei {ix} peeren",
+"net_asks.wants_peer":"Möchte bei {ix} in {city} peeren",
 "net_asks.wants_pni":"Möchte einen PNI in {city}",
 "net_asks.you_pay":"du zahlst {price}",
 "net_filter.clear":"Zurücksetzen",

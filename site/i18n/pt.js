@@ -5349,7 +5349,7 @@
 "net_asks.requests_note":"Redes que querem fazer peering contigo ou querem um PNI. Sem resposta a tempo, conta como um não suave.",
 "net_asks.traffic":"Trocam {g} entre vocês",
 "net_asks.traffic_ratio":"Trocam {g} entre vocês, numa razão de {r}:1",
-"net_asks.wants_peer":"Pede para fazer peering no {ix}",
+"net_asks.wants_peer":"Pede para fazer peering no {ix}, em {city}",
 "net_asks.wants_pni":"Pede um PNI em {city}",
 "net_asks.you_pay":"pagas {price}",
 "net_filter.clear":"Limpar",
