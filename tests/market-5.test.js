@@ -153,6 +153,53 @@ test('depeering a touchy network ends its sessions and starts a grudge; it survi
   assert.deepEqual(errors, []);
 });
 
+test('a price hunter you depeer comes to buy transit the same day; a touchy one holds a grudge and does not', () => {
+  for (const k of ['hunt', 'touchy']) {
+    const { ev, errors } = load();
+    setup(ev);
+    const id = member(ev, k);
+    // At the street price its saving beats what it needs even after the depeer's mood (TX_MOOD.dep, before it fades).
+    assert.ok(ev(`txLedger(NET['${id}']).g.tx>thrIn('${id}')-TX_MOOD.dep/400`), `${k}: your price would win it`);
+    assert.equal(ev(`S.offers.some(o=>o.net==='${id}')`), false);
+    ev(`ACT.txDepeer({net:'${id}',ok:1})`);
+    const offers = ev(`S.offers.filter(o=>o.type==='tcust'&&o.net==='${id}').length`);
+    if (k === 'hunt') {
+      assert.equal(ev(`!!txGrudge('${id}')`), false);
+      assert.equal(offers, 1, 'a prospect at once');
+    } else {
+      assert.equal(ev(`txGrudge('${id}').gw`), 'dep');
+      assert.equal(offers + ev(`txQual().filter(x=>x.n.id==='${id}').length`), 0, 'no prospect while it sulks');
+    }
+    assert.deepEqual(errors, []);
+  }
+});
+
+test('letting in a network the policy refuses makes it peer, and taking it back ends that and it minds; a yes to its request makes the same exception', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  // Two small open members; Selective at its highest bar refuses both. The first peered with you under Open.
+  const [a, b] = J(ev, "ixMembers('ams').filter(id=>txKind(NET[id])&&NET[id].pol==='open'&&NET[id].share<TX_BAR[2])");
+  assert.ok(a && b);
+  ev(`S.peers['${a}@ams']=true;compute()`);
+  assert.equal(ev(`ixSessions('ams').has('${a}')`), true, 'a session under Open');
+  ev("ACT.peerPol({p:'selective',bar:2,ok:1})");
+  assert.equal(ev(`ixSessions('ams').has('${a}')`), false, 'refused');
+  ev(`ACT.txExcept({net:'${a}'})`);
+  assert.deepEqual(J(ev, `S.tx.ovr['${a}']`), { k: 'peer', d: ev('S.day') });
+  assert.equal(ev(`ixSessions('ams').has('${a}')`), true, 'it peers despite the policy');
+  // The other asks to peer (its traffic would save it more than it needs) and you say yes.
+  ev(`R.demTo['${b}']=5000;TXF=null;txDecide(NET['${b}'],S.day)`);
+  ev(`ACT.txAsk({id:S.tx.ask.find(x=>x.net==='${b}').id,yes:true})`);
+  assert.deepEqual(J(ev, `S.tx.ovr['${b}']`), J(ev, `S.tx.ovr['${a}']`), 'the same exception');
+  assert.equal(ev(`ixSessions('ams').has('${b}')`), true);
+  const md = ev(`txMd('${a}')`);
+  ev(`ACT.txExcept({net:'${a}',clear:1})`);
+  assert.equal(ev(`!!S.tx.ovr['${a}']||ixSessions('ams').has('${a}')`), false, 'back to what the policy says');
+  assert.equal(ev(`txMd('${a}')`), md + ev('TX_MOOD.back'), 'and it minds');
+  assert.equal(ev(`ixSessions('ams').has('${b}')`), true, 'the other exception stands');
+  assert.deepEqual(errors, []);
+});
+
 test('no depeer is offered for a Tier 1 or a content network', () => {
   const { ev, errors } = load();
   setup(ev);
