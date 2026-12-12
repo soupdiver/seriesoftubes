@@ -71,9 +71,7 @@ function txLedger(n){const id=n.id,mc=txCity(n),c=mc||n.pops[0];if(!c||!R)return
     mine=mc&&txKind(n)&&lvl()>=BIZ_T.tcust.lv&&reachSolo()>0.99&&sf>=TX_SF?txQuote(c,bw,id):null,
     peer=txPeerFits(n,dem)?sv*pay:0,pni=n.minPni>0&&dem>=n.minPni&&Object.keys(S.ixp).some(x=>ixCity(x)===c&&ixSessions(x).has(id));
   return {c,bw,up,pay,st,mine,peer,pni,sf,g:{tx:mine!=null&&pay>0?1-mine/pay:null,peer:peer>0?sv/bw:null}};}
-// Would it peer with you at all, by its own rules (no Wholesale filter)? Open always, selective over its exchange
-// minimum. 48-peering-disputes.js refines this with its conditions (ratio).
-const txPeerFits=(n,dem)=>n.pol==='open'||n.pol==='selective'&&dem>=(n.minIx||0);
+// Would it peer with you at all: txPeerFits() in 48-peering-disputes.js, by its conditions.
 
 /* ---------- the monthly driver (design §5) ----------
    Candidates are bucketed by their day of the month once per game (a new or loaded game is a new S) and salt. */
@@ -96,9 +94,6 @@ function txDecide(n,d){const id=n.id;txFade(id);// 1: fade; grudges and quiet da
 // Step 4: a month as your customer moves its mood by how you served it.
 function txSvcMonth(b){const w=txPers(b.net).svc;if(b.mood>=90)txMood(b.net,'svcUp',w);else if(b.mood<60)txMood(b.net,'svcDn',w);}
 // Hooks the later groups fill (each replaces the body, or deletes the stub and defines the name in its own file):
-// step 2, a notice running: does it fit again? Withdraw (txGrudgeEnd) or let it run.
-function txWithdraw(n,L,d){}
-// Step 3, a big network that peers with you: is the ratio or the volume off? A notice is txGrudgeStart(id,why,ga).
-function txDrift(n,L,d){}
+// steps 2 and 3, txWithdraw() and txDrift(), are in 48-peering-disputes.js.
 // Step 5, no grudge, not your customer: the best option by gain (L.g) over thrIn(id): peering, a PNI or transit.
 function txChoose(n,L,d){}

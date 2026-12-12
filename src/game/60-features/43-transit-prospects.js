@@ -14,9 +14,9 @@ const bizKindOn=t=>!BIZ_T[t].net||txOn();
 const ofN=()=>S.offers.reduce((a,o)=>a+(o.type!=='tcust'),0);
 // Behind a border that hands traffic over only at gateways.
 const txWall=n=>!!(n.cn||n.kr)||[].concat(n.cc||[]).some(c=>c==='CN'||c==='KR'||c==='KP');
-// Who reaches you for free: in a session on one of your exchanges, or with a PNI (ordered or lit). Being in a peer's
+// Who reaches you for free: in a session on one of your exchanges, or with a PNI (ordered or lit, not dark). Being in a peer's
 // cone does not count: that network still pays its upstream.
-function txFree(){const s=new Set();for(const c in S.ixp)for(const id of ixSessions(c))s.add(id);for(const p of S.pni)s.add(p.net);return s;}
+function txFree(){const s=new Set();for(const c in S.ixp)for(const id of ixSessions(c))s.add(id);for(const p of S.pni)if(!txDark(p.net))s.add(p.net);return s;}
 // Could this network ever buy transit from you (who it is)? And today (not your price or your service): it reaches you
 // for nothing, already buys or asks, cools down after a no, or holds a grudge (45-net-ledger.js).
 const txKind=n=>!!(n.up&&n.up.length)&&(n.type==='eye'||n.type==='t2')&&n.pol!=='paid'&&!txWall(n)&&!merged(n.id);

@@ -95,7 +95,9 @@ function apiStatus(){
 
 // Wholesale: how the network sees you, as its panel says it (txSees()).
 function apiTxSees(n){const id=n.id,P=txPers(id),g=txGrudge(id),L=n.up&&n.up.length&&!txCust(id)?txLedger(n):null;
+  const nt=txNotice(id),o=S.tx.ovr[id];
   return {personality:tr(P.l),mood:txMd(id),grudge:g?{until:dateStr(g.gu),why:g.gw}:undefined,
+    notice:nt?{depeersOn:dateStr(nt.ga),why:nt.gw,wants:txWant(n,nt.gw).replace(/<[^>]*>/g,'')}:undefined,exception:o?{kind:o.k,since:dateStr(o.d)}:undefined,dark:txDark(id)||undefined,canDepeer:txDepCan(n)||undefined,
     ledger:L?{city:apiCityName(L.c),gbps:L.bw,seller:L.up&&NET[L.up]?NET[L.up].name:null,paysPerGbps:txC(L.pay),yourQuote:L.mine!=null?txC(L.mine):null,
       buysUnderPerGbps:txKind(n)?txC(L.pay*(1-thrIn(id))):null,peeringSavesPerMonth:apiR1(L.peer)}:undefined};}
 function apiNetwork(q){

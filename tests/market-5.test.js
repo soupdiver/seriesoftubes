@@ -1,0 +1,186 @@
+// Wholesale v2 (openspec/changes/v2-transit-market-moves, design §9, §10): big networks depeer you when the traffic
+// drifts off their policy, with a month's notice; you depeer one network, and take your exceptions back.
+
+// ─── conditions and the pair, Multimode's shapes ───────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
+
+test("txPair() gives the traffic and ratio fedPair() would give for the same traffic and mixes, without Multimode", () => {
+  const { ev, errors } = load();
+  ev("beginGame('Market','fra',{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip();S.biz.push({id:uid(),city:'fra',name:'Host',type:'host',bw:40,rate:1,since:S.day,te:S.day+365,mood:100,reqs:[]});compute()");
+  assert.equal(ev('!!S.fed'), false, 'no Multimode state');
+  assert.deepEqual(J(ev, 'txMyMix()'), J(ev, 'fedMixNow()'), 'the same mix without transit customers');
+  const ids = J(ev, "NETS.filter(n=>!n.fed&&(R.demTo[n.id]||0)>0.05).map(n=>n.id)");
+  assert.ok(ids.length > 20);
+  for (const id of ids) {
+    const a = J(ev, `txPair(NET['${id}'])`), b = J(ev, `fedPair({...NET['${id}'],fmix:[txCont(NET['${id}'])]})`);
+    for (const k of ['in', 'out', 'mbps', 'ratio']) assert.equal(a[k], b[k], `${id} ${k}`);
+  }
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── drift: notice, withdrawal, dispute ────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
+// Frankfurt with a backbone, Amsterdam with a port on AMS-IX, transit in Frankfurt. Tangerine (tng, a big selective
+// Tier 1) peers with you at AMS-IX and over a PNI in Frankfurt.
+function setup(ev) {
+  ev(`beginGame('Disputes','fra',{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=6;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;
+    ACT.launchBB({city:'fra'});ACT.buildPop({city:'ams'});S.pops.ams.rgen=3;ACT.buyIx({city:'ams',tier:1});ACT.buyTransit({city:'fra',net:'cog',tier:1});
+    S.peers['tng@ams']=true;S.pni.push({id:'pk',city:'fra',net:'tng',tier:1,ready:0});compute()`);
+  assert.equal(ev("ixSessions('ams').has('tng')"), true);
+}
+// Your content share (per mille), with one hosting customer sized for it; then a month of its traffic at g Gbps.
+const mix = (ev, c) => ev(`S.biz=S.biz.filter(b=>b.name!=='Host');{const e=Object.values(R.cityEye).reduce((a,b)=>a+b,0);
+  if(${c})S.biz.push({id:uid(),city:'fra',name:'Host',type:'host',bw:e*${c}/(1000-${c}),rate:1,since:S.day,te:S.day+365,mood:100,reqs:[]});}txMyMix().content`);
+const decide = (ev, id, g) => ev(`compute();R.demTo['${id}']=${g};TXF=null;txDecide(NET['${id}'],S.day)`);
+
+test('a restrictive Tier 1 you send mostly content gives notice; an eyeball-heavy player keeps peering', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  ev("S.pni.push({id:'pl',city:'fra',net:'lvl',tier:1,ready:0});compute()");
+  mix(ev, 0);
+  decide(ev, 'lvl', 40);
+  assert.equal(ev("!!S.tx.m.lvl"), false, 'eyeballs receive more than they send');
+  mix(ev, 700);
+  decide(ev, 'lvl', 40);
+  const e = J(ev, 'S.tx.m.lvl');
+  assert.equal(e.gw, 'ratio');
+  assert.equal(e.ga, ev('S.day+TX_NOTICE'), 'a notice about a month ahead');
+  assert.equal(ev("!!txNotice('lvl')&&!txGrudge('lvl')&&!txDark('lvl')"), true, 'it still peers while the notice runs');
+  assert.deepEqual(errors, []);
+});
+
+test('a small swing does nothing, nor does an open or a small network however far off', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  mix(ev, 750);
+  decide(ev, 'tng', 40);
+  assert.equal(ev("txOff(NET.tng,true)"), 'ratio', 'over its 4:1');
+  assert.equal(ev("!!S.tx.m.tng"), false, 'but not by half again: no notice');
+  mix(ev, 950);
+  for (const id of J(ev, "[ixMembers('ams').find(id=>NET[id].pol==='open'&&NET[id].share>=TX_BIG&&!merged(id)),NETS.find(n=>n.pol==='selective'&&(n.type==='t2'||n.type==='t1')&&n.share<TX_BIG&&!n.fed).id]")) {
+    ev(`S.pni.push({id:'p_${id}',city:'fra',net:'${id}',tier:1,ready:0})`);
+    decide(ev, id, 40);
+    assert.equal(ev(`!!S.tx.m['${id}']`), false, `${id} keeps peering`);
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('bringing the ratio back before the notice runs out withdraws it', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  mix(ev, 900);
+  decide(ev, 'tng', 40);
+  assert.equal(ev("!!txNotice('tng')"), true);
+  mix(ev, 200);
+  ev('S.day+=TX_SLOT');
+  decide(ev, 'tng', 40);
+  assert.equal(ev("!!txNotice('tng')||!!txGrudge('tng')"), false);
+  ev('S.day=S.day+TX_NOTICE;compute()');
+  assert.equal(ev("ixSessions('ams').has('tng')&&R.usePni.pk>0"), true, 'peering goes on');
+  assert.deepEqual(errors, []);
+});
+
+test('when the notice runs out its sessions end and its PNI goes dark, and both come back after the dispute', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  mix(ev, 900);
+  ev('compute()');
+  const bill = ev("pniMo(S.pni[0],0)");
+  assert.ok(bill > 0);
+  decide(ev, 'tng', 40);
+  const e = J(ev, "S.tx.m.tng");
+  ev(`S.day=${e.ga};compute()`);
+  assert.equal(ev("ixSessions('ams').has('tng')"), false, 'the session is down');
+  assert.equal(ev("peerOk('tng','pni','fra').ok"), false, 'and no new PNI');
+  assert.equal(ev("S.pni.length"), 1, 'the PNI stays yours');
+  assert.equal(ev("R.usePni.pk||0"), 0, 'it carries nothing');
+  assert.equal(ev("R.cost.pni"), 0, 'and is not billed');
+  ev(`S.day=${e.gu};compute()`);
+  assert.equal(ev("ixSessions('ams').has('tng')"), true, 'peace: the session is back');
+  assert.ok(ev("R.usePni.pk") > 0, 'the PNI carries traffic');
+  assert.equal(ev("R.cost.pni"), bill, 'and is billed again');
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── your depeer and your exceptions ───────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+const { lit } = require('../scripts/lib/js-literal');
+
+const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
+function setup(ev) {
+  ev(`beginGame('Depeer','fra',{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=6;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;
+    ACT.launchBB({city:'fra'});ACT.buildPop({city:'ams'});S.pops.ams.rgen=3;ACT.buyIx({city:'ams',tier:1});ACT.buyTransit({city:'fra',net:'cog',tier:1});compute()`);
+}
+// An AMS-IX member that buys transit, peering with you, of a personality: the game's salt is tried in a fixed order.
+function member(ev, k) {
+  const id = ev(`(()=>{for(let i=0;i<50;i++){S.tx.sl='salt'+i;const id=ixMembers('ams').find(id=>txDepKind(NET[id])&&NET[id].pol==='open'&&txPers(id).k==='${k}');if(id)return id;}})()`);
+  assert.ok(id, k);
+  ev(`S.peers['${id}@ams']=true;TXF=null;compute()`);
+  assert.equal(ev(`ixSessions('ams').has('${id}')`), true);
+  return id;
+}
+
+test('depeering a touchy network ends its sessions and starts a grudge; it survives a reload', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  const id = member(ev, 'touchy');
+  ev(`ACT.txDepeer({net:'${id}'})`);
+  assert.equal(ev("$('modal').hidden"), false, 'a preview first');
+  assert.equal(ev(`!!S.tx.ovr['${id}']`), false, 'nothing done yet');
+  assert.equal(ev(`txDepPreview('${id}').end`), 1);
+  ev(`ACT.txDepeer({net:'${id}',ok:1})`);
+  assert.equal(ev(`S.tx.ovr['${id}'].k`), 'cut');
+  assert.equal(ev(`ixSessions('ams').has('${id}')`), false);
+  assert.ok(ev(`txMd('${id}')`) < 0);
+  assert.equal(ev(`txGrudge('${id}').gw`), 'dep');
+  ev(`S=migrate(JSON.parse(${lit(ev('JSON.stringify(packSave(S))'))}));compute()`);
+  assert.equal(ev(`txDark('${id}')&&!ixSessions('ams').has('${id}')`), true, 'still depeered after a reload');
+  assert.deepEqual(errors, []);
+});
+
+test('no depeer is offered for a Tier 1 or a content network', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  for (const id of ['tng', 'nfx']) {
+    ev(`S.peers['${id}@ams']=true;compute()`);
+    assert.equal(ev(`ixSessions('ams').has('${id}')`), true, id);
+    assert.equal(ev(`txDepB(NET['${id}']).includes('txDepeer')`), false, `${id}: no button`);
+    ev(`ACT.txDepeer({net:'${id}',ok:1})`);
+    assert.equal(ev(`!!S.tx.ovr['${id}']||!ixSessions('ams').has('${id}')`), false, `${id}: the action does nothing`);
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('taking a depeer back restores what the policy says', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  const id = member(ev, 'loyal');
+  assert.equal(ev(`txDepB(NET['${id}']).includes('txDepeer')`), true, 'its panel offers a depeer');
+  ev(`ACT.txDepeer({net:'${id}',ok:1})`);
+  assert.equal(ev(`!!txGrudge('${id}')`), false, 'a loyal network at mood 0 holds no grudge');
+  assert.equal(ev(`ixSessions('ams').has('${id}')`), false);
+  ev(`ACT.taOpen({t:'home'})`);
+  assert.equal(ev(`[...$('modal').querySelectorAll('[data-act=txExcept]')].some(b=>JSON.parse(b.dataset.args).net==='${id}')`), true, 'Transit Authority lists it with an undo');
+  ev(`ACT.txExcept({net:'${id}',clear:1})`);
+  assert.deepEqual(J(ev, 'S.tx.ovr'), {});
+  assert.equal(ev(`ixSessions('ams').has('${id}')`), true, 'it peers again');
+  ev(`ACT.peerPol({p:'closed',ok:1})`);
+  assert.equal(ev(`ixSessions('ams').has('${id}')`), false, 'as the policy allows');
+  assert.deepEqual(errors, []);
+});
+})();
