@@ -756,10 +756,10 @@ been archived and the superseded v1 statements are re-cut as MODIFIED deltas (Mi
 14. **Archive v1 before applying v2.** Recommend yes (Migration Plan), so the overlapping requirements become
     MODIFIED deltas instead of standing side by side. Done on 2026-12-12.
 
-### Milestone 2: open
+### Milestone 2: settled
 
-Found while writing milestone 2 down; not decided. Each has a recommendation, which the specs and sections above
-already follow, so a "yes" changes nothing written.
+Found while writing milestone 2 down. Settled with the user on 2026-12-12: every recommendation below is taken (the user
+chose 20, 21, 17 and 16 explicitly), so the specs and sections above stand as written.
 
 15. **Does Closed stay?** The user named three public-exchange levels (Open, Selective, Only on my exchange).
     Recommend keeping Closed as a fourth: saves hold it, and it is the only level that refuses transit buyers on the
