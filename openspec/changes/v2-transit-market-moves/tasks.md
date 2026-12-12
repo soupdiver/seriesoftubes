@@ -11,15 +11,15 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
 
 ## 1. State and the ledger
 
-- [ ] 1.1 Extend `txNew()` and `txFix()` with `m`, `war`, `ask` and `ovr` (design §2); verify with tests that a v1
+- [x] 1.1 Extend `txNew()` and `txFix()` with `m`, `war`, `ask` and `ovr` (design §2); verify with tests that a v1
       save without them loads with empty defaults, that a damaged save (mood 500, a grudge for an unknown network, a
       cut for a seller that does not sell in that city, eight requests) loads repaired, and that `npm test` is green
       with no seeded suite changed
-- [ ] 1.2 Create `60-features/45-net-ledger.js` with `TX_PERS`, `txPers()`, `txGrow()`, the size over time,
+- [x] 1.2 Create `60-features/45-net-ledger.js` with `TX_PERS`, `txPers()`, `txGrow()`, the size over time,
       `thrIn()`/`thrOut()` and the mood helpers (event table, fade, clamp, sparse write and drop); verify with tests
       that a network's personality is the same on two days of one game and that the weights per type hold over all
       networks within a few points
-- [ ] 1.3 Add `txSeller()` and the cut-aware `txStreet()` to `42-transit-market.js` (no cut runs yet, so the street
+- [x] 1.3 Add `txSeller()` and the cut-aware `txStreet()` to `42-transit-market.js` (no cut runs yet, so the street
       price is v1's), and `txLedger(n)` (design §1); verify with tests that two networks of one size in one city on a
       dear and a cheap seller differ in `pay` and gain, that `peer` grows with `R.demTo`, and that NET objects, `NSH`
       and `CONE` are unchanged after a year of ledgers
@@ -27,16 +27,16 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
       hint, mood, grudge with reason and date, pays per Gbps and to whom, the price or peering that would win it;
       verify by hand at 1440 px and 360 px and through the game server's `network` read, and that a classic game shows
       none of it
-- [ ] 1.5 Add the four new files' row to `docs/ARCHITECTURE.md` (the `60-features/` market files) and document the new
+- [x] 1.5 Add the four new files' row to `docs/ARCHITECTURE.md` (the `60-features/` market files) and document the new
       `S.tx` fields in `src/agent/30-docs.js`; verify `npm test -- tests/tooling.test.js` passes
 
 ## 2. The monthly driver
 
-- [ ] 2.1 Implement `txLedgerDay(d)` from `txDay()`: the slot per network, candidates built once at load, mood fade,
+- [x] 2.1 Implement `txLedgerDay(d)` from `txDay()`: the slot per network, candidates built once at load, mood fade,
       grudge ends, the customer's service month (design §4, §5 steps 1 and 4); verify with tests that over 30 days
       every candidate decides exactly once, that no day has more than twice the average, and that a classic game's
       seeded run is identical before and after (no `Math.random` draw added)
-- [ ] 2.2 Grudges: start, effect on asking and buying, end (design §4); verify with a test that a network in a grudge
+- [x] 2.2 Grudges: start, effect on asking and buying, end (design §4); verify with a test that a network in a grudge
       neither asks nor becomes a prospect and decides normally again after `gu`
 - [ ] 2.3 Measure: `npm run perf -- --base-ref origin/main` on the big-network fixture, plus a timing of a Wholesale
       game with 30 transit customers over two simulated years; record both in the change's notes; anything slower
