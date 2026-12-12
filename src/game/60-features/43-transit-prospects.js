@@ -22,8 +22,9 @@ const txCan=(n,free)=>!!(n.up&&n.up.length)&&(n.type==='eye'||n.type==='t2')&&n.
 // Where it buys: the first of its own cities where you have a working POP.
 const txCity=n=>n.pops.find(c=>popUp(c)&&bizCity(c))||null;
 // How much: its share of the internet, on a port-like step, from 10 Gbps to what your customer level takes.
+const txCap=()=>TX_CAPS[clamp(lvl()-BIZ_T.tcust.lv,0,TX_CAPS.length-1)];
 function txBw(n){const v=n.share*TX_VOL,s=TX_STEP.reduce((a,x)=>Math.abs(Math.log(x/v))<Math.abs(Math.log(a/v))?x:a,TX_STEP[0]);
-  return clamp(s,10,TX_CAPS[clamp(lvl()-BIZ_T.tcust.lv,0,TX_CAPS.length-1)]);}
+  return clamp(s,10,txCap());}
 // Every network that would sign today, with its city: eligible, the price wins, the service holds.
 function txQual(){if(!txOn()||!R||lvl()<BIZ_T.tcust.lv||!(reachSolo()>0.99))return [];const free=txFree(),out=[];
   for(const n of NETS){if(!txCan(n,free)||!txWins(n.id))continue;const city=txCity(n);if(city&&sfOf(R,city)>=TX_SF)out.push({n,city});}
