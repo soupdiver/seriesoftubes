@@ -150,7 +150,8 @@ once at load (every network with `up`, plus big selective and restrictive networ
    refused.
 
 The v1 weekly round keeps its housekeeping (pruning `S.tx.no`) and loses its selection; `txWins()` is no longer the
-test. `txFree()` (who reaches the player for free) is built once per day, only on days a candidate decides.
+test. Whether a candidate reaches the player for free is asked for that network alone (`txFreeOf()`), not from the
+whole list `txFree()` builds for the panels.
 
 *Why monthly and spread:* the user's cadence; spread so no day carries a spike, and decisions read as a steady trickle
 in the log. *Alternative:* weekly, as v1's round. Four times the work and four times the noise for a market that moves
@@ -289,9 +290,10 @@ Files 45–48 come after the v1 files and before `50-traceroute.js`; they use on
 
 Every choice is `hstr()` of the save's ASN, the network and a tag, or `clR()` for a customer; there is no
 `Math.random` call in any new path, so the classic stream is untouched and a Wholesale game replays. Per day: about
-11 ledgers (each a handful of lookups and products), one `txFree()` when any decides, and one pass over `war` and
-`ask` for expiry. Per compute: one map lookup per exchange member in `txRefuses()` and per PNI in `compute()` and
-`pniMo()`, all after `txOn()`.
+11 ledgers (each a handful of lookups and products, and one question per exchange about that network alone:
+`txFreeOf()`, `ixSesHas()`), the day's street prices from the sellers' table kept for the game (`txSellers()`), and one
+pass over `war` and `ask` for expiry. Per compute: one map lookup per exchange member in `txRefuses()` and per PNI in
+`compute()` and `pniMo()`, all after `txOn()`.
 
 ## Risks / Trade-offs
 
