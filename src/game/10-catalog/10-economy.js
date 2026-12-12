@@ -12,9 +12,9 @@ const KR_TRANSIT=4;
 const KR_FEE=180,KR_ARPU=0.85,KR_LAT_OK=8,KR_LAT_BAD=40;
 /* Australia: a long way from everywhere. Every gigabit out of the country rides a long, thin subsea
    cable, so transit and waves cost more than almost anywhere else. IX ports are the exception: a
-   nonprofit exchange sells 10G for about AUD 350 a month. Retail broadband is dear, but the national
-   wholesale network keeps roughly half of every home bill (about AUD 50 a month per home). */
-const AU_TRANSIT=3,AU_WAVE={land:1.8,sub:2.6,ew:1.3},AU_IX=0.8,AU_ARPU=1.8,AU_WHOLESALE=0.45;
+   nonprofit exchange sells 10G for about AUD 350 and 100G for AUD 950 a month, a third to a fifth of
+   Amsterdam's. Retail broadband is dear, but the national wholesale network keeps roughly half of every home bill (about AUD 50 a month per home). */
+const AU_TRANSIT=3,AU_WAVE={land:1.8,sub:2.6,ew:1.3},AU_IX=0.3,AU_ARPU=1.8,AU_WHOLESALE=0.45;
 // Fibre to the Basement: on your own fibre you skip the wholesale cut, but competing networks pay the
 // Regional Broadband Scheme levy instead (about $7 a month on a ~$90 bill).
 const AU_LEVY=0.08;
@@ -68,4 +68,10 @@ const MYIX_COST=80000, MYIX_MO=3000, MYIX_FEE=1500, START_CASH=200000;
 const MYIX_FAB=[{n:'400G',g:400,cost:0,mo:3000,max:12},{n:'1.6T',g:1600,cost:60000,mo:6000,max:20,lvl:2},{n:'6.4T',g:6400,cost:200000,mo:12000,max:30,lvl:3},{n:'25.6T',g:25600,cost:600000,mo:25000,max:45,lvl:4},{n:'102.4T',g:102400,cost:1800000,mo:60000,max:60,lvl:9}];
 const myFab=c=>MYIX_FAB[Math.min(MYIX_FAB.length-1,Math.max(0,(S.myIx[c]&&S.myIx[c].fab)|0))];
 const LT=[{n:'10G',g:10,m:1},{n:'100G',g:100,m:2.8},{n:'400G',g:400,m:6},{n:'800G',g:800,m:9},{n:'1.6T',g:1600,m:13},{n:'6.4T',g:6400,m:28,car:1600,note:tr('economy.handed_off_as_4_1_6t')},{n:'12.8T',g:12800,m:45,car:3200,note:tr('economy.handed_off_as_4_3_2t')}];
-const PORT=[{n:'10G',g:10,setup:500,tmo:150,ix:400,pni:200},{n:'100G',g:100,setup:1500,tmo:400,ix:1500,pni:350},{n:'400G',g:400,setup:4000,tmo:900,ix:4000,pni:600},{n:'800G',g:800,setup:8000,tmo:1600,ix:7000,pni:1000},{n:'1.6T',g:1600,setup:16000,tmo:2800,ix:12000,pni:1600},{n:'3.2T',g:3200,setup:32000,tmo:5000,ix:20000,pni:2600}];
+/* Port fees, scaled like the per-Gbps transit prices (Cogentle's 3 is a cheap Tier 1's ~$0.05/Mbps, so about 1/17 of real
+   dollars). tmo is what a transit port costs besides its Gbps: a full 100G port costs about 7 times a full 10G one
+   (TeleGeography 2021-24: 6.7-7.1x). An exchange port is about what AMS-IX or LINX charge plus a cross-connect (100G
+   ~$3,800, 2025-26), so it pays for itself at about 80% fill against the cheapest Tier 1 and 40% against the median.
+   A PNI is a cross-connect: priced per fibre (~$300 a month), nearly the same at any speed; the router port is paid
+   for by the router. */
+const PORT=[{n:'10G',g:10,setup:500,tmo:40,ix:65,pni:40},{n:'100G',g:100,setup:1500,tmo:150,ix:300,pni:50},{n:'400G',g:400,setup:4000,tmo:300,ix:650,pni:60},{n:'800G',g:800,setup:8000,tmo:500,ix:1100,pni:75},{n:'1.6T',g:1600,setup:16000,tmo:800,ix:1850,pni:90},{n:'3.2T',g:3200,setup:32000,tmo:1300,ix:3100,pni:110}];

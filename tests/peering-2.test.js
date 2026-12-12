@@ -376,7 +376,7 @@ test('bulk PNIs add missing shared POPs and upgrade smaller ports once, preservi
     {id:'augment',net:'drz',city:'nyc',tier:0,up:{tier:1,n:1,ready:S.day+20}});compute()`);
   const before = ev('JSON.stringify(S)');
   assert.deepEqual(JSON.parse(ev("JSON.stringify((b=>({shared:b.shared.length,orders:b.orders.length,kept:b.kept,cost:b.cost,mo:b.mo}))(pniBatch('drz',1)))")),
-    { shared: 6, orders: 2, kept: 4, cost: 6750, mo: 650 });
+    { shared: 6, orders: 2, kept: 4, cost: 6750, mo: 70 });
   assert.equal(ev('JSON.stringify(S)'), before, 'preview does not change the save');
   const cash = ev('S.cash');
   const existing = JSON.parse(ev("JSON.stringify(S.pni.filter(p=>p.id!=='small'))"));

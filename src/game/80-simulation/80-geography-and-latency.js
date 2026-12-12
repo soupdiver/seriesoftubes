@@ -1,11 +1,15 @@
 function cnOk(){return S.cnLic&&S.cnLic.state==='ok';}
 // Few networks in the building means few transit sellers to haggle with: up to 1.8× where almost nobody is present.
-// Hand-set markets (Korea, Australia, Belgian red tape) keep their own price.
+// Hand-set markets (Korea, Australia, the Philippines, India, Kenya, Belgian red tape) keep their own price.
 const txComp=c=>{const q=CITY_PDB[c];return q?clamp((1000/Math.max(q[1],10))**0.15,1,1.8):1;};
 // No neutral data center means building your own room: POPs cost more to build and to run.
 const colo=c=>{const q=CITY_PDB[c];return !q?1:q[0]===0?1.5:q[0]<=2?1.25:1;};
 const popMo=c=>Math.round(POP_MO*colo(c));
-function regionMult(c){const C=CITY[c];if(!C||C.cn)return 1;if(C.kr)return KR_TRANSIT;if(C.au)return AU_TRANSIT;if(C.ph)return PH_TRANSIT;if(C.tape)return 1.5;const base=C.reg==='AS'?2.5:C.reg==='AF'?2:C.reg==='OC'?1.8:C.reg==='SA'?1.6:1;return Math.round(base*txComp(c)*10)/10;}
+/* The multiples squash real ones (roughly 1 + 1.3 ln of the real multiple of US/EU prices): São Paulo 1.6x is 1.6, Singapore
+   and Tokyo ~3x are 2.5, Seoul ~9x is 4, Manila ~25x is 4.7. India and Kenya are set by country: Mumbai 100G costs 3.7 times
+   Singapore's (TeleGeography 2026), and Nairobi stays dearer than Lagos, which stays dearer than Johannesburg. */
+const TX_CC={IN:4,KE:3.6};
+function regionMult(c){const C=CITY[c];if(!C||C.cn)return 1;if(C.kr)return KR_TRANSIT;if(C.au)return AU_TRANSIT;if(C.ph)return PH_TRANSIT;if(TX_CC[C.cc])return TX_CC[C.cc];if(C.tape)return 1.5;const base=C.reg==='AS'?2.5:C.reg==='AF'?2.6:C.reg==='OC'?1.8:C.reg==='SA'?1.6:1;return Math.round(base*txComp(c)*10)/10;}
 // A network's own markup on top of that, where it is far from home (Glowball Sakura Lager in Asia and New Zealand).
 // What a home pays, against the usual bill.
 const arpuOf=c=>CITY[c].arpu||(CITY[c].kr&&scnRule('sender')?KR_ARPU:1);
