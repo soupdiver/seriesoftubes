@@ -281,7 +281,7 @@ test('a request shows in the Deals tab, Transit Authority and the network\'s pan
   ev("S.ppol='selective';S.tx.bar=2"); feed(ev); decide(ev, id);
   dom.window.innerWidth = 360;
   ev('renderAll()');
-  const what = ev("tr('net_asks.wants_peer',{ix:esc(ixName('fra'))})"), has = h => h.includes(name) && h.includes(what) && h.includes('data-act="txAsk"');
+  const what = ev("tr('net_asks.wants_peer',{ix:esc(ixName('fra')),city:esc(CITY.fra.name)})"), has = h => h.includes(name) && h.includes(what) && h.includes('data-act="txAsk"');
   assert.ok(has(ev('dealsTab()')), 'the Deals tab: who, what and where, with the answers');
   assert.ok(ev('dealsBadge().c') >= 1, 'and its count');
   ev('ACT.taOpen({})');

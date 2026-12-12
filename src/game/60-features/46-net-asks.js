@@ -24,7 +24,7 @@ function txDeskAdd(x,d){const D=S.pdesk;if(!D||D.w!==Math.floor(d/7))return;D.a+
 // A request is filed, if fewer than TX_ASK wait: g the Gbps between you and r the ratio when it asked.
 function txAskAdd(n,k,x,d){const A=S.tx.ask;if(A.length>=TX_ASK)return false;
   A.push({id:uid(),net:n.id,k,city:x,exp:d+TX_ASK_DAYS,g:Math.round((R.demTo[n.id]||0)*10)/10,r:txAskR(n)});
-  toast(k==='pni'?tr('net_asks.new_pni',{net:esc(n.name),city:esc(CITY[ixCity(x)].name)}):tr('net_asks.new_peer',{net:esc(n.name),ix:esc(ixName(x))}),'',[],{a:'tab',v:'deals'});return true;}
+  toast(k==='pni'?tr('net_asks.new_pni',{net:esc(n.name),city:esc(CITY[ixCity(x)].name)}):tr('net_asks.new_peer',{net:esc(n.name),ix:esc(ixName(x)),city:esc(CITY[ixCity(x)].name)}),'',[],{a:'tab',v:'deals'});return true;}
 /* Step 5 of a network's month. Peering comes first: a network that could peer for free asks for that and buys only
    after a no (na). Peering and transit must save it more than thrIn(); a PNI replaces a session it already has, so
    loyalty has no say there. One you depeered yourself (ovr 'cut') asks for neither session nor PNI, but may buy.
@@ -58,7 +58,7 @@ const txAskSh=a=>+tierLabel().slice(5)<txNetRank(NET[a.net])?1:.5;
 /* Your answer (ACT.txAsk). Yes to peering starts the session, as an exception where your policy refuses the network
    (S.tx.ovr, read by txRefuses()); yes to a PNI orders it as you would by hand, you paying your part (sh on the PNI:
    its share), and a reason it cannot be ordered (no free port, no cash) leaves the request waiting. No: txAskNo(). */
-function txAskAnswer(a,yes){const n=NET[a.net],v={net:esc(n.name),ix:esc(ixName(a.city))};
+function txAskAnswer(a,yes){const n=NET[a.net],v={net:esc(n.name),ix:esc(ixName(a.city)),city:esc(CITY[ixCity(a.city)].name)};
   if(txAskMoot(a)){txAskDrop(a);return;}
   if(!yes){txAskNo(a,'decl');toast(tr('net_asks.declined',v));return;}
   if(a.k==='peer'){const ex=txRefuses(a.net);if(ex)S.tx.ovr[a.net]={k:'peer',d:S.day};S.peers[a.net+'@'+a.city]=true;
@@ -70,7 +70,7 @@ function txAskAnswer(a,yes){const n=NET[a.net],v={net:esc(n.name),ix:esc(ixName(
   txMood(a.net,'yes');txAskDrop(a);}
 
 /* ---------- the cards: the Deals tab, Transit Authority, the network's panel ---------- */
-const txAskWhat=a=>a.k==='pni'?tr('net_asks.wants_pni',{city:esc(CITY[ixCity(a.city)].name)}):tr('net_asks.wants_peer',{ix:esc(ixName(a.city))});
+const txAskWhat=a=>a.k==='pni'?tr('net_asks.wants_pni',{city:esc(CITY[ixCity(a.city)].name)}):tr('net_asks.wants_peer',{ix:esc(ixName(a.city)),city:esc(CITY[ixCity(a.city)].name)});
 const txAskBtns=a=>btn(tr('common.accept'),'txAsk',{id:a.id,yes:true},'green sm')+btn(tr('common.decline'),'txAsk',{id:a.id,yes:false},'ghost sm');
 /* Why it asks: the traffic between you (and the ratio) when it asked; for peering what it buys otherwise, what peering
    saves it and whether your policy refuses it; for a PNI the port it would be, your part of an order's price, who
