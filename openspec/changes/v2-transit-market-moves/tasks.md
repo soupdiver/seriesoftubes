@@ -24,7 +24,7 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
       price is v1's), and `txLedger(n)` (design §1); verify with tests that two networks of one size in one city on a
       dear and a cheap seller differ in `pay` and gain, that `peer` grows with `R.demTo`, and that NET objects, `NSH`
       and `CONE` are unchanged after a year of ledgers
-- [ ] 1.4 Add the "how they see you" block to the network panel (`93-ui/41-networks-tab.js`): personality word and
+- [x] 1.4 Add the "how they see you" block to the network panel (`93-ui/41-networks-tab.js`): personality word and
       hint, mood, grudge with reason and date, pays per Gbps and to whom, the price or peering that would win it;
       verify by hand at 1440 px and 360 px and through the game server's `network` read, and that a classic game shows
       none of it
@@ -58,7 +58,7 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
       `pniQuote`/`pniPlace` as a hand order, `why` keeps it open; no: mood and `na`), classify it in
       `src/agent/20-commands.js`; verify with tests for each answer, including a PNI request with no free port, and
       `npm test -- tests/tooling.test.js`
-- [ ] 3.4 Show requests in the Deals tab and in Transit Authority (network, city, what, why, Accept, Decline) and the
+- [x] 3.4 Show requests in the Deals tab and in Transit Authority (network, city, what, why, Accept, Decline) and the
       open request in the network panel; add the CHANGELOG bullet under `## [Unreleased]` for networks that act on
       their own; verify by hand at 1440 px and 360 px (portrait and landscape) and through the game server's `panel`
       read
@@ -70,7 +70,7 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
       one city within a year cut its price there one step and lower that city's street price and quotes, that no
       other city moves, that the cut stops at 30%, that it eases a step after a quiet year, and that the player's
       `transitMo()` and `fedCeil()` there are unchanged
-- [ ] 4.2 Log lines for a new or deeper cut and for easing; a line in the city panel's Transit tab (who, how much,
+- [x] 4.2 Log lines for a new or deeper cut and for easing; a line in the city panel's Transit tab (who, how much,
       since); a "price cuts" section in Transit Authority with "go there"; verify by hand at 1440 px and 360 px
 
 ## 5. Renewal and haggles
@@ -102,7 +102,7 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
       exception, policy); verify with tests that depeering a price hunter whose gain wins makes it a prospect the same
       day, that depeering a touchy one starts a grudge, that no depeer is offered for a Tier 1 or content network, and
       that taking an exception back restores the policy; `npm test -- tests/tooling.test.js`
-- [ ] 6.4 Notices, disputes, grudges and exceptions in Transit Authority (each with its date and an undo for
+- [x] 6.4 Notices, disputes, grudges and exceptions in Transit Authority (each with its date and an undo for
       exceptions), the depeered mark on a PNI row, the depeer button and preview in the network panel, log lines;
       verify by hand at 1440 px and 360 px and through the game server's `panel` and `network` reads
 
