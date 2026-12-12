@@ -41,7 +41,7 @@ test('the wholesale state survives a save without it and one with values out of 
   assert.equal(ev('txOn()'), true);
   s.tx = { cut: 9, bar: -4, no: { cog: 400.4, nope: 12, hrt: 'soon', ['__proto__']: 3 } };
   ev(`S=migrate(JSON.parse(${lit(JSON.stringify(s))}))`);
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.tx)')), { cut: 3, bar: 0, no: { cog: 400 } });
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.tx)')), { ...def, cut: 3, bar: 0, no: { cog: 400 } });
   s.tx = 'junk';
   ev(`S=migrate(JSON.parse(${lit(JSON.stringify(s))}))`);
   assert.deepEqual(JSON.parse(ev('JSON.stringify(S.tx)')), def);

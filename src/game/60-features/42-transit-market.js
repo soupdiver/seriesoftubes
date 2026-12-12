@@ -9,10 +9,29 @@ const TX_CUT=[0,0.10,0.20,0.30],TX_BAR=[0.001,0.003,0.01];
 const TX_VOL=133e3,TX_OPEN=3,TX_NO_DECLINE=180,TX_NO_EXPIRE=90;
 // A transit customer: one of the networks on the map (net: its id), an ordinary S.biz entry with city, bw and rate.
 Object.assign(BIZ_T,{tcust:{l:tr('transit_market.transit_customer_a_network_on_the_map'),opts:[100,200,400,800],rate:15,lv:2,net:true}});
-const txNew=()=>({cut:0,bar:0,no:{}});
-function txFix(s){const o=s.tx&&typeof s.tx==='object'&&!Array.isArray(s.tx)?s.tx:{},n=txNew();
+/* v2 (openspec/changes/v2-transit-market-moves, design §2), all sparse: m a network's mood towards you (md −100..100)
+   and grudge (gu until, gw why, ga the day it takes effect, a notice running until then) and na (no peering or PNI ask
+   until); war a seller's losses to you in a city ('seller|city': n in the last year, d the last, p its cut); ask the
+   open peering and PNI requests; ovr your exceptions (k 'peer' admitted despite the policy, 'cut' depeered); sl the
+   game's salt, fixed on its first market day (45-net-ledger.js). */
+const TX_ASK=3,TX_WAR_STEP=0.1,TX_WAR_MAX=0.3,TX_GW=['dep','hike','ratio','vol'],TX_ASK_K=['peer','pni'],TX_OVR_K=['peer','cut'];
+const txNew=()=>({cut:0,bar:0,no:{},m:{},war:{},ask:[],ovr:{}});
+const txObj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
+function txFix(s){const o=txObj(s.tx),n=txNew(),day=s.day|0,ok=k=>isNet(k)&&!NET[k].fed&&!(s.merged&&typeof s.merged==='object'&&isFinite(s.merged[k]));
   n.cut=int(o.cut,0,TX_CUT.length-1,0);n.bar=int(o.bar,0,TX_BAR.length-1,0);
-  if(o.no&&typeof o.no==='object'&&!Array.isArray(o.no))for(const k of Object.keys(o.no))if(isNet(k)&&Number.isFinite(o.no[k]))n.no[k]=Math.round(o.no[k]);
+  for(const k of Object.keys(txObj(o.no)))if(isNet(k)&&Number.isFinite(o.no[k]))n.no[k]=Math.round(o.no[k]);
+  // A mood back at 0 with every day past is no entry at all.
+  for(const [k,e] of Object.entries(txObj(o.m))){if(!ok(k)||!e||typeof e!=='object')continue;const x={md:int(e.md,-100,100,0)};
+    if(e.gu>day&&TX_GW.includes(e.gw)){x.gu=int(e.gu,day+1,day+1e4,day+1);x.gw=e.gw;if(e.ga>day)x.ga=int(e.ga,day+1,x.gu,day+1);}
+    if(e.na>day)x.na=int(e.na,day+1,day+1e4,day+1);if(x.md||x.gu||x.na)n.m[k]=x;}
+  // A cut stays only where its seller still sells.
+  for(const [k,e] of Object.entries(txObj(o.war))){const [sl,c,z]=k.split('|');if(z!==undefined||!isNet(sl)||!isCity(c)||!sellsAt(NET[sl],c)||!e||typeof e!=='object')continue;
+    const x={n:int(e.n,0,99,0),d:int(e.d,0,day,0),p:Math.round(clamp(num(e.p),0,TX_WAR_MAX)*100)/100};if(x.n||x.p)n.war[k]=x;}
+  if(Array.isArray(o.ask))for(const a of o.ask){if(n.ask.length>=TX_ASK)break;
+    if(a&&typeof a==='object'&&typeof a.id==='string'&&a.id.length<40&&ok(a.net)&&TX_ASK_K.includes(a.k)&&isIx(a.city)&&Number.isFinite(a.exp)&&!n.ask.some(b=>b.id===a.id||b.net===a.net&&b.k===a.k))
+      n.ask.push({id:a.id,net:a.net,k:a.k,city:a.city,exp:Math.round(a.exp),g:Math.max(0,num(a.g)),r:Math.max(0,Math.round(num(a.r)))});}
+  for(const [k,e] of Object.entries(txObj(o.ovr)))if(ok(k)&&e&&TX_OVR_K.includes(e.k))n.ovr[k]={k:e.k,d:int(e.d,0,day,0)};
+  if(typeof o.sl==='string'&&o.sl&&o.sl.length<=120)n.sl=o.sl;
   s.tx=n;}
 /* A save's transit customers and prospects (sanitize(), right after the customer lists, before anything points at them).
    Only a Wholesale game that is not a Hyperscaler has them (read from the raw save as sanitize() will settle it: a
@@ -29,8 +48,15 @@ function txBizFix(s){const r=s.rules,on=s.mode==='normal'&&!s.scn&&!!r&&typeof r
 const TX_SZ=[[1,4],[5,2.5],[10,1.6],[100,1],[400,0.85]],TX_REF=10;
 function txSize(bw){const a=TX_SZ;if(!(bw>a[0][0]))return a[0][1];let i=1;while(i<a.length&&bw>=a[i][0])i++;if(i===a.length)return a[i-1][1];
   const [x0,y0]=a[i-1],[x1,y1]=a[i];return y0+(y1-y0)*Math.log(bw/x0)/Math.log(x1/x0);}
-// A network never buys from itself: where it is the cheapest seller, the next one sets its price.
-const txStreet=(c,bw,self)=>{const q=txPx().q[c];return q?(q[1]===self?q[2]:q[0])*txSize(bw):0;};
+// A network never buys from itself: where it is the cheapest seller, the next one sets its price. A seller's cut there
+// (47-price-cuts.js, S.tx.war) takes the street price with it, except for the seller itself.
+const txStreet=(c,bw,self)=>{const t=txPx(),q=t.q[c];return q?(q[1]===self?q[2]:q[0])*txSize(bw)*(1-txCutIn(t,c,self)):0;};
+// The deepest cut in a city from the day's table, leaving out one seller.
+const txCutIn=(t,c,not)=>{const w=t.w[c];let p=0;if(w)for(const [s,x] of w)if(s!==not&&x>p)p=x;return p;};
+/* What seller s charges a buyer of bw Gbps in city c (design §8): its own price at that size, or, where it cuts, under
+   the cheapest seller there by its cut. */
+function txSeller(s,c,bw){const n=NET[s];if(!n||!sellsAt(n,c))return txStreet(c,bw,null);const t=txPx(),v=transitPerG(n,c,premOnlyAt(n,c))*S.priceMul*txSize(bw),
+  e=S.tx&&S.tx.war&&S.tx.war[s+'|'+c];return e&&e.p>0?Math.min(v,(t.q[c]?t.q[c][0]:v/txSize(bw))*txSize(bw))*(1-e.p):v;}
 const txQuote=(c,bw,self)=>txStreet(c,bw,self)*(1-TX_CUT[S.tx?S.tx.cut:0]);
 const street=c=>txStreet(c,TX_REF,null);
 // Prices are signed and shown to the cent: a big buyer's street price is a few dollars.
@@ -45,9 +71,11 @@ function txPx(force){if(!force&&TXPX&&TXPX.s===S&&TXPX.d===S.day)return TXPX;con
   const sell=NETS.filter(n=>n.price&&!n.fed),fr={},far=c=>{const g=CITY[c].reg;// transitPerG(n,c,false) is the region's price times the city's
     if(!(g in fr))fr[g]=sell.reduce((a,n)=>Math.min(a,n.price*((n.far&&n.far[g])||1)),Infinity);return fr[g]*regionMult(c)*pm;};
   for(const n of sell){for(const c of n.pops)put(n,c);if(n.premOnly)for(const c of n.premOnly)if(!n.pops.includes(c))put(n,c);}
+  // w: the running cuts by city, [seller, cut] (S.tx.war); a change to a cut calls txPx(true).
+  const w={},W=(S.tx&&S.tx.war)||{};for(const k in W)if(W[k].p>0){const [s,c]=k.split('|');(w[c]||(w[c]=[])).push([s,W[k].p]);}
   for(const C of CITIES){const x=q[C.id];if(!x){const f=far(C.id);q[C.id]=[f,null,f];}else if(x[2]===Infinity)x[2]=far(C.id);
-    const v=p[C.id]=q[C.id][0]*txSize(TX_REF);if(!C.off){lo=Math.min(lo,v);hi=Math.max(hi,v);}}
-  return TXPX={s:S,d:S.day,q,p,lo,hi};}
+    const v=p[C.id]=q[C.id][0]*txSize(TX_REF)*(1-txCutIn({w},C.id,null));if(!C.off){lo=Math.min(lo,v);hi=Math.max(hi,v);}}
+  return TXPX={s:S,d:S.day,q,p,lo,hi,w};}
 // Live transit customers, and the one of a network. compute() and ixSessions() ask often: kept by S.biz's identity and
 // length (it only grows by push and shrinks by filter, which makes a new list).
 let TXC=null;
@@ -57,5 +85,6 @@ const txCust=id=>txOn()?txcMap().m.get(id):undefined;
 // How much a network likes its upstream: -5% to +25% (a stable hash of this game and the network); it comes when you cut deeper.
 const txLoyal=id=>(hstr(S.asn+'|'+id)%31-5)/100;
 const txWins=id=>TX_CUT[S.tx.cut]>txLoyal(id);
-// The day's market step, after the day's events: today's street prices, then the weekly round of prospects (43-transit-prospects.js).
-function txDay(d){txPx(true);txRound(d);}
+// The day's market step, after the day's events: today's street prices, the weekly round of prospects
+// (43-transit-prospects.js), then the networks whose day of the month it is (45-net-ledger.js).
+function txDay(d){txPx(true);txRound(d);txLedgerDay(d);}
