@@ -33,8 +33,10 @@
    own cables land on fewer than five continents (Glass Baron), a cable to a new continent comes first.
    Both play for Tier 1 (--aim t1, the default; --aim t2 or t3 never chases it and keeps buying transit): once the Tier
    1 club lets them in, PNIs with every Tier 1 at every shared POP (and the intern's PNI orders), then peering or a PNI
-   with every network only transit reaches (a POP where one is), then transit cancelled city by city, each cut watched
-   two weeks and put back where service fell. */
+   with every network only transit reaches (a POP where one is), then transit cancelled city by city: a city on a
+   single link gets a second one first, its PNIs and links must have room for its transit traffic (augments first),
+   and each cut is watched two weeks and put back where service fell. In Wholesale it keeps content under 17% of its
+   traffic (restrictive Tier 1s depeer past 2:1), skipping content customers and content networks' transit. */
 const fs = require('node:fs');
 
 const argv = process.argv.slice(2);
@@ -403,6 +405,7 @@ async function market() {
   for (const o of arr(await st('offers')).filter(o => o.type === 'tcust')) {
     const c = o.city, room = rtrUse(c) * (G.nc[c] || 0) + o.bw <= 0.9 * (G.nc[c] || 0);
     const what = `transit prospect ${o.name} ${o.bw}G in ${c} at $${o.rate}/Gbps`;
+    if (tooMuchContent(o, o.net)) { if (o.exp - today <= 7) await act('decline', { id: o.id }, `${what}: a content network, and content is ${contentMil() / 10}% of our traffic (the Tier 1s peer at 2:1)`); continue; }
     if (served(c) >= SERVED_OK && room) { const a = await act('accept', { id: o.id }, `${what}: ${c} served ${pct(served(c))}, routers have room`); if (a.ok) tally('signed'); continue; }
     if (served(c) >= SERVED_OK && !room && (await routerUp(c, `room for ${what}`))) { await look(); if ((await act('accept', { id: o.id }, `${what}: after the router`)).ok) { tally('signed'); continue; } }
     if (o.exp - today <= 7) await act('decline', { id: o.id }, `${what}: ${c} cannot carry it (served ${pct(served(c))}, routers ${pct(rtrUse(c))})`);
@@ -562,12 +565,18 @@ async function loans(force = false) {
 }
 // Classic offers: every one it can pay for, once (a refusal stays a refusal). Capacity deals only for a broker.
 const TRIED = new Set(), CAPDEAL = ['capw', 'capsub', 'capfib'];
+// Wholesale: restrictive Tier 1s peer at up to 2:1, and what we send them grows with the content we carry (content
+// customers, content networks we sell transit to): chasing Tier 1, the content share stays under 17% (2:1 is at 20%).
+const CONTENT = ['host', 'stream', 'game', 'cgame', 'esport', 'metav', 'ingest', 'onramp', 'gpu', 'ai', 'hyper', 'mtrain', 'agi'];
+const contentMil = () => (PAGE && AIM === 't1' ? PAGE.js(`typeof txMyMix==='function'&&txOn()?txMyMix().content:0`) : 0);
+const tooMuchContent = (o, net) => (CONTENT.includes(o.type) || (net && (NETC[net] || {}).type === 'cdn')) && contentMil() >= 170;
 async function offers() {
   for (const o of arr(await st('offers'))) {
     if (o.type === 'tcust' || TRIED.has(o.id)) continue;
     if (CAPDEAL.includes(o.type)) { if (BROKER) await capDeal(o); continue; }
     if (!canSpend(20000)) break;
     TRIED.add(o.id);
+    if (tooMuchContent(o)) { note(`SKIP ${o.type} ${o.name}: content is ${contentMil() / 10}% of our traffic, and the Tier 1s peer at 2:1`); continue; }
     await act('accept', { id: o.id }, `${o.type} ${o.name}${o.city ? ' in ' + o.city : ''}${o.city2 ? '-' + o.city2 : ''}`);
   }
 }
@@ -763,6 +772,14 @@ async function tier1() {
   // 4. Transit cancelled city by city, once every Tier 1's PNI is up.
   await cutTransit(pni, t1Up);
 }
+async function secondLink(c, used) {
+  const have = new Set(linksAt(c).map(l => pairOf(l, c))), why = `${c}: a second link before its transit goes (one link is one fiber cut from an island)`;
+  const to = Object.keys(G.pops).filter(x => x !== c && !have.has(x)).map(x => ({ x, km: hav(CITY[x], CITY[c]), land: CITY[x].land === CITY[c].land })).sort((a, b) => a.km - b.km);
+  for (const t of to.filter(t => t.land && t.km < 1500).slice(0, 2)) { const r = await newGlass(t.x, c, Math.max(400, used), why); if (r.link || r.wait) return true; }
+  for (const t of to.slice(0, 2)) if (await waveOk(t.x, c, 2)) return (await act('buildLink', { a: t.x, b: c, tier: 2 }, `${why}: a 400G leased wave from ${t.x}`)).ok;
+  sayOnce('ring' + c, `T1  ${c} keeps its transit: no second link on sale`);
+  return false;
+}
 // The biggest city in a region we are not in yet, from the nearest POP by a leased wave (glass where some is sold).
 // The six biggest such cities, each from its three nearest POPs, the first pair a wave is sold on.
 async function newRegion(why) {
@@ -829,6 +846,9 @@ async function cutTransit(pni, t1Up) {
     // Its links' spare capacity counts too: the backbone carries a city's traffic to PNIs elsewhere. A lone POP never.
     const ls = linksAt(c).filter(l => G.use[l.id] && !G.use[l.id].down && G.use[l.id].cap > 0);
     if (!ls.length) continue;
+    // Without transit, a city on one link is cut off by the first fiber cut or maintenance window: a second link to
+    // another POP first (glass over land from the nearest POP it has no link to, else a leased wave).
+    if (new Set(linksAt(c).map(l => pairOf(l, c))).size < 2) { if (!(PEND['ring' + c] > today)) { PEND['ring' + c] = today + 91; await secondLink(c, used); } continue; }
     const r = room(c) + ls.reduce((a, l) => a + Math.max(0, 0.9 * G.use[l.id].cap - G.use[l.id].used), 0);
     if (r < 1.3 * used) {
       if (!(await pniRoom(c, 1.3 * used - r, `${c}: room for its ${Math.round(used)} Gbps of transit before the cut`, p => T1IDS.includes(p.net)))) sayOnce('room' + c, `T1  ${c} keeps its transit: ${Math.round(r)} Gbps of room on its PNIs, exchanges and links for ${Math.round(used)} Gbps`);
