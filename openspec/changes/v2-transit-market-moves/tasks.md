@@ -119,6 +119,20 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
 - [ ] 7.4 Hand the game to the user to play in the browser (`npm run dev`) and collect what felt good and what did
       not
 
+## 8. PNI cost sharing
+
+- [ ] 8.1 Share the cost of a PNI ordered from a request (design §6, §2): `txAskSh()` from `tierLabel()` and the
+      network's type, the player's part charged in `txAskAnswer()`, `sh` set on the new `S.pni` entry, `pniMo()`
+      multiplied by `1 − sh` behind `txOn()`, `sh` repaired in `sanitize()`; verify with tests in
+      `tests/market-2.test.js` that a shared PNI costs the player half (setup and monthly), nothing when the player
+      outranks the network, that a hand-ordered PNI stays full, and that a save keeps the share and repairs a damaged
+      one
+- [ ] 8.2 Show it: the request card's price is the player's part with a line naming the network's half or all
+      (`txAskBody()`), a shared PNI's row in the city panel says the share, the interns' monthly figure reads the
+      player's part; strings in all eight languages; verify at 360 px through the tests' phone width
+- [ ] 8.3 Document `sh` in `src/agent/30-docs.js` and the share in the `txAsk` doc in `src/agent/20-commands.js`
+      (`npm test -- tests/tooling.test.js`); extend the CHANGELOG bullet for requests
+
 ## Workflow follow-up
 
 - Done: `v1-transit-customers` is archived and the superseded requirements are MODIFIED deltas of
@@ -126,3 +140,4 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
 - Archive this change once the user has played it and the open notes are settled.
 - The separate change for the base game's fixed fees and regional multipliers, and the look at prospect pacing,
   follow after play.
+- Milestone 2 (to brainstorm with the user first): paid peering
