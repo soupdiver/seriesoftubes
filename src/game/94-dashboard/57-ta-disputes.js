@@ -6,5 +6,5 @@ function taDisputes(){const M=S.tx.m,O=S.tx.ovr,d=S.day,L=[[],[],[],[]];
     if(e.ga>d)L[0].push(row(n,`<b>${tr('peering_disputes.ta_notice',{date:dateStr(e.ga)})}</b>`,txWant(n,e.gw)));
     else L[e.gw==='ratio'||e.gw==='vol'?1:2].push(row(n,tr('net_ledger.grudge_until',{date:dateStr(e.gu),why:tr(TX_GWL[e.gw])})));}
   for(const id of Object.keys(O).sort()){const o=O[id],n=NET[id];if(!n)continue;
-    L[3].push(row(n,tr(o.k==='cut'?'peering_disputes.ovr_cut':'peering_disputes.ovr_peer',{date:dateStr(o.d)}),'',btn(tr('peering_disputes.undo'),'txExcept',{net:id,clear:1},'ghost sm')));}
+    L[3].push(row(n,txOvrL(o),'',btn(tr('peering_disputes.undo'),'txExcept',{net:id,clear:1},'ghost sm')));}
   const h=L.flat().join('');return h?`<div class="panel2"><h3>⚖️ ${tr('peering_disputes.ta_title')}</h3>${h}</div>`:'';}

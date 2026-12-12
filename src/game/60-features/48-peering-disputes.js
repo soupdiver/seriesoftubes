@@ -87,7 +87,7 @@ function txDepModal(n,v){const nm=esc(n.name);
 // The depeer itself: an exception, the mood and maybe a grudge, then it decides at once (a price hunter whose gain wins
 // asks to buy the same day). TXF: who reaches you for free changed.
 function txDepGo(n){const id=n.id;S.tx.ovr[id]={k:'cut',d:S.day};const g=txHurt(id,'dep');TXF=null;txDecide(n,S.day);
-  toast(tr(g?'peering_disputes.you_depeered_grudge':'peering_disputes.you_depeered',{net:esc(n.name)}),'');}
+  const v={net:esc(n.name)};toast(g?tr('peering_disputes.you_depeered_grudge',v):tr('peering_disputes.you_depeered',v),'');}
 // Taking an exception back: a network let in goes back to what the policy says (and minds it), one you depeered peers
 // again as the policy allows.
 function txExceptOff(id){const o=S.tx.ovr[id];if(!o)return;delete S.tx.ovr[id];TXF=null;const nm=esc(NET[id].name);
@@ -98,9 +98,11 @@ const txLetCan=n=>txOn()&&!!n&&!n.fed&&!txCust(n.id)&&!txDark(n.id)&&!S.tx.ovr[n
 /* ---------- what the panels show ---------- */
 // The notice line in its panel (txSees()).
 function txNoticeL(n){const e=txNotice(n.id);return e?`<br><b>${tr('peering_disputes.notice_line',{date:dateStr(e.ga),want:txWant(n,e.gw)})}</b>`:'';}
+// Your exception, with its day.
+const txOvrL=o=>{const v={date:dateStr(o.d)};return o.k==='cut'?tr('peering_disputes.ovr_cut',v):tr('peering_disputes.ovr_peer',v);};
 // Under its panel's "how they see you": your exception with its undo, or the depeer / let-in buttons.
 function txDepB(n){if(!txOn()||!n||n.fed)return '';const o=S.tx.ovr[n.id];
-  if(o)return `<div class="meta">${tr(o.k==='cut'?'peering_disputes.ovr_cut':'peering_disputes.ovr_peer',{date:dateStr(o.d)})} ${btn(tr('peering_disputes.undo'),'txExcept',{net:n.id,clear:1},'ghost sm')}</div>`;
+  if(o)return `<div class="meta">${txOvrL(o)} ${btn(tr('peering_disputes.undo'),'txExcept',{net:n.id,clear:1},'ghost sm')}</div>`;
   const b=(txDepCan(n)?btn(tr('peering_disputes.depeer'),'txDepeer',{net:n.id},'ghost sm'):'')+(txLetCan(n)?btn(tr('peering_disputes.let_in'),'txExcept',{net:n.id},'ghost sm'):'');
   return b?`<div class="btns">${b}</div>`:'';}
 // The mark on a PNI row: depeered by you, or in a dispute until a day.
