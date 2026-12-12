@@ -141,6 +141,29 @@ test('a network that would move for less than nothing still never pays more to s
   assert.deepEqual(errors, []);
 });
 
+test('a city without room for a network\'s Gbps gets no prospect from it, and gets one once capacity is added', t => {
+  const { ev, dom, errors } = load();
+  t.after(() => dom.window.close());
+  ev(WHOLE);
+  // Two small transit ports instead of the big ones: the city is served in full, but with little room to spare.
+  ev("S.transit=[];ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buyTransit({city:'fra',net:'lvl',tier:1});compute()");
+  assert.ok(ev("sfOf(R,'fra')") >= ev('TX_SF'), 'served in full');
+  const id = ev("(()=>{const s=txSpare('fra');return NETS.find(n=>txKind(n)&&txCity(n)==='fra'&&txBwAt(n)>s&&txCan(n)&&txLedger(n).g.tx===null&&" +
+    "(1-txQuote('fra',txBwAt(n),n.id)/txLedger(n).pay)>Math.max(0,thrIn(n.id))).id})()");
+  assert.ok(id, 'a network there that your price would win needs more than the city has room for');
+  assert.equal(ev(`txLedger(NET['${id}']).fit`), false);
+  ev(`txDecide(NET['${id}'],S.day)`);
+  assert.equal(ev(`S.offers.some(o=>o.net==='${id}')`), false, 'no prospect');
+  assert.equal(ev(`txQual().some(x=>x.n.id==='${id}')`), false, 'nor is it counted as one');
+  assert.ok(ev(`txCitySec('fra',S.pops.fra).includes(tr('city_panel.tx_room',{g:fmtG(txSpare('fra'))}))`), 'the city says how much room it has');
+  // A bigger port: room for it, and on its next decision it comes.
+  ev("ACT.buyTransit({city:'fra',net:'cog',tier:3});compute()");
+  assert.equal(ev(`txLedger(NET['${id}']).fit`), true);
+  ev(`txDecide(NET['${id}'],S.day)`);
+  assert.equal(ev(`S.offers.filter(o=>o.type==='tcust'&&o.net==='${id}').length`), 1, 'a prospect once capacity is added');
+  assert.deepEqual(errors, []);
+});
+
 test("the city's Transit tab counts as would-be switchers exactly the networks there whose ledger sends them to you", t => {
   const { ev, dom, errors } = load();
   t.after(() => dom.window.close());

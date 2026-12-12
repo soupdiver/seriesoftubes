@@ -10,12 +10,18 @@ before renewal. The street price a cut lowers, and the renewal price and departu
 
 ### Requirement: A seller that loses customers in a city cuts its price there
 When networks that bought from a seller sign with the player in one city, that seller SHALL cut its transit price in
-that city by a step after a few such losses within a year, up to a largest cut. The cut is offered to the networks
+that city by a step after a few such losses within a year, up to a largest cut. A network that signs with the player
+again within a year of its last signing is not a new loss. The cut is offered to the networks
 buying there, not to the player's own transit, and is named in the log.
 
 #### Scenario: The first cut
 - **WHEN** two networks that bought from the same seller sign with the player in one city within a year
 - **THEN** that seller cuts its price in that city by one step and the log names the seller, the city and the cut
+
+#### Scenario: Coming back is no new loss
+- **WHEN** a transit customer leaves the player and signs again within a year of its last signing
+- **THEN** its seller counts no new loss, and a network that signs again more than a year after its last signing
+  counts as one
 
 #### Scenario: A deepest cut
 - **WHEN** a seller keeps losing customers to the player in a city

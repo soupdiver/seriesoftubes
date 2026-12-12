@@ -37,10 +37,10 @@ const txNotice=id=>{const e=txOn()&&S.tx.m[id];return e&&e.ga>S.day?e:null;};
 const TX_GRUDGE=0.2;
 const thrIn=id=>txLoyal(id)+txPers(id).loy-txMd(id)/400+(txGrudge(id)?TX_GRUDGE:0);
 const thrOut=id=>txLoyal(id)+txPers(id).loy+txMd(id)/400-(txGrudge(id)?TX_GRUDGE:0);
-// Change one network's entry; one with nothing left in it (mood 0, every day past) is dropped.
+// Change one network's entry; one with nothing left in it (mood 0, every day past, its last signing a year ago) is dropped.
 function txMSet(id,f){const M=S.tx.m,e=M[id]||{md:0},d=S.day;f(e);
-  if(!(e.gu>d)){delete e.gu;delete e.gw;delete e.ga;}if(!(e.na>d))delete e.na;
-  if(e.md||e.gu||e.na)M[id]=e;else delete M[id];return e;}
+  if(!(e.gu>d)){delete e.gu;delete e.gw;delete e.ga;}if(!(e.na>d))delete e.na;if(!(d-e.sg<TX_WAR_HOLD))delete e.sg;
+  if(e.md||e.gu||e.na||'sg' in e)M[id]=e;else delete M[id];return e;}
 // An event from TX_MOOD (times mul), clamped to ±100. Returns the new mood.
 function txMood(id,ev,mul=1){if(!txOn()||!NET[id]||!own(TX_MOOD,ev))return txMd(id);
   return txMSet(id,e=>{e.md=clamp(Math.round(e.md+TX_MOOD[ev]*mul),-100,100);}).md;}
@@ -67,15 +67,30 @@ const txPays=(id,s,c,bw)=>{const st=txStreet(c,bw,id);if(!s)return st;const l=tx
 /* The ledger (design §1), worked out when asked and never stored:
    c its city (where you have a working POP, else its first); bw what it needs today; up its seller there; pay what it
    pays per Gbps a month (its contract, txPays());
-   st the street price; mine your quote, or null where you cannot sell to it (who it is, your level, reach, service);
-   peer what peering with you saves it a month; pni whether it peers with you at an exchange in c with traffic for a
-   PNI; sf how well you serve c; g the gain of each option (share of its bill saved; null where there is none). */
+   st the street price; mine your quote, or null where you cannot sell to it (who it is, your level, reach, service,
+   room: fit false where all else holds but c has no room for bw); peer what peering with you saves it a month; pni
+   whether it peers with you at an exchange in c with traffic for a PNI; sf how well you serve c; g the gain of each
+   option (share of its bill saved; null where there is none). */
 function txLedger(n){const id=n.id,mc=txCity(n),c=mc||n.pops[0];if(!c||!R)return null;
   const bw=txBwAt(n),st=txStreet(c,bw,id),up=txUpAt(n,c),pay=txPays(id,up,c,bw),
     sf=sfOf(R,c),dem=R.demTo[id]||0,sv=Math.min(bw,dem),
-    mine=mc&&txKind(n)&&lvl()>=BIZ_T.tcust.lv&&reachSolo()>0.99&&sf>=TX_SF?txQuote(c,bw,id):null,
+    ok=mc&&txKind(n)&&lvl()>=BIZ_T.tcust.lv&&reachSolo()>0.99&&sf>=TX_SF,fit=!ok||txFits(c,bw),mine=ok&&fit?txQuote(c,bw,id):null,
     peer=txPeerFits(n,dem)?sv*pay:0,pni=n.minPni>0&&dem>=n.minPni&&Object.keys(S.ixp).some(x=>ixCity(x)===c&&ixSesHas(x,id));
-  return {c,bw,up,pay,st,mine,peer,pni,sf,g:{tx:mine!=null&&pay>0?1-mine/pay:null,peer:peer>0?sv/bw:null}};}
+  return {c,bw,up,pay,st,mine,fit,peer,pni,sf,g:{tx:mine!=null&&pay>0?1-mine/pay:null,peer:peer>0?sv/bw:null}};}
+/* Room for more traffic in city c today: what its routers have left, and what its own exits (transit, PNIs, exchanges)
+   and the links leaving it have spare. The first hop only: beyond it, the next city's own traffic shows its own room.
+   Worked out once per routing and day (a city panel asks for every buyer there). */
+let TXRM=null;
+function txRoom(c){if(!TXRM||TXRM.r!==R||TXRM.d!==S.day)TXRM={r:R,d:S.day,m:{}};const m=TXRM.m;if(c in m)return m[c];
+  const d=S.day,sp=(cap,u)=>Math.max(0,cap-(u||0));let x=0;
+  for(const t of S.transit)if(t.city===c&&!(t.down>d))x+=sp(liveCap(PORT[t.tier].g,c,t.site,t.n),R.useT[t.id]);
+  for(const p of S.pni)if(p.city===c&&pniOn(p)&&!txDark(p.net))x+=sp(liveCap(pniG(p),c,p.site,p.n),R.usePni[p.id]);
+  for(const k in S.ixp)if(ixCity(k)===c&&!(S.ev.ixdown&&S.ev.ixdown[k]>d))x+=sp(ixCap(k),R.useIx[k]);
+  for(const l of S.links)if((l.a===c||l.b===c)&&!(l.ready>d)&&!linkDown(l))x+=sp(capOf(l),R.load[l.id]);
+  return m[c]=Math.min(x,sp(R.nodeCap[c]||nodeCap(c),R.nodeLoad[c]));}
+// The Gbps a new customer in c may bring while the city stays served in full (TX_SF). A network fits within it: one
+// that does not would drown the city, cancel over outages and come again (a churn loop).
+const txSpare=c=>Math.max(0,((R.citySrv[c]||0)+txRoom(c))/TX_SF-(R.cityDem[c]||0)),txFits=(c,bw)=>bw<=txSpare(c);
 // Would it peer with you at all: txPeerFits() in 48-peering-disputes.js, by its conditions.
 
 /* ---------- the monthly driver (design §5) ----------

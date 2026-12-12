@@ -10,8 +10,8 @@ const TX_VOL=133e3,TX_OPEN=3,TX_NO_DECLINE=180,TX_NO_EXPIRE=90;
 // A transit customer: one of the networks on the map (net: its id), an ordinary S.biz entry with city, bw and rate.
 Object.assign(BIZ_T,{tcust:{l:tr('transit_market.transit_customer_a_network_on_the_map'),opts:[100,200,400,800],rate:15,lv:2,net:true}});
 /* v2 (openspec/changes/v2-transit-market-moves, design §2), all sparse: m a network's mood towards you (md −100..100)
-   and grudge (gu until, gw why, ga the day it takes effect, a notice running until then) and na (no peering or PNI ask
-   until); war a seller's losses to you in a city ('seller|city': n in the last year, d the last, p its cut); ask the
+   and grudge (gu until, gw why, ga the day it takes effect, a notice running until then), na (no peering or PNI ask
+   until) and sg (the day it last signed with you, kept a year: 47-price-cuts.js); war a seller's losses to you in a city ('seller|city': n in the last year, d the last, p its cut); ask the
    open peering and PNI requests; ovr your exceptions (k 'peer' admitted despite the policy, 'cut' depeered); sl the
    game's salt, fixed on its first market day (45-net-ledger.js). */
 const TX_ASK=3,TX_WAR_STEP=0.1,TX_WAR_MAX=0.3,TX_GW=['dep','hike','ratio','vol'],TX_ASK_K=['peer','pni'],TX_OVR_K=['peer','cut'];
@@ -23,7 +23,7 @@ function txFix(s){const o=txObj(s.tx),n=txNew(),day=s.day|0,ok=k=>isNet(k)&&!NET
   // A mood back at 0 with every day past is no entry at all.
   for(const [k,e] of Object.entries(txObj(o.m))){if(!ok(k)||!e||typeof e!=='object')continue;const x={md:int(e.md,-100,100,0)};
     if(e.gu>day&&TX_GW.includes(e.gw)){x.gu=int(e.gu,day+1,day+1e4,day+1);x.gw=e.gw;if(e.ga>day)x.ga=int(e.ga,day+1,x.gu,day+1);}
-    if(e.na>day)x.na=int(e.na,day+1,day+1e4,day+1);if(x.md||x.gu||x.na)n.m[k]=x;}
+    if(e.na>day)x.na=int(e.na,day+1,day+1e4,day+1);if(day-e.sg<TX_WAR_HOLD)x.sg=int(e.sg,day-TX_WAR_HOLD+1,day,day);if(x.md||x.gu||x.na||'sg' in x)n.m[k]=x;}
   // A cut stays only where its seller still sells.
   for(const [k,e] of Object.entries(txObj(o.war))){const [sl,c,z]=k.split('|');if(z!==undefined||!isNet(sl)||!isCity(c)||!sellsAt(NET[sl],c)||!e||typeof e!=='object')continue;
     const x={n:int(e.n,0,99,0),d:int(e.d,0,day,0),p:Math.round(clamp(num(e.p),0,TX_WAR_MAX)*100)/100};if(x.n||x.p)n.war[k]=x;}

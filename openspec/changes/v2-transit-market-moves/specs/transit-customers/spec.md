@@ -42,7 +42,8 @@ player's quotes in that city and in no other, while the player's own transit the
 ### Requirement: A prospect appears only when the player's offer is good enough
 An eligible network SHALL turn into a prospect only when its monthly decision finds the player's offer its best
 alternative, saving it more than its loyalty on what it pays its own seller today (its contract), and the player's
-network reaches the whole internet and serves that city's traffic in full. Loyalty differs from network to network:
+network reaches the whole internet and serves that city's traffic in full, and would still serve it in full with the
+network's own traffic added. Loyalty differs from network to network:
 its personality sets it, and its mood towards the player shifts it. A grudge against the player raises it by 20 points
 while it lasts. A network the player declined, or whose offer the player let expire, does not ask again for a while;
 one that stopped being a customer may come back as soon as its decision says so.
@@ -64,6 +65,12 @@ one that stopped being a customer may come back as soon as its decision says so.
 - **WHEN** a transit customer leaves at renewal or cancels in the middle of its term over outages
 - **THEN** it is not kept from coming back: it becomes a prospect again once the player's offer beats what its mood and
   loyalty ask
+
+#### Scenario: No room, no prospect
+- **WHEN** the player serves a city in full but has too little spare capacity there (routers, exits, links leaving
+  it) to carry an eligible network's traffic as well
+- **THEN** that network does not become a prospect and is not counted as one that would switch, the city's Transit tab
+  says how much room it has, and once the player adds the capacity the network can become a prospect again
 
 #### Scenario: A network that drops traffic sells nothing
 - **WHEN** the player's POP in a city is dropping traffic or the network cannot reach the whole internet

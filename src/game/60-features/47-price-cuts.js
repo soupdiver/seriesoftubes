@@ -9,10 +9,14 @@ const TX_WAR_N=2,TX_WAR_HOLD=365;
 function txWarSay(s,c,p,was){const v={net:esc(NET[s].name),city:esc(CITY[c].name),p:Math.round(p*100)},go=[{l:tr('common.show_me'),act:'focusCity',args:{city:c}}];
   if(p>was)toast(was>0?tr('price_cuts.cut_deeper',v):tr('price_cuts.cut_new',v),'warn',go);
   else toast(p>0?tr('price_cuts.eased',v):tr('price_cuts.ended',v),'good',go);}
-// A prospect signed with you (txAnswer()): its seller in that city counts a loss, and every TX_WAR_N-th cuts deeper.
+// A network that buys from a seller signed with you (txSigned()): its seller in that city counts a loss, and every TX_WAR_N-th cuts deeper.
 function txLoss(net,city){if(!txOn()||!NET[net]||!isCity(city))return;const s=txUpAt(NET[net],city);if(!s)return;
   const W=S.tx.war,k=s+'|'+city,e=W[k]||(W[k]={n:0,d:S.day,p:0}),was=e.p;e.n=Math.min(99,e.n+1);e.d=S.day;
   if(e.n%TX_WAR_N||was>=TX_WAR_MAX)return;e.p=Math.round(Math.min(TX_WAR_MAX,was+TX_WAR_STEP)*100)/100;txPx(true);txWarSay(s,city,e.p,was);}
+// A prospect signed (txAnswer()): its last signing is kept a year (S.tx.m[id].sg). One that signs again within that year
+// left you and came back: its seller lost it once already, so it counts no new loss (a churn would fake a fight).
+function txSigned(net,city){if(!txOn()||!NET[net])return;const e=S.tx.m[net],re=!!e&&'sg' in e&&S.day-e.sg<TX_WAR_HOLD;
+  txMSet(net,x=>{x.sg=S.day;});if(!re)txLoss(net,city);}
 // From txDay(): a year with no loss ends the count and eases the cut a step; an entry with neither is dropped.
 function txWarDay(d){if(!txOn())return;const W=S.tx.war;let ch=false;
   for(const k in W){const e=W[k];if(d-e.d<TX_WAR_HOLD)continue;const [s,c]=k.split('|'),was=e.p;e.n=0;
