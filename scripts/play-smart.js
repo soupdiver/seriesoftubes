@@ -810,8 +810,8 @@ async function growWant() {
   return any.from ? byWave(c, any.from, why) : false;
 }
 // A cut is watched for two weeks: the city or the whole network served worse, and the port goes back (and that city
-// waits two months, longer after each failure). Hurt means the city, the network or any other city now under 97% that
-// was not at the cut. A city is cut once its PNIs, exchange ports and links have room for its transit traffic (else
+// waits two months, longer after each failure). Hurt means the city, the network or a city up to two links away now
+// under 97% that was not at the cut. A city is cut once its PNIs, exchange ports and links have room for its transit traffic (else
 // augments on its Tier 1 PNIs first, and it waits for them); the least transit first, a big one alone, small ones up to
 // four at once; the last only once every network is reached without transit.
 async function cutTransit(pni, t1Up) {
@@ -819,8 +819,9 @@ async function cutTransit(pni, t1Up) {
   const low = () => Object.keys(G.pops).filter(x => G.dem[x] > 0.5 && served(x) < SERVED_OK && !(G.pops[x].down > today));
   for (const c of Object.keys(T1.cut)) {
     const k = T1.cut[c]; if (today - k.day < 7) continue;
-    // Hurt: the city, the network, or any other city that was fine at the cut (its traffic went somewhere).
-    const worse = low().filter(x => x !== c && !k.low.includes(x));
+    // Hurt: the city, the network, or a city near it (two links away at most: where its traffic went) that was fine
+    // at the cut. Further away, a city under 97% has its own reasons (growth, a cut fiber).
+    const worse = low().filter(x => x !== c && !k.low.includes(x) && k.near.includes(x));
     if ((served(c) < SERVED_OK && served(c) < k.city - 0.02) || all() < Math.min(SERVED_OK, k.all - 0.01) || worse.length) {
       delete T1.cut[c]; backOff(c);
       note(`T1  ${c} after its cut: served ${pct(served(c))} (was ${pct(k.city)}), the network ${pct(all())} (was ${pct(k.all)})${worse.length ? `, now under 97%: ${worse.slice(0, 6).join(' ')}` : ''}: transit goes back`);
@@ -854,7 +855,8 @@ async function cutTransit(pni, t1Up) {
       if (!(await pniRoom(c, 1.3 * used - r, `${c}: room for its ${Math.round(used)} Gbps of transit before the cut`, p => T1IDS.includes(p.net)))) sayOnce('room' + c, `T1  ${c} keeps its transit: ${Math.round(r)} Gbps of room on its PNIs, exchanges and links for ${Math.round(used)} Gbps`);
       continue;
     }
-    T1.cut[c] = { day: today, city: served(c), all: all(), used, low: low() };
+    const near = [...new Set(linksAt(c).flatMap(l => [pairOf(l, c), ...linksAt(pairOf(l, c)).map(m => pairOf(m, pairOf(l, c)))]))];
+    T1.cut[c] = { day: today, city: served(c), all: all(), used, low: low(), near };
     for (const t of by[c]) await act('cancelTransit', { id: t.id }, `${c}: transit-free (${Math.round(G.useT[t.id] || 0)} Gbps over ${nn(t.net)} moves to peers and PNIs)`);
     delete by[c];
   }
