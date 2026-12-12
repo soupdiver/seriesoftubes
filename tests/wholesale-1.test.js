@@ -58,19 +58,24 @@ const { load } = require('./harness');
 const start = (ev, mods = ['wholesale']) => ev(`beginGame('Wholesale','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip()`);
 const close = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m}: ${a} vs ${b}`);
 
-test('the street price starts at the downstream ISP rate in a European hub, scales by region and follows the market', () => {
+test("a network's street price is the cheapest transit in its city, at its size, in the market the player buys in", () => {
   const { ev, errors } = load();
   start(ev);
-  const rate = ev('BIZ_T.isp.rate');
-  assert.equal(ev('regionMult("fra")'), 1);
-  close(ev('street("fra")'), rate, 'Frankfurt on day 0');
-  const dear = ev("CITIES.find(c=>!c.off&&regionMult(c.id)>1).id");
-  close(ev(`street('${dear}')`), rate * ev(`regionMult('${dear}')`), 'a dearer region by its multiple');
+  // What the player could buy per Gbps in a city, from the city panel's own price.
+  const cheapest = (c, not) => ev(`Math.min(...NETS.filter(n=>n.id!==${JSON.stringify(not || '')}&&sellsAt(n,'${c}')).map(n=>transitPerG(n,'${c}',premOnlyAt(n,'${c}'))*S.priceMul))`);
+  close(ev("txStreet('fra',100,null)"), cheapest('fra'), 'a 100G network pays what the player pays');
+  const top = ev("txPx().q.fra[1]");
+  close(ev(`txStreet('fra',100,'${top}')`), cheapest('fra', top), 'the cheapest seller buys from the next one');
+  assert.ok(ev("txStreet('fra',10,null)") > ev("txStreet('fra',400,null)"), 'a 10G network pays more per Gbps than a 400G one');
+  assert.ok(ev("txSize(1)") > ev("txSize(5)") && ev("txSize(5)") > ev("txSize(10)") && ev("txSize(400)") === ev("txSize(1600)"), 'smaller pays more, down to a floor');
+  const dear = ev("CITIES.find(C=>!C.off&&regionMult(C.id)>=2&&NETS.some(n=>sellsAt(n,C.id))).id");
+  assert.ok(ev(`txStreet('${dear}',10,null)`) > ev("txStreet('fra',10,null)"), 'a dear region is dearer for the same size');
+  close(ev('street("fra")'), ev(`txStreet('fra',TX_REF,null)`), "a city's street price is a 10G network's");
+  close(ev('txPx().p.fra'), ev('street("fra")'), 'the daily table holds it');
+  const p0 = ev('street("fra")');
   ev('S.day=6*365');
-  const m = ev('mkt()');
-  assert.ok(m < 1, 'the bandwidth market has fallen');
-  close(ev('street("fra")'), rate * m, 'the price follows mkt()');
-  close(ev('txPx().p.fra'), rate * m, 'the daily table holds the same price');
+  assert.ok(ev('mkt()') < 1, 'the bandwidth market has fallen');
+  close(ev('txPx(true).p.fra'), p0, 'and transit with it does not');
   ev('dayTick()');
   assert.equal(ev('TXPX.d'), ev('S.day'), 'the day refreshes the table before anything reads it');
   assert.deepEqual(errors, []);
@@ -79,11 +84,11 @@ test('the street price starts at the downstream ISP rate in a European hub, scal
 test('a deeper wholesale rule lowers the quoted price, and only a Wholesale game can set one', () => {
   const { ev, errors } = load();
   start(ev);
-  const p0 = ev("myPrice('fra')");
+  const p0 = ev("txQuote('fra',10,null)");
   close(p0, ev("street('fra')"), 'at the street price');
   ev('ACT.txCut({i:2})');
   assert.equal(ev('S.tx.cut'), 2);
-  close(ev("myPrice('fra')"), p0 * 0.8, '20% under');
+  close(ev("txQuote('fra',10,null)"), p0 * 0.8, '20% under');
   for (const i of [4, -1, 1.5, '1']) { ev(`ACT.txCut({i:${JSON.stringify(i)}})`); assert.equal(ev('S.tx.cut'), 2, `refuses ${i}`); }
   ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();ACT.txCut({i:3})");
   assert.equal(ev('S.tx.cut'), 0, 'a classic game keeps the street price');

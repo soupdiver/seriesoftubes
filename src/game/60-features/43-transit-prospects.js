@@ -29,14 +29,15 @@ function txBw(n){const v=n.share*TX_VOL,s=TX_STEP.reduce((a,x)=>Math.abs(Math.lo
 function txQual(){if(!txOn()||!R||lvl()<BIZ_T.tcust.lv||!(reachSolo()>0.99))return [];const free=txFree(),out=[];
   for(const n of NETS){if(!txCan(n,free)||!txWins(n.id))continue;const city=txCity(n);if(city&&sfOf(R,city)>=TX_SF)out.push({n,city});}
   return out;}
-// The weekly round (from txDay(), after the day's offers): prospects in hash order until TX_OPEN are open. Priced with today's market
-// already in (mk), so mktPrice() never applies it twice. An unanswered one cools down from the day it expires.
+// The weekly round (from txDay(), after the day's offers): prospects in hash order until TX_OPEN are open, each quoted its own
+// price at its size. mk is set so mktPrice() never moves a price that follows the transit market. An unanswered one cools
+// down from the day it expires.
 function txRound(d){if(!txOn()||d%7)return;for(const k in S.tx.no)if(!(S.tx.no[k]>d))delete S.tx.no[k];
   let open=S.offers.length-ofN();if(open>=TX_OPEN)return;const w=Math.floor(d/7),h=x=>hstr(S.asn+'|'+x.n.id+'|'+w);
-  for(const {n,city} of txQual().sort((a,b)=>h(a)-h(b))){if(open++>=TX_OPEN)break;const exp=d+TX_DAYS;
-    S.offers.push({id:uid(),city,city2:null,name:n.name,type:'tcust',net:n.id,bw:txBw(n),rate:Math.round(myPrice(city)),mk:mkt(),reqs:[],exp});S.tx.no[n.id]=exp+TX_NO_EXPIRE;}}
+  for(const {n,city} of txQual().sort((a,b)=>h(a)-h(b))){if(open++>=TX_OPEN)break;const exp=d+TX_DAYS,bw=txBw(n);
+    S.offers.push({id:uid(),city,city2:null,name:n.name,type:'tcust',net:n.id,bw,rate:txC(txQuote(city,bw,n.id)),mk:mkt(),reqs:[],exp});S.tx.no[n.id]=exp+TX_NO_EXPIRE;}}
 // A declined prospect does not ask again for a while; a signed one needs no cool-down.
 function txAnswer(o,yes){if(!o||o.type!=='tcust'||!o.net||!S.tx)return;if(yes)delete S.tx.no[o.net];else S.tx.no[o.net]=S.day+TX_NO_DECLINE;}
-// Why it called, on its card: whom it buys from today, and how far under the street your price is.
-function txWhy(o){if(!o||o.type!=='tcust'||!NET[o.net])return '';const u=NET[ANC[o.net][0]],p=Math.round((1-o.rate/Math.max(1e-9,street(o.city)))*100);
-  return `<div class="meta">🤝 ${p>0?tr('transit_prospects.why_cut',{up:esc(u?u.name:''),p}):tr('transit_prospects.why_street',{up:esc(u?u.name:'')})}</div>`;}
+// Why it called, on its card: whom it buys from today, its own street price (at its size), and how far under it you are.
+function txWhy(o){if(!o||o.type!=='tcust'||!NET[o.net])return '';const u=NET[ANC[o.net][0]],s=txStreet(o.city,o.bw,o.net),p=Math.round((1-o.rate/Math.max(1e-9,s))*100),v={up:esc(u?u.name:''),price:txFmt(s)};
+  return `<div class="meta">🤝 ${p>0?tr('transit_prospects.why_cut_own',{...v,p}):tr('transit_prospects.why_street_own',v)}</div>`;}

@@ -45,7 +45,11 @@ test('"go there" closes the window and goes to the dearest city without a POP', 
   const city = J(ev, "JSON.parse(document.querySelector('#modalCard [data-act=taGo]').dataset.args).city");
   const P = J(ev, 'txPx().p');
   assert.equal(ev(`!!S.pops['${city}']`), false);
-  assert.ok(J(ev, `CITIES.filter(C=>!C.off&&!S.pops[C.id]).every(C=>txPx().p[C.id]<=${P[city]})`), 'the first row is the dearest');
+  assert.ok(J(ev, `CITIES.filter(C=>!S.pops[C.id]&&taSells(C)).every(C=>txPx().p[C.id]<=${P[city]})`), 'the first row is the dearest');
+  // Only cities a prospect could come from: none behind a wall, none without a network that could buy.
+  const rows = J(ev, "[...document.querySelectorAll('#modalCard [data-act=taGo]')].map(b=>JSON.parse(b.dataset.args).city)");
+  assert.deepEqual(J(ev, `${JSON.stringify(rows)}.filter(c=>CITY[c].cn||CITY[c].kr||CITY[c].cc==='KP'||!NETS.some(n=>n.pops.includes(c)&&txCan(n,txFree())))`), [], rows.join());
+  assert.ok(J(ev, "CITIES.some(C=>!C.off&&!S.pops[C.id]&&!taSells(C)&&txPx().p[C.id]>" + P[city] + ")"), 'a dearer walled or buyerless city is left out');
   click(ev, '[data-act=taGo]');
   assert.equal(ev(open), false);
   assert.deepEqual(J(ev, 'UI.sel'), { type: 'city', id: city });

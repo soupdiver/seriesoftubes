@@ -83,7 +83,9 @@ lists and TeleGeography, 2021–2026; sources in the change's research notes): a
 100G buyer pays, a 400G buyer a little less. The player earns a margin on small networks; on large ones the price is
 about the player's own transit price, and the margin is what the player delivers through peering and caches without
 paying for it. The bandwidth market (`mkt()`) does not apply: the transit the player buys does not follow it either.
-Street prices per city are worked out once a day for the map and the panels; each prospect is quoted its own.
+Street prices per city are worked out once a day for the map and the panels (the two cheapest sellers of each city, since
+the cheapest may be the buyer itself); each prospect is quoted its own, to the cent. Where nobody else sells, a network
+would haul from the cheapest carrier anywhere at that city's prices (`transitPerG(n, c)` of the cheapest `n`).
 
 *Why:* the first version used the classic downstream-ISP rate ($15 × region × market). In play it paid about five
 times the player's transit cost for nothing, while the networks on the map pay their upstreams $3–9. One market makes

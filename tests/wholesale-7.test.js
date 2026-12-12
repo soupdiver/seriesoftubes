@@ -20,7 +20,7 @@ const game = (t, ix) => {
 };
 // A prospect for network id at today's price, accepted the way the player does it; returns the customer.
 const sign = (ev, id, city) => {
-  ev(`S.offers.push({id:'tx_${id}',city:'${city}',city2:null,name:NET['${id}'].name,type:'tcust',net:'${id}',bw:10,rate:Math.round(myPrice('${city}')),mk:mkt(),reqs:[],exp:S.day+40});
+  ev(`S.offers.push({id:'tx_${id}',city:'${city}',city2:null,name:NET['${id}'].name,type:'tcust',net:'${id}',bw:10,rate:txC(txQuote('${city}',10,'${id}')),mk:mkt(),reqs:[],exp:S.day+40});
     ACT.accept({id:'tx_${id}'});compute()`);
   return JSON.parse(ev(`JSON.stringify(txCust('${id}')||null)`));
 };
@@ -83,7 +83,7 @@ test('a happy customer renews at your price of that day, not its old one, withou
   const now = JSON.parse(ev(`JSON.stringify(txCust('${id}')||null)`));
   assert.ok(now, 'it renews');
   assert.ok(now.te > te, 'for a new term');
-  assert.equal(now.rate, ev("Math.round(myPrice('fra'))"), 'at your price in its city that day');
+  assert.equal(now.rate, ev(`txC(txQuote('fra',${now.bw},'${id}'))`), 'at your price for its size in its city that day');
   assert.ok(now.rate < b.rate, 'which the deeper rule made cheaper');
   assert.deepEqual(errors, []);
 });

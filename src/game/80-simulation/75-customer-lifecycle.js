@@ -25,8 +25,8 @@ const clPick=(a,b,q)=>a[Math.floor(clR(b,q)*a.length)];
 function clTerm(b,from){const m=clPick(CL_TERMS[clKind(b.type)],{type:b.type,city:b.city,city2:b.city2,name:b.name,te:from},'term');return from+Math.round(m*365/12);}
 // What this customer's contract would be priced at today: its price moved by the market since it was signed.
 // A renewal moves at most 25% down or 10% up at once, so an old save is not repriced in one go.
-// A transit customer (Wholesale) renews at your price in its city that day, whatever it paid before.
-const clFair=b=>b.type==='tcust'&&txOn()?Math.round(myPrice(b.city)):rule('market')&&b.mk>0?Math.round(b.rate*clamp(mkt()/b.mk,0.75,1.1)):b.rate;
+// A transit customer (Wholesale) renews at your price for its size in its city that day, whatever it paid before.
+const clFair=b=>b.type==='tcust'&&txOn()?txC(txQuote(b.city,b.bw,b.net)):rule('market')&&b.mk>0?Math.round(b.rate*clamp(mkt()/b.mk,0.75,1.1)):b.rate;
 // Competition where the customer is: carriers selling transit there (a fiber or circuit customer counts both ends).
 const clComp=b=>{const cs=bCities(b);let n=0;for(const n2 of NETS)if(cs.some(c=>sellsAt(n2,c)))n++;return n;};
 
@@ -58,7 +58,8 @@ function clNote(k,why){const C=S.cl||(S.cl={odd:-1e9,mo:[]}),c=cal(S.day),m=c.y*
   if(k==='lost')e.lost[why]=(e.lost[why]||0)+1;else e[k]=(e[k]||0)+1;}
 // A new customer: its first term and the market it signed in.
 function clSign(b){if(!clOn(b))return b;b.mk=b.mk>0?b.mk:mkt();b.te=clTerm(b,S.day);clNote('won');return b;}
-function clRenew(b,rate){b.rate=Math.max(0,Math.round(rate));b.mk=mkt();delete b.hag;delete b.hr;b.te=clTerm(b,b.te);}
+// Whole dollars per Gbps, but cents for a transit customer (Wholesale), whose price is a few dollars.
+function clRenew(b,rate){b.rate=Math.max(0,b.type==='tcust'?txC(rate):Math.round(rate));b.mk=mkt();delete b.hag;delete b.hr;b.te=clTerm(b,b.te);}
 // A network that stopped buying transit from you does not come back as a prospect at once.
 function clGone(b,why){S.biz=S.biz.filter(x=>x!==b);clNote('lost',why);if(b.type==='tcust'&&b.net&&S.tx)S.tx.no[b.net]=S.day+TX_NO_DECLINE;}
 const clWhere=b=>bCities(b).map(c=>CITY[c].name).join(' ⇄ ');
@@ -86,7 +87,7 @@ function clLeave(b,d,out){const T=BIZ_T[b.type],v={name:esc(b.name),city:esc(clW
    otherwise it renews like everyone else, at your price that day (clFair). Returns true when it left. */
 function txRenew(b,out){if(b.type!=='tcust'||!txOn()||!NET[b.net])return false;const v={name:esc(b.name),city:esc(clWhere(b))};
   if(txWouldPeer(b)){clGone(b,'peer');out.lost.push(tr('lifecycle.left_to_peer',v));return true;}
-  if(!txWins(b.net)){clGone(b,'price');out.lost.push(tr('lifecycle.left_over_price',{...v,price:fmt$(Math.round(myPrice(b.city)))}));return true;}
+  if(!txWins(b.net)){clGone(b,'price');out.lost.push(tr('lifecycle.left_over_price',{...v,price:txFmt(txQuote(b.city,b.bw,b.net))}));return true;}
   return false;}
 // Would the network have a session with you if it were not your customer? ixSessions() asked without it (put back after).
 function txWouldPeer(b){const B=S.biz;S.biz=B.filter(x=>x!==b);try{for(const c in S.ixp)if(ixSessions(c).has(b.net))return true;}finally{S.biz=B;}return false;}

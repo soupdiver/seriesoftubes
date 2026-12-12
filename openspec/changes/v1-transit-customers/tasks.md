@@ -117,7 +117,7 @@ per behaviour, no wording or layout pins.
 
 ## 8. One market (decided 2026-12-12, after a played game)
 
-- [ ] 8.1 Replace the street price with the transit market (design §3): `txSize()`, `txStreet(c, bw, self)`,
+- [x] 8.1 Replace the street price with the transit market (design §3): `txSize()`, `txStreet(c, bw, self)`,
       `txQuote()`, `street(c)` for a 10 Gbps buyer in the daily table; drop `mkt()`; quote each prospect and renewal
       its own price, to the cent; update the reason line, the city panel's labels (say "for a 10G network"), the market
       window's quotes and the policy preview; verify with tests that a 100G network's street price equals the cheapest

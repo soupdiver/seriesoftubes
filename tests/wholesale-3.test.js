@@ -57,7 +57,11 @@ test('the same seed and moves open the same prospects on the same days; none bef
     try {
       ev(WHOLE + SETUP + `;S.lvl=${lv};S.tx.cut=2`);
       const seen = [];
-      for (let i = 0; i < 120; i++) { ev('dayTick()'); for (const o of open(ev)) seen.push([ev('S.day'), ...o]); }
+      for (let i = 0; i < 120; i++) {
+        ev('dayTick()'); for (const o of open(ev)) seen.push([ev('S.day'), ...o]);
+        // Each new prospect is quoted its own price: its street price at its size, under the rule, to the cent.
+        for (const [r, q] of J(ev, "S.offers.filter(o=>o.type==='tcust'&&o.exp===S.day+TX_DAYS).map(o=>[o.rate,txC(txQuote(o.city,o.bw,o.net))])")) assert.equal(r, q);
+      }
       assert.deepEqual(errors, []);
       return { seen, n: ev("S.offers.filter(o=>o.type==='tcust').length"), lv: ev('lvl()') };
     } finally { dom.window.close(); }
