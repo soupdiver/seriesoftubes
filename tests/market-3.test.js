@@ -15,8 +15,8 @@ const SETUP = "S.cash=1e9;S.lvl=2;S.nextFail=S.nextEvent=1e9;for(const g of GOAL
 const game = t => { const h = load(); t.after(() => h.dom.window.close()); h.ev(WHOLE + SETUP); return h; };
 const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
 // A seller you buy transit from in Frankfurt, and the networks there that buy from it and could buy from you.
-const rivals = ev => J(ev, "(()=>{const s=S.transit.map(t=>t.net).find(s=>NETS.filter(n=>txKind(n)&&txUp(n,'fra')===s).length>1);" +
-  "return [s,NETS.filter(n=>txKind(n)&&txUp(n,'fra')===s).map(n=>n.id)];})()");
+const rivals = ev => J(ev, "(()=>{const s=S.transit.map(t=>t.net).find(s=>NETS.filter(n=>txKind(n)&&txUpAt(n,'fra')===s).length>1);" +
+  "return [s,NETS.filter(n=>txKind(n)&&txUpAt(n,'fra')===s).map(n=>n.id)];})()");
 // A prospect made by hand (who becomes one is another suite's business) and signed as a player would.
 const sign = (ev, id) => ev(`S.offers.push({id:'tx_${id}',city:'fra',city2:null,name:NET['${id}'].name,type:'tcust',net:'${id}',bw:10,rate:txC(txQuote('fra',10,'${id}')),mk:mkt(),reqs:[],exp:S.day+40});
   ACT.accept({id:'tx_${id}'});compute()`);
