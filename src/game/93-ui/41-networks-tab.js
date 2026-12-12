@@ -11,8 +11,8 @@ const txTag=id=>txCust(id)?` <span class="tag st on">${tr('transit_market.your_c
 function txSince(id){const b=txCust(id);return b?`<p class="meta">🤝 <b>${tr('transit_market.your_transit_customer_since',{date:dateStr(b.since||0)})}</b><br>${esc(CITY[b.city].name)} · ${bTerms(b)}</p>`:'';}
 const txNetB=b=>b.type==='tcust'&&NET[b.net]?btn(tr('common.network_6974'),'netFocus',{id:b.net},'ghost sm'):'';
 // Everything about one network below its header: what the old, long rows always showed.
-function netMore(n,where,foc,out){const far=foc||out;
-  return `<div class="netd">${txSince(n.id)}${n.price?`<div class="meta">${tr('hud_and_panels.transit_price_gbps',{price:(n.price*S.priceMul).toFixed(2)})}</div>`:''}<div class="meta">${esc(n.blurb)}</div>${netWhere(n,where)}${!R.nt[n.id]?`<p class="why">${esc(offTransitHint(n.id))}</p>`:''}${coneVia(n.id)&&(R.cone[n.id]||!R.nt[n.id])?`<p class="meta">${R.cone[n.id]?tr('hud_and_panels.reached_through_the_customer_cone_of',{net:esc((NET[R.cone[n.id]]||coneVia(n.id)).name)}):tr('hud_and_panels.buys_transit_from_net_peer_with',{net:esc(coneVia(n.id).name)})}</p>`:''}${meetLine(n,foc?24:4)}</div>`;}
+function netMore(n,where,foc,out){const far=foc||out,cu=!!txCust(n.id);// a customer: no peering advice, it buys from you
+  return `<div class="netd">${txSince(n.id)}${n.price?`<div class="meta">${tr('hud_and_panels.transit_price_gbps',{price:(n.price*S.priceMul).toFixed(2)})}</div>`:''}<div class="meta">${esc(n.blurb)}</div>${netWhere(n,where)}${!R.nt[n.id]?`<p class="why">${esc(offTransitHint(n.id))}</p>`:''}${!cu&&coneVia(n.id)&&(R.cone[n.id]||!R.nt[n.id])?`<p class="meta">${R.cone[n.id]?tr('hud_and_panels.reached_through_the_customer_cone_of',{net:esc((NET[R.cone[n.id]]||coneVia(n.id)).name)}):tr('hud_and_panels.buys_transit_from_net_peer_with',{net:esc(coneVia(n.id).name)})}</p>`:''}${cu?'':meetLine(n,foc?24:4)}</div>`;}
 // A network's share of the traffic. A cloud (#486) sends its users' traffic to their home ISPs only, not along the
 // internet's usual mix (NSH): there the share is what it actually sends (R.demTo), so Goggle shows 0%, not 6%.
 let NSH_R=null,NSH_T=0;

@@ -111,4 +111,24 @@ test('a transit customer shows in the customer lists under its name, links to it
   assert.equal((r2.result || r2).you.transitCustomer, undefined);
   assert.deepEqual(errors, []);
 });
+
+test('a network panel gives no peering advice the policy refuses: none for a customer, no route server for a refused network', t => {
+  const { ev, dom, errors } = load(); t.after(() => dom.window.close());
+  ev(WHOLE + ";ACT.buyIx({city:'fra',tier:0,signed:true});compute()");
+  const cu = ev("S.biz.find(b=>b.type==='tcust').net");
+  assert.equal(ev(`offTransitHint('${cu}')`), ev("tr('sold_out.they_buy_transit_from_you')"));
+  ev(`UI.netFocus='${cu}'`);
+  assert.ok(!ev(`netMore(NET['${cu}'],netWhereIdx(),true,false)`).includes(ev("tr('meet_a_network.where_to_meet_them')")), 'no places to meet a customer');
+  // An open network on your exchange that buys transit: the route server under Open, a PNI once Closed refuses its session.
+  const id = ev("NETS.find(n=>n.pol==='open'&&n.up&&n.up.length&&!txCust(n.id)&&!n.tail&&n.pops.includes('fra')&&ixMembers('fra').includes(n.id)).id");
+  const rs = ev(`offTransitHint('${id}')`);
+  assert.ok(rs.includes(ev("ixName('fra')")), 'under Open: the route server');
+  ev("S.ppol='closed';compute()");
+  assert.equal(ev(`txRefuses('${id}')`), true);
+  assert.ok(!ev(`offTransitHint('${id}')`).includes(ev("ixName('fra')")), 'under Closed: not the exchange');
+  // A classic game keeps its advice.
+  ev("S.rules.mods=[];compute()");
+  assert.equal(ev(`offTransitHint('${id}')`), rs);
+  assert.deepEqual(errors, []);
+});
 })();
