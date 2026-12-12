@@ -106,8 +106,6 @@ test('transit customers are found by network, only in a Wholesale game, and loya
   assert.equal(ev("txCust('hrt')"), undefined, 'and gone once it leaves');
   const L = JSON.parse(ev('JSON.stringify(NETS.map(n=>txLoyal(n.id)))'));
   assert.ok(L.every((v) => v >= -0.05 && v <= 0.25) && new Set(L).size > 10, 'a spread of loyalties in range');
-  ev('ACT.txCut({i:3})');
-  assert.ok(ev('NETS.every(n=>txWins(n.id))'), 'at 30% under, everyone would come');
   ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.biz.push({id:uid(),type:'tcust',net:'hrt',city:'fra',bw:100,rate:15})");
   assert.equal(ev("txCusts().length+(txCust('hrt')?1:0)"), 0, 'a classic game has none');
   assert.deepEqual(errors, []);

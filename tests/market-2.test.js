@@ -129,6 +129,16 @@ test('at the street price a network on a dear seller becomes a prospect and one 
   assert.equal(ev(`S.offers.some(o=>o.net==='${b.id}')`), true, 'and once it is over it comes');
   assert.deepEqual(errors, []);
 });
+
+test("the city's Transit tab counts as would-be switchers exactly the networks there whose ledger sends them to you", t => {
+  const { ev, dom, errors } = load();
+  t.after(() => dom.window.close());
+  ev(WHOLE);
+  const all = ev("txBuyers('fra').length"), k = ev("txQual().filter(x=>x.n.pops.includes('fra')).length");
+  assert.ok(k > 0 && k < all, 'at the street price some would come and some would not');
+  assert.ok(ev(`txCitySec('fra',S.pops.fra).includes(trn('city_panel.n_would_switch_at_your_price',${k}))`));
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── answering ─────────────────────────────────────────────────────────────────────────────────────────────────────

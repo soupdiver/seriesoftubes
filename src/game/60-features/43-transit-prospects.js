@@ -32,7 +32,7 @@ function txBw(n,f=1){const v=n.share*TX_VOL*f,s=TX_STEP.reduce((a,x)=>Math.abs(M
 // Its seller in a city: the first of its upstreams that sells there, else the cheapest seller there (never itself).
 const txUpAt=(n,c)=>{const q=txPx().q[c];return (n.up||[]).find(u=>NET[u]&&sellsAt(NET[u],c))||(q&&q[1]!==n.id?q[1]:null);};
 // Does its ledger (txLedger()) send it to you as a buyer: you can sell to it, and your quote saves it more than it
-// needs to move (thrIn())? This replaced v1's one price test (txWins()).
+// needs to move (thrIn())? This replaced v1's one test of your cut against its loyalty.
 const txBuys=(n,L)=>!!L&&L.mine!=null&&L.g.tx>thrIn(n.id);
 // Every network that would sign today, with its city: eligible, the service holds, the saving wins.
 function txQual(){if(!txOn()||!R)return [];const free=txFree(),out=[];
