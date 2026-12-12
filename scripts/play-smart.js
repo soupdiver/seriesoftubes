@@ -376,7 +376,11 @@ async function market() {
     let r = await act('txAsk', { id: a.id, yes: true }, `${what}: yes`);
     const still = async () => arr(await st('tx.ask')).some(x => x.id === a.id);
     if (await still()) {
-      if (/rout|ルーター|라우터/i.test(r.said) && (await routerUp(c, `router ports for ${nn(a.net)}'s PNI in ${c}`))) r = await act('txAsk', { id: a.id, yes: true }, `${what}: yes, after the router`);
+      if (/rout|ルーター|라우터/i.test(r.said) && (await routerUp(c, `router ports for ${nn(a.net)}'s PNI in ${c}`, NEW ? RG[(G.pops[c] || {}).rgen || 0].cls + 1 : -1))) {
+        // From the start a bigger router is a swap that lands tomorrow: the request waits for next week's answer.
+        if (NEW) { note(`WAIT ${what}: routers a class up first`); continue; }
+        r = await act('txAsk', { id: a.id, yes: true }, `${what}: yes, after the router`);
+      }
       if (await still()) { await act('txAsk', { id: a.id, yes: false }, `${what}: cannot be ordered (${r.said.slice(0, 120)}), so no`); tally('pni no'); continue; }
     }
     tally('pni yes');
@@ -484,10 +488,16 @@ async function byWave(c, from, why) {
 
 /* ---------- from the start: the intern, loans, classic offers ---------- */
 let OPS_AT = 0;
+const OPS_CAPS = [10000, 50000, 250000, 1e6, 5e6], OPS_DEF = { transit: 50000, ports: 50000, routers: 250000 };
 async function staff() {
   const o = await st('ops');
   if (o && o.intern) {
-    for (const k of ['transit', 'routers', 'repair']) if (!(o.on || {})[k]) await act('opsToggle', { k }, `the intern does ${k}`);
+    for (const k of ['transit', 'ports', 'routers', 'repair']) if (!(o.on || {})[k]) await act('opsToggle', { k }, `the intern does ${k}`);
+    // Budgets that grow with the network: a month's budget of at least 5% of a month's revenue.
+    for (const k of ['transit', 'ports', 'routers']) {
+      const cur = (o.cap || {})[k] || OPS_DEF[k], i = OPS_CAPS.findIndex(c => c >= Math.max(OPS_DEF[k], 0.05 * (G.s.monthly.revenue || 0)));
+      if (i >= 0 && OPS_CAPS[i] > cur) await act('opsCap', { k, v: String(i) }, `the intern's ${k} budget to $${k$(OPS_CAPS[i])} a month`);
+    }
     if (MODEL == null && o.p && o.p.routers && Number.isInteger(o.p.routers.model)) MODEL = o.p.routers.model;
     return;
   }
@@ -497,13 +507,14 @@ async function staff() {
   if (q.blocked.length || !canSpend(4 * (q.setup || 0) + 100000)) return;
   if ((await act('opsHire', { id: 'kevin' }, 'the NOC intern: transit ports, routers and repairs')).ok) await call('act', { action: 'closeModal', args: {} });
 }
-// A plain bank loan (paid off month by month: no equity, balloon, crypto or other odd model) when cash runs low, at
-// most two at once.
+// A plain bank loan (paid off month by month: no equity, balloon, crypto, revenue share or other odd model), the
+// cheapest offered, when cash runs low, at most two at once. For glass (force) only while the month's profit still
+// covers its payment.
 async function loans(force = false) {
   if (!PAGE || (cash() >= 60000 && !force)) return false;
-  const id = PAGE.js(`(S.loans||[]).length>=2?null:((S.loanOffers||[]).filter(o=>{const B=BANKS[o.bank];return !B.equity&&!B.model&&!B.crypto;}).map(o=>o.id)[0]||null)`);
-  if (!id) return false;
-  const ok = (await act('takeLoan', { id }, `cash $${k$(cash())}: a bank loan${force ? ' for glass that pays' : ''}`)).ok;
+  const o = PAGE.js(`(S.loans||[]).length>=2?null:((S.loanOffers||[]).filter(o=>{const B=BANKS[o.bank];return !B.equity&&!B.model&&!B.crypto&&!o.share&&o.pay>0;}).sort((a,b)=>a.apr-b.apr)[0]||null)`);
+  if (!o || (force && (G.s.monthly.profit || 0) - o.pay <= 0)) return false;
+  const ok = (await act('takeLoan', { id: o.id }, `cash $${k$(cash())}: a bank loan of $${k$(o.amount)} at ${Math.round(o.apr * 1000) / 10}%, $${k$(o.pay)}/mo${force ? ' for glass that pays' : ''}`)).ok;
   await call('act', { action: 'closeModal', args: {} });
   if (ok) G.s = await call('status');
   return ok;
