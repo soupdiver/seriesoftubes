@@ -49,7 +49,7 @@ const WATCH = String.raw`(()=>{const P=window.__pw={years:[],asks:new Map(),mine
   W('txAskNo',(r,[a,ev])=>{if(ev==='exp'){P.y.ans[a.k].exp++;P.asks.delete(a.id);}});
   W('txHaggle',r=>{if(r)P.y.hag++;});
   W('clGone',(r,[b,why])=>{if(b.type!=='tcust')return;P.gone.add(b.id);if(!P.letting)P.y.gone[why]=(P.y.gone[why]||0)+1;});
-  W('clRenew',(r,[b,rate],was)=>{if(b.type!=='tcust')return;P.y.renewed++;if(rate>was*(1+TX_HIKE))P.y.hike++;},b=>b.rate);
+  W('clRenew',(r,[b,rate],was)=>{if(b.type!=='tcust')return;P.y.renewed++;if(typeof TX_HIKE!=='undefined'&&rate>was*(1+TX_HIKE))P.y.hike++;},b=>b.rate);
   W('txWarSay',(r,[s,c,p,was])=>{const e=P.y.cutEv;if(p>was)e[was>0?'deeper':'new']++;else e[p>0?'eased':'ended']++;P.y.cutMax=Math.max(P.y.cutMax,p);});
   W('txGrudgeStart',(r,[id,why,ga])=>{if(!r)return;if(why==='ratio'||why==='vol')P.y.notices++;else P.y.grudges[why]=(P.y.grudges[why]||0)+1;});
   W('txWithdraw',(r,a,had)=>{if(had&&!txNotice(a[0].id))P.y.withdrawn++;},n=>!!txNotice(n.id));
