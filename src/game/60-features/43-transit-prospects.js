@@ -48,7 +48,8 @@ function txOffer(n,L,d){if(S.offers.length-ofN()>=TX_OPEN)return false;const exp
   S.offers.push({id:uid(),city:L.c,city2:null,name:n.name,type:'tcust',net:n.id,bw:L.bw,rate:txC(L.mine),mk:mkt(),reqs:[],exp});S.tx.no[n.id]=exp+TX_NO_EXPIRE;return true;}
 // A declined prospect does not ask again for a while; a signed one needs no cool-down.
 function txAnswer(o,yes){if(!o||o.type!=='tcust'||!o.net||!S.tx)return;if(yes){delete S.tx.no[o.net];txMood(o.net,'sign');txLoss(o.net,o.city);}else S.tx.no[o.net]=S.day+TX_NO_DECLINE;}
-// Why it called, on its card: whom it buys from today, what it pays there at its size, and what your price saves it.
-function txWhy(o){if(!o||o.type!=='tcust'||!NET[o.net])return '';const n=NET[o.net],u=NET[txUpAt(n,o.city)],pay=u?txSeller(u.id,o.city,o.bw):txStreet(o.city,o.bw,o.net),
+// Why it called, on its card: whom it buys from today, what it pays there at its size (its contract, txPays()), and
+// what your price saves it.
+function txWhy(o){if(!o||o.type!=='tcust'||!NET[o.net])return '';const n=NET[o.net],u=NET[txUpAt(n,o.city)],pay=txPays(o.net,u&&u.id,o.city,o.bw),
   p=Math.round((1-o.rate/Math.max(1e-9,pay))*100),v={up:esc(u?u.name:''),price:txFmt(pay),v:fmt$(Math.round((pay-o.rate)*o.bw)),p};
   return `<div class="meta">🤝 ${p>0?(u?tr('transit_prospects.why_saves',v):tr('transit_prospects.why_far_saves',v)):u?tr('transit_prospects.why_same',v):tr('transit_prospects.why_far_same',v)}</div>`;}

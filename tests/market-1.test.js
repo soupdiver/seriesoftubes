@@ -167,6 +167,9 @@ test('a network on a dear seller pays more and gains more from you; peering is w
   assert.equal(a.bw, b.bw);
   assert.ok(b.pay > a.pay, `the dear seller's customer pays more: ${b.pay} vs ${a.pay}`);
   assert.ok(b.g.tx > a.g.tx, 'and gains more by switching to you');
+  // A contract, not the list price: the street price and its share (TX_PREM, quality first TX_PREM_Q) of the premium.
+  const list = ev(`txSeller('${hi}','fra',${b.bw})`), prem = ev(`txPers('${id}').k==='qual'?TX_PREM_Q:TX_PREM`);
+  assert.ok(Math.abs(b.pay - (b.st + (list - b.st) * prem)) < 1e-9 && b.pay < list, `pays ${b.pay} of a list price of ${list}`);
   ev(`R.demTo['${id}']=1`);
   const p1 = ev(`txLedger(NET['${id}']).peer`);
   ev(`R.demTo['${id}']=5`);

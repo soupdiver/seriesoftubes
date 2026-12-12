@@ -89,12 +89,12 @@ const txRenewPrice=b=>Math.max(b.rate,txC(txQuote(b.city,b.bw,b.net)));
 // Its best price elsewhere: the street price in its city (cuts included) or its own seller's there, and s the seller
 // that offers it (the deepest cutter, else the cheapest; null where none is named).
 function txAlt(b){const c=b.city,id=b.net,n=NET[id],t=txPx(),up=(n.up||[]).find(u=>NET[u]&&sellsAt(NET[u],c)),
-  st=txStreet(c,b.bw,id),sp=up?txSeller(up,c,b.bw):Infinity;if(sp<=st)return {p:sp,s:up};
+  st=txStreet(c,b.bw,id),sp=up?txPays(id,up,c,b.bw):Infinity;if(sp<=st)return {p:sp,s:up};
   let s=t.q[c]&&t.q[c][1]!==id?t.q[c][1]:null,x=0;for(const [k,p] of t.w[c]||[])if(k!==id&&p>x){x=p;s=k;}return {p:st,s};}
 /* The month before its term ends (clDay, once a term): when its alternative or your price to new networks beats what it
-   would renew at by more than its loyalty (thrOut) and its personality haggles (a hash of the term), it asks for the
-   lower of the two. Not with a grudge, nor when it would peer with you instead (it leaves at the end). True when it asked. */
-function txHaggle(b,open){const id=b.net;if(open>=CL_HAG_MAX||!NET[id]||txGrudge(id))return false;
+   would renew at by more than its loyalty (thrOut, lower in a grudge) and its personality haggles (a hash of the term),
+   it asks for the lower of the two. Not when it would peer with you instead (it leaves at the end). True when it asked. */
+function txHaggle(b,open){const id=b.net;if(open>=CL_HAG_MAX||!NET[id])return false;
   const r=txRenewPrice(b),ask=txC(Math.min(txAlt(b).p,txQuote(b.city,b.bw,id)));
   if(!(ask>0&&ask<b.rate&&(r-ask)/r>thrOut(id)&&clR(b,'hag')<txPers(id).hag)||txWouldPeer(b))return false;
   b.hag={rate:ask,until:b.te};return true;}

@@ -56,16 +56,21 @@ const txGrudgeEnd=id=>{if(txOn()&&S.tx.m[id])txMSet(id,e=>{delete e.gu;delete e.
 function txFade(id){if(!S.tx.m[id])return;const f=txPers(id).fade;
   txMSet(id,e=>{if(!e.md)return;const s=Math.max(1,Math.round(Math.abs(e.md)*f));e.md=e.md>0?Math.max(0,e.md-s):Math.min(0,e.md+s);});}
 
+/* What a network pays its seller s in city c for bw Gbps: a contract, not the list price. A big buyer has negotiated
+   most of its seller's premium over the street price away; the share it still pays (TX_PREM, a quality-first network
+   TX_PREM_Q: it pays for the quality it chose) buys reach and quality. A seller's cut under the street price (S.tx.war)
+   is what it pays. No seller there: the street price. */
+const TX_PREM=0.25,TX_PREM_Q=0.5;
+const txPays=(id,s,c,bw)=>{const st=txStreet(c,bw,id);if(!s)return st;const l=txSeller(s,c,bw);return l>st?st+(l-st)*(txPers(id).k==='qual'?TX_PREM_Q:TX_PREM):l;};
 /* The ledger (design §1), worked out when asked and never stored:
    c its city (where you have a working POP, else its first); bw what it needs today; up its seller there; pay what it
-   pays per Gbps a month (a quality-first network counts half its premium over the street price: it chose that seller);
+   pays per Gbps a month (its contract, txPays());
    st the street price; mine your quote, or null where you cannot sell to it (who it is, your level, reach, service);
    peer what peering with you saves it a month; pni whether it peers with you at an exchange in c with traffic for a
    PNI; sf how well you serve c; g the gain of each option (share of its bill saved; null where there is none). */
 function txLedger(n){const id=n.id,mc=txCity(n),c=mc||n.pops[0];if(!c||!R)return null;
-  const bw=txBwAt(n),st=txStreet(c,bw,id),up=txUpAt(n,c);
-  let pay=up?txSeller(up,c,bw):st;if(txPers(id).k==='qual'&&pay>st)pay=st+(pay-st)/2;
-  const sf=sfOf(R,c),dem=R.demTo[id]||0,sv=Math.min(bw,dem),
+  const bw=txBwAt(n),st=txStreet(c,bw,id),up=txUpAt(n,c),pay=txPays(id,up,c,bw),
+    sf=sfOf(R,c),dem=R.demTo[id]||0,sv=Math.min(bw,dem),
     mine=mc&&txKind(n)&&lvl()>=BIZ_T.tcust.lv&&reachSolo()>0.99&&sf>=TX_SF?txQuote(c,bw,id):null,
     peer=txPeerFits(n,dem)?sv*pay:0,pni=n.minPni>0&&dem>=n.minPni&&Object.keys(S.ixp).some(x=>ixCity(x)===c&&ixSessions(x).has(id));
   return {c,bw,up,pay,st,mine,peer,pni,sf,g:{tx:mine!=null&&pay>0?1-mine/pay:null,peer:peer>0?sv/bw:null}};}

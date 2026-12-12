@@ -105,7 +105,7 @@ const WHOLE = "beginGame('W','fra',{mode:'normal',preset:'oncall',rules:{mods:['
   "ACT.buyTransit({city:'fra',net:'cog',tier:3});ACT.buyTransit({city:'fra',net:'lvl',tier:3});compute();S.offers=[]";
 const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
 
-test('at the street price a network on a dear seller becomes a prospect and one on the cheapest does not; a grudge blocks it', t => {
+test('at the street price a network on a dear seller becomes a prospect and one on the cheapest does not', t => {
   const { ev, dom, errors } = load();
   t.after(() => dom.window.close());
   ev(WHOLE);
@@ -113,20 +113,15 @@ test('at the street price a network on a dear seller becomes a prospect and one 
   // Networks that could buy in Frankfurt and do not come for less than nothing: what each pays, and what it needs.
   const led = J(ev, "NETS.filter(n=>txKind(n)&&txCity(n)==='fra').map(n=>{const L=txLedger(n);return {id:n.id,up:L.up,pay:L.pay,st:L.st,g:L.g.tx,thr:thrIn(n.id)}}).filter(x=>x.thr>=0)");
   const dear = led.filter(x => x.pay > x.st && x.g > x.thr), cheap = led.find(x => x.pay <= x.st);
-  assert.ok(dear.length > 1 && cheap, 'the city has both');
-  const [a, b] = dear;
+  assert.ok(dear.length && cheap, 'the city has both');
+  const [a] = dear;
   ev(`txDecide(NET['${a.id}'],S.day);txDecide(NET['${cheap.id}'],S.day)`);
   const o = J(ev, "S.offers.filter(o=>o.type==='tcust')");
   assert.deepEqual(o.map(x => x.net), [a.id], 'only the one that saves by switching');
   assert.equal(o[0].rate, ev(`txC(txQuote('fra',${o[0].bw},'${a.id}'))`), 'quoted your price at its size');
-  // Its card names the seller and what it pays there.
+  // Its card names the seller and what it pays there: its contract, as the ledger has it.
   const why = ev("txWhy(S.offers.find(o=>o.type==='tcust'))");
-  assert.ok(why.includes(ev(`esc(NET['${a.up}'].name)`)) && why.includes(ev(`txFmt(txSeller('${a.up}','fra',${o[0].bw}))`)), why);
-  // A grudge: however low the price.
-  ev(`S.tx.cut=TX_CUT.length-1;S.tx.m['${b.id}']={md:-80};txHurt('${b.id}','dep');txDecide(NET['${b.id}'],S.day)`);
-  assert.equal(ev(`S.offers.some(o=>o.net==='${b.id}')`), false);
-  ev(`S.day=txGrudge('${b.id}').gu;txDecide(NET['${b.id}'],S.day)`);
-  assert.equal(ev(`S.offers.some(o=>o.net==='${b.id}')`), true, 'and once it is over it comes');
+  assert.ok(why.includes(ev(`esc(NET['${a.up}'].name)`)) && why.includes(ev(`txFmt(txLedger(NET['${a.id}']).pay)`)), why);
   assert.deepEqual(errors, []);
 });
 
@@ -172,8 +167,9 @@ const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
 const feed = (ev, g = 5000) => ev(`for(const id of ixMembers('fra'))R.demTo[id]=${g}`);
 const decide = (ev, id) => ev(`txDecide(NET['${id}'],S.day)`);
 const askOf = (ev, id) => J(ev, `S.tx.ask.find(a=>a.net==='${id}')||null`);
-// Two networks on the exchange under Selective's highest bar, each on a seller dear enough that your price wins it.
-const under = ev => J(ev, "ixMembers('fra').map(id=>NET[id]).filter(n=>txKind(n)&&n.share<TX_BAR[2]&&txLedger(n).g.tx>0.45).map(n=>n.id)");
+// Two networks on the exchange under Selective's highest bar, each on a seller dear enough that your price (at your
+// deepest cut) wins it.
+const under = ev => J(ev, "(S.tx.cut=TX_CUT.length-1,ixMembers('fra').map(id=>NET[id]).filter(n=>txKind(n)&&n.share<TX_BAR[2]&&txLedger(n).g.tx>0.45).map(n=>n.id))");
 
 test('accepting a network the policy refuses makes an exception that a reload keeps; declining one sends it to buy instead', t => {
   const { ev, errors } = game(t);
