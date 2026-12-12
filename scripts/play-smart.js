@@ -594,7 +594,7 @@ const BRK = String.raw`window.__brk={
    const have=new Set(S.links.filter(l=>l.kind==='df'&&l.own&&l.sub).map(edgeKey)),ps=Object.keys(S.pops).sort((x,y)=>CITY[y].P-CITY[x].P).slice(0,8),
      big=CITIES.filter(C=>!C.off&&!C.ixOnly&&!C.cn).sort((x,y)=>y.P-x.P).slice(0,40).map(C=>C.id),out=[],up={terminal:true,engineering:true};
    for(const a of ps)for(const b of big){const k=a<b?a+'|'+b:b+'|'+a;if(a===b||!isSub(a,b)||have.has(k)||ownCabWhy(a,b))continue;let q;try{q=seaQuote(a,b,'standard',up);}catch(e){continue;}
-     if(!q||!q.cost)continue;const v=cmBuildVal(cmRoute(a,b),cmBuildG(q.km,true,up)),nc=(cr.has(CITY[a].reg)?0:1)+(cr.has(CITY[b].reg)?0:1),c=q.cost+(S.pops[b]?0:popCost(b));
+     if(!q||!q.cost)continue;const v=cmBuildVal(cmRoute(a,b),cmBuildG(q.km,true,up)),nc=new Set([CITY[a].reg,CITY[b].reg].filter(r=>!cr.has(r))).size,c=q.cost+(S.pops[b]?0:popCost(b));
      out.push({a,b,km:q.km,v:Math.round(v),c:Math.round(c),y:v*12/c,nc,s:v*12/c*(1+0.5*nc)});}
    return out.sort((x,y)=>y.s-x.s).slice(0,n);},
  glass:()=>{const rs=cmRoutes(),sold=cmSold(rs);return S.links.filter(l=>l.kind==='df'&&l.own&&l.ready<=S.day&&!(l.cut>S.day)).map(l=>({id:l.id,a:l.a,b:l.b,ch:(l.ch||[]).length,lit:Math.round(dfCap(l)),press:cmPress(l,rs,sold,true)}));},
