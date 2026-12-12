@@ -138,6 +138,8 @@ const API_CMD={
   doc:'Mark a PNI sacrificial, so attack traffic is steered into it.'},
  peerPol:{args:[['p','peerPolicy']],watch:['ppol'],
    doc:'Set your published peering policy: open, selective or closed. It answers every peering request for you: open accepts everyone, selective takes small networks on the exchange and newcomers with an up-to-date PeeringDB, closed declines them all. The NOC log sums the week up.'},
+ txCut:{args:[['i','txCut']],watch:['tx.cut'],
+   doc:'Wholesale games only: the wholesale rule, how far under the street price you sell transit (an index into TX_CUT: 0 at the street price, then 10, 20 or 30% under). Applies to new prospects and renewals, never to a running term.'},
 /* ---------- caches ---------- */
  cache:{args:[['city','cityId'],['net','netId']],
   quote:a=>{const n=NET[a.net];return {monthly:n&&n.cache?CACHE_MO:0,

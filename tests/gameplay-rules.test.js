@@ -691,6 +691,36 @@ test('M16: Hyperscaler regions go where real clouds build, and nothing crosses t
   fail('M16', bad, 'HS_SITES lists where regions go; hsWall keeps China apart (37-hyper-sites.js, 38-hyper-china.js)');
 });
 
+test('M17: Wholesale is opt-in and locked; only a Wholesale game sells transit to the networks on the map', () => {
+  const bad = [];
+  const g = load({ seed: 17 });
+  const W = "beginGame('Wholesale','fra',{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip()";
+  if (!g.ev("GAME_MODS.includes('wholesale')")) bad.push('Wholesale is not among the challenge options');
+  // Opt-in: the default start is a classic game; other doors strip the option.
+  g.ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
+  if (g.ev("modeOn('wholesale')||txOn()")) bad.push('a game started without ticking it is a Wholesale game');
+  const smuggle = "S.rules.mods=['wholesale'];sanitize(S)";
+  for (const [k, set] of [['sandbox', `S.mode='sandbox';${smuggle}`], ['puzzle', "ACT.pzStart({id:'hello'})"], ['scenario', `beginGame('Scn','stg',{scn:SCN.find(x=>x.id==='stg')});${smuggle}`]]) {
+    g.ev(`${W};${set}`);
+    if (g.ev("modeOn('wholesale')||txOn()")) bad.push(`a ${k} is a Wholesale game`);
+  }
+  // Locked: no action writes the rules, the title's switch only drafts the next game, a save keeps it, a cloud turns it off.
+  const writers = JSON.parse(g.ev("JSON.stringify(Object.keys(ACT).filter(k=>/\\brules\\s*=[^=>]|\\bmods\\s*=[^=>]|mods\\.(push|splice|unshift)\\(/.test(String(ACT[k]))))"));
+  if (writers.length) bad.push('actions that write the rules: ' + writers.join());
+  g.ev(`${W};modeToggle('wholesale');S=migrate(JSON.parse(JSON.stringify(packSave(S))))`);
+  if (!g.ev('txOn()&&challengeModsOn(S)')) bad.push('a Wholesale game lost the option (or may join multiplayer) after a toggle and a reload');
+  g.ev("ACT.charter({k:'hyper'})");
+  if (g.ev('txOn()')) bad.push('a Hyperscaler sells transit to networks');
+  // A classic game never has a network as a transit customer, however long it plays.
+  g.ev("UI.mods=[];ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=4;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});for(let i=0;i<120;i++){if(i%3===0)spawnOffer();dayTick();}");
+  assert.ok(g.ev("!modeOn('wholesale')&&S.day>=120"), 'M17: a classic game played for months');
+  const tc = g.ev("[...S.offers,...S.biz].filter(x=>x.type==='tcust').length");
+  if (tc) bad.push(`${tc} transit customers or prospects in a classic game`);
+  // TODO(wholesale 4.4): a played Wholesale game holds no offer or customer of kind isp or provedor.
+  assert.deepEqual(g.errors, []);
+  fail('M17', bad, 'Wholesale is a GAME_MODS option read only through txOn() (60-features/42-transit-market.js)');
+});
+
 // ---------- Content ----------
 
 test('C1: every scenario has a goal its card checks, and none is won on day 0', () => {

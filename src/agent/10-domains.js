@@ -36,6 +36,8 @@ const API_DOMAINS={
   connKind:{kind:'enum',values:['t','p','ix','c','nni']},
   egressKind:{kind:'enum',values:['t','p','ix','c','nni','l2']},
   peerPolicy:{table:'PPOL',kind:'enum'},
+  // Wholesale: the wholesale rule (txCut).
+  txCut:{table:'TX_CUT',kind:'index'},
   // The intern, their orders and the new-POP template (opsHire, opsToggle, opsParam…).
   internId:{table:'INTERNS',kind:'key'},
   opsKey:{table:'OPSK',kind:'key'},

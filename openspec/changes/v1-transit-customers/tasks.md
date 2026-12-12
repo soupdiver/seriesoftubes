@@ -9,24 +9,24 @@ per behaviour, no wording or layout pins.
 
 - [x] 1.1 Create the branch `wholesale` from `main` in the fork and commit `openspec/` as its first commit; verify
       `git status` is clean and `npm test` is green before any change
-- [ ] 1.2 Add `wholesale` to `GAME_MODS` with its icon, name and one-line description, and a helper `txOn()`
+- [x] 1.2 Add `wholesale` to `GAME_MODS` with its icon, name and one-line description, and a helper `txOn()`
       (`modeOn('wholesale') && !hyper()`); verify the title screen lists it under the challenge options at 1440 px and
       at 360 px, and with a test that a Wholesale game that picks the Hyperscaler charter has `txOn()` false
-- [ ] 1.3 Add `S.tx` (`txNew()`) to `newGame()` and its repair to `sanitize()`; verify with a test that a save
+- [x] 1.3 Add `S.tx` (`txNew()`) to `newGame()` and its repair to `sanitize()`; verify with a test that a save
       without `tx`, and one with out-of-range values, both load with valid defaults
-- [ ] 1.4 Add the test "a classic game and an old save are not Wholesale games" and update any existing test that
+- [x] 1.4 Add the test "a classic game and an old save are not Wholesale games" and update any existing test that
       lists the game options; verify `npm test` is green and no seeded suite changed its expectations
-- [ ] 1.5 Add gameplay rule M17 (Wholesale is opt-in and locked; a game without it never has a network as a transit
+- [x] 1.5 Add gameplay rule M17 (Wholesale is opt-in and locked; a game without it never has a network as a transit
       customer; a game with it never has a made-up downstream ISP) to `.claude/skills/gameplay-rules/SKILL.md` with
       its `test('M17: …')`; verify `npm test -- tests/gameplay-rules.test.js` passes
 
 ## 2. Street price and the wholesale rule
 
-- [ ] 2.1 Create `src/game/60-features/42-transit-market.js` with the constants (`TX_CUT`, `TX_BAR`, `TX_VOL`,
+- [x] 2.1 Create `src/game/60-features/42-transit-market.js` with the constants (`TX_CUT`, `TX_BAR`, `TX_VOL`,
       `TX_OPEN`, cool-downs), `street(c)`, `myPrice(c)` and the once-a-day price table; verify with a test that a
       European hub's street price equals the downstream-ISP rate on day 0, that a city with a regional multiplier
       is dearer by that multiple, and that the price follows `mkt()`
-- [ ] 2.2 Add the action that sets the wholesale rule (`90-actions/54-wholesale.js`), reject values outside the
+- [x] 2.2 Add the action that sets the wholesale rule (`90-actions/54-wholesale.js`), reject values outside the
       list, and classify it in `src/agent/20-commands.js` with `S.tx` documented in `30-docs.js`; verify
       `npm test -- tests/tooling.test.js` passes and a test shows quoted prices fall when the rule deepens
 

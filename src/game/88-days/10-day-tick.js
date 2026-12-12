@@ -141,6 +141,7 @@ function* dayPost(d){
   catDo('goal',()=>{checkGoals();scnTick(d);});
   catDo('conf',()=>confTick(d));
   catDo('deals',()=>specDay(d));
+  if(txOn())catDo('deals',()=>txDay(d));// Wholesale's market (42-transit-market.js)
   cutOffersDrop(had);
   // money trouble
   if(S.cash<0){S.neg++;if(S.neg===1)ntc('money',tr('day_tick.you_are_in_the_red_cancel'),'bad',hyper()?[{l:tr('common.open'),act:'bank',args:{}}]:[]);}
