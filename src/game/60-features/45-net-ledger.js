@@ -56,6 +56,8 @@ const txGrudgeEnd=id=>{if(txOn()&&S.tx.m[id])txMSet(id,e=>{delete e.gu;delete e.
 function txFade(id){if(!S.tx.m[id])return;const f=txPers(id).fade;
   txMSet(id,e=>{if(!e.md)return;const s=Math.max(1,Math.round(Math.abs(e.md)*f));e.md=e.md>0?Math.max(0,e.md-s):Math.min(0,e.md+s);});}
 
+// Whom a network buys from in a city: the first of its upstreams selling there, else the cheapest seller there.
+const txUp=(n,c)=>(n.up||[]).find(u=>NET[u]&&sellsAt(NET[u],c))||(q=>q&&q[1]!==n.id?q[1]:null)(txPx().q[c]);
 /* The ledger (design §1), worked out when asked and never stored:
    c its city (where you have a working POP, else its first); bw what it needs today; up its seller there; pay what it
    pays per Gbps a month (a quality-first network counts half its premium over the street price: it chose that seller);
@@ -63,7 +65,7 @@ function txFade(id){if(!S.tx.m[id])return;const f=txPers(id).fade;
    peer what peering with you saves it a month; pni whether it peers with you at an exchange in c with traffic for a
    PNI; sf how well you serve c; g the gain of each option (share of its bill saved; null where there is none). */
 function txLedger(n){const id=n.id,mc=txCity(n),c=mc||n.pops[0];if(!c||!R)return null;
-  const bw=txBwAt(n),q=txPx().q[c],st=txStreet(c,bw,id),up=(n.up||[]).find(u=>NET[u]&&sellsAt(NET[u],c))||(q&&q[1]!==id?q[1]:null);
+  const bw=txBwAt(n),st=txStreet(c,bw,id),up=txUp(n,c);
   let pay=up?txSeller(up,c,bw):st;if(txPers(id).k==='qual'&&pay>st)pay=st+(pay-st)/2;
   const sf=sfOf(R,c),dem=R.demTo[id]||0,sv=Math.min(bw,dem),
     mine=mc&&txKind(n)&&lvl()>=BIZ_T.tcust.lv&&reachSolo()>0.99&&sf>=TX_SF?txQuote(c,bw,id):null,
