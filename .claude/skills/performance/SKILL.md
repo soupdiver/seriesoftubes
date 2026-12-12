@@ -32,6 +32,12 @@ game. Run it as well for anything in the day, the intern, sales, customers or ro
 than the network only show there (the intern's shift once took 265 ms of every day on it, and 5 ms on the big
 save). It is slow, so CI does not run it.
 
+The big save is a classic game. For anything in Wholesale (the transit market: prospects, ledgers, requests, renewals,
+disputes), also run `node scripts/perf-wholesale.js --base-ref REF` (REF: a commit that has Wholesale): it builds a
+Wholesale game with about 30 transit customers, plays two simulated years on both versions, a day each in turn, and
+prints what a day costs. Each version plays its own game, so a change to the market changes the game as well as its
+speed; the line under the table says what each game came to. A few minutes; CI does not run it.
+
 It prints one table per environment:
 
 - **Headless (jsdom):** our JavaScript. The most stable numbers for routing and simulation, but jsdom's
