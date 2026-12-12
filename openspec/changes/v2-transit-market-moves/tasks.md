@@ -45,16 +45,16 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
 
 ## 3. Requests
 
-- [ ] 3.1 Create `60-features/46-net-asks.js`: peering when it fits (auto session when the policy admits it, counted
+- [x] 3.1 Create `60-features/46-net-asks.js`: peering when it fits (auto session when the policy admits it, counted
       in the desk's tally; otherwise a `peer` request), PNI when traffic passes `minPni`, caps, expiry, `na` (design §5
       step 5, §6); verify with tests that under Open a fitting network gets a session the same day with no request,
       that under Selective a network under the bar files a request, that a Tier 1 never asks at an exchange, that at
       most `TX_ASK` wait, and that an expired request lowers mood and silences the network for 90 days
-- [ ] 3.2 Make transit prospects come from the ledger: `txRound()` keeps its housekeeping and loses its selection,
+- [x] 3.2 Make transit prospects come from the ledger: `txRound()` keeps its housekeeping and loses its selection,
       the driver opens v1 offers under `TX_OPEN`, and the reason line names the seller, its price and the saving;
       verify with tests that at the street price a network on a dear seller becomes a prospect and one on a cheap
       seller does not, that a grudge blocks it, and that v1's eligibility tests still pass
-- [ ] 3.3 Add the action `txAsk {id, yes}` in `90-actions/54-wholesale.js` (peering yes: session or exception; PNI yes:
+- [x] 3.3 Add the action `txAsk {id, yes}` in `90-actions/54-wholesale.js` (peering yes: session or exception; PNI yes:
       `pniQuote`/`pniPlace` as a hand order, `why` keeps it open; no: mood and `na`), classify it in
       `src/agent/20-commands.js`; verify with tests for each answer, including a PNI request with no free port, and
       `npm test -- tests/tooling.test.js`
