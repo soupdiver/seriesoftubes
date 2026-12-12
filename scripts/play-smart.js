@@ -590,7 +590,7 @@ const BRK = String.raw`window.__brk={
      if(seen.has(k)||have.has(k)||isSub(a,b)||!dfAllowed(a,b))continue;seen.add(k);const km=landKm(a,b);if(km>max*1.4)continue;
      const r=cmRoute(a,b),v=cmBuildVal(r,cmBuildG(r.km,false)),c=digCost(km)+DF_SYS.roadm.cost+ampCount(km)*ampUp(true)*sysHx('roadm')+(S.pops[b]?0:popCost(b));out.push({a,b,km,v:Math.round(v),c:Math.round(c),y:v*12/c});}
    return out.sort((x,y)=>y.y-x.y).slice(0,n);},
- sea:(n)=>{const cr=new Set();for(const l of S.links)if(ownGlassL(l)&&l.sub)for(const c of [l.a,l.b])cr.add(CITY[c].reg);
+ sea:(n)=>{const cr=new Set();for(const l of S.links)if(l.kind==='df'&&l.own&&!l.seat&&l.sub)for(const c of [l.a,l.b])cr.add(CITY[c].reg);
    const have=new Set(S.links.filter(l=>l.kind==='df'&&l.own&&l.sub).map(edgeKey)),ps=Object.keys(S.pops).sort((x,y)=>CITY[y].P-CITY[x].P).slice(0,8),
      big=CITIES.filter(C=>!C.off&&!C.ixOnly&&!C.cn).sort((x,y)=>y.P-x.P).slice(0,40).map(C=>C.id),out=[],up={terminal:true,engineering:true};
    for(const a of ps)for(const b of big){const k=a<b?a+'|'+b:b+'|'+a;if(a===b||!isSub(a,b)||have.has(k)||ownCabWhy(a,b))continue;let q;try{q=seaQuote(a,b,'standard',up);}catch(e){continue;}
