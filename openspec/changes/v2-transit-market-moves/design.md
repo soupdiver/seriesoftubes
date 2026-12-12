@@ -88,8 +88,9 @@ before this change has none of them and loads as a market with no history.
 ### 3. Personality, loyalty and growth are derived
 
 ```
-txPers(id) = TX_PERS[pick by hstr(S.asn|id|'pers') over the weights of its type]
-txGrow(id) = 0.05 + 0.20 × (hstr(S.asn|id|'grow') % 1000) / 1000          (5–25% a year)
+txSalt()   = S.asn|S.home|S.name   (fixed for a game; the player may type the same ASN every game, so ASN alone is not enough)
+txPers(id) = TX_PERS[pick by hstr(txSalt|id|'pers') over the weights of its type]
+txGrow(id) = 0.05 + 0.20 × (hstr(txSalt|id|'grow') % 1000) / 1000          (5–25% a year)
 bw(n, d)   = txBw(n) × (1 + txGrow)^(d / 365), on TX_STEP, capped as in v1
 thrIn(n)   = txLoyal(id) + P.loy − md / 400        the gain it needs to come to the player (v1 loyalty −5..25%)
 thrOut(n)  = txLoyal(id) + P.loy + md / 400        the gain an alternative needs to take it from the player
@@ -120,8 +121,9 @@ Mood `md` starts at 0 (no entry). Events move it, clamped to ±100:
 | depeered by the player | −40 |
 
 At each decision mood fades towards 0 by the personality's share (at least 1). A grudge (`gu`, `gw`) starts when the
-player depeers the network and its mood is then under −30 (a touchy one always), when a price hike leaves a touchy
-network under −30, and when the network itself depeers the player (§9, `TX_DISPUTE` = 180 days for everyone). While
+player depeers the network or raises its price at renewal by more than `TX_HIKE`: a touchy network always, any other
+only when its mood is then under −50 (it was unhappy before; a neutral price hunter depeered falls to −40 and stays
+willing to buy), and when the network itself depeers the player (§9, `TX_DISPUTE` = 180 days for everyone). While
 `ga ≤ day < gu` the network refuses peering, asks nothing, does not become a prospect and does not renew.
 
 *Why two moods for customers:* `b.mood` is the existing service mood that billing and the classic lifecycle read;
@@ -130,7 +132,7 @@ network under −30, and when the network itself depeers the player (§9, `TX_DI
 ### 5. The monthly driver
 
 `txLedgerDay(d)` runs from `txDay(d)` (the day's deals step, already behind `txOn()`). A network decides on the days
-where `(d + hstr(S.asn|id|'slot')) % TX_SLOT === 0`, `TX_SLOT` = 30: about 11 of 330 a day. Candidates are built
+where `(d + hstr(txSalt|id|'slot')) % TX_SLOT === 0`, `TX_SLOT` = 30: about 11 of 330 a day. Candidates are built
 once at load (every network with `up`, plus big selective and restrictive networks for §9). Per network, in order:
 
 1. Fade mood; end grudges whose day has passed.
@@ -321,8 +323,11 @@ Every choice is `hstr()` of the save's ASN, the network and a tag, or `clR()` fo
 
 ## Open Questions
 
-For the discussion before building. The specs follow each recommendation; the requirement a different answer would
-change is named.
+Settled with the user on 2026-12-12: every recommendation below is taken. Two gaps found while reading were settled the
+same day and are written into §3 and §4: personalities, growth and slots hash a per-game salt (ASN, home city,
+company name), and a depeer or a hike gives a touchy network a grudge always and any other only under mood −50.
+v1 is closed separately; this change is built on the `wholesale` branch without waiting for v1's archive, and the
+superseded v1 statements are re-cut as MODIFIED deltas when v1 is archived.
 
 1. **Personalities and weights.** Recommend the four in §3 (price hunter, loyal, quality first, touchy) with those
    weights: eyeball ISPs lean to price, carriers to quality. (`network-ledger`, "Every network has a personality".)

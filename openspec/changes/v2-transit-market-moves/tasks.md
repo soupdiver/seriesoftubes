@@ -1,7 +1,7 @@
 # Tasks
 
-Before starting: the open questions in `design.md` are settled with the user, `v1-transit-customers` is archived, and
-the requirements it supersedes are re-cut as MODIFIED deltas here (design.md, Migration Plan).
+Before starting: the open questions in `design.md` are settled (2026-12-12, see there). v1 is archived separately;
+the requirements this change supersedes are re-cut as MODIFIED deltas once it is (design.md, Migration Plan).
 
 Every group that adds player-facing text adds it with `scripts/i18n-add.js` in English and all seven translations
 (see `add-strings`); `node scripts/i18n-check.js` must report "0 missing, 0 unused, 0 broken" at the end of each such
