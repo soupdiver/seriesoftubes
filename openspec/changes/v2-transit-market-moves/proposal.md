@@ -24,7 +24,7 @@ All of it only in a Wholesale game (`txOn()`); a classic game and Multimode take
   than their loyalty, they act.
 - **What they do on their own:**
   - ask the player for peering when traffic and ratio fit their policy, and for a PNI when the traffic outgrows the
-    exchange;
+    exchange; a PNI they ask for is shared: they pay half of it, or all of it when the player outranks them;
   - ask for transit: the prospects of v1, now earned from the ledger instead of one price test;
   - haggle at renewal, knowing their alternative;
   - leave at the end of a term for a cheaper seller or after being served badly;
@@ -47,6 +47,8 @@ Not in this slice, noted so they keep their place in the order:
   research found off (`openspec/changes/archive/2026-12-12-v1-transit-customers/research-prices.md` §6.2, items
   3–6). A separate change.
 - Prospect pacing (how many prospects, how often): looked at after play.
+- Paid peering (a network paying the player for a PNI or session, or the other way round): milestone 2 of this
+  change, brainstormed with the user before anything is built. PNI cost sharing is its cheap first step.
 - From the earlier sketch, each a later change: the sales desk's wholesale rules (introductory discount, floor, price
   per region); several doors into the Tier 1 club; a network buying in more than one city; a Tier 1 refusing to peer
   with its own customer; leverage and paid peering; the player's own exchange as the only door; per-customer "no

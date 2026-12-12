@@ -31,7 +31,7 @@ const API_STATE_DOC={
  myIx:{type:'map',doc:'Exchanges you founded: name, members, join schedule, fabric step.'},
  peers:{type:'map',doc:'Peering sessions, keyed "net@ix".'},
  pairMet:{type:'map',doc:'Routing metric per city pair (prefer/avoid/backup/normal), keyed by pair.'},
- pni:{type:'array',doc:'Private interconnects: city, net, tier, ready day, augments (up), LAG, sacrificial flag.'},
+ pni:{type:'array',doc:'Private interconnects: city, net, tier, ready day, augments (up), LAG, sacrificial flag, and in a Wholesale game sh: the share of its setup and monthly cost the other network pays (0.5 or 1; absent: you pay it all), set when you accepted its PNI request (txAsk) and kept whatever the PNI becomes.'},
  caches:{type:'array',doc:'CDN cache boxes: city, net, building.'},
  nni:{type:'array',doc:'Fabric ports: city, provider, tier.'},
  biz:{type:'array',doc:'Signed customers: type, cities, bandwidth, rate, mood, contract dates (te: the day the term ends, mk: the bandwidth market it was priced in, hag: an open renewal haggle {rate, until}).'},

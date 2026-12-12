@@ -94,6 +94,11 @@ before this change has none of them and loads as a market with no history.
 
 *Why inside `S.tx`:* one field already sanitized and defaulted; a classic game carries four empty containers.
 
+One field lives outside `S.tx`, on the PNI it belongs to (§6, PNI cost sharing): `S.pni[i].sh`, the other side's
+share of the PNI's cost, 0..1, absent = 0. Only accepting a PNI request sets it (0.5 or 1); `sanitize()` repairs it
+where it repairs `S.pni` entries (a number over 0 is clamped to 1, anything else is dropped), so a save from before
+has no shared PNI, and `pniMo()` reads it only behind `txOn()`, so a classic game never pays a share.
+
 ### 3. Personality, loyalty and growth are derived
 
 ```
@@ -189,6 +194,27 @@ source changes (§5). Their reason line names the seller, what the network pays 
 
 *Why not `S.offers` for peering:* offers are customers, priced and billed; a peering request is neither, and the
 sales desk must not sign it.
+
+**PNI cost sharing** (decided 2026-12-12, the cheap first step before paid peering, which is a later milestone). A PNI
+ordered by accepting a network's `pni` request is shared: the asking network pays half of its setup and half of its
+monthly cost, and all of both when the player outranks it. The ranks are the ones the game already has: the player's
+is `tierLabel()` (70-rules/80-hot-ports-and-rank.js: Tier 1, 2 or 3, what it is now), a network's is its type
+(`t1` 1, `t2` 2, `eye` and `cdn` 3); the player outranks a network when its number is smaller. `txAskSh(a)` gives
+the share (0.5 or 1) when the card is drawn and when the player accepts; the share is fixed on the PNI then
+(`sh`, §2) and does not follow later changes of rank.
+
+- Setup: `txAskAnswer()` charges only the player's part, `q.cost × (1 − sh)`, then `pniPlace()` and sets `sh` on the
+  new entry (a request is only ever for a network with no PNI to the player, so there is always a new entry).
+- Monthly: `pniMo()` multiplies its result by `1 − sh` (rounded), one property check per PNI per compute; a classic
+  game never has `sh` and `txOn()` guards it besides. A shared PNI that goes dark in a dispute bills 0 as any other.
+- The share stays with the PNI whatever is done to it later: an upgrade or a LAG member ordered by hand costs its
+  full setup, and the monthly price of the bigger port is shared as before (PNI ports are small money; keeping one
+  rule beats a second field for the asked size).
+- PNIs the player orders by hand have no `sh` and cost what they always did.
+- Shown: the request card's price line is the player's part, with a line saying the network pays half, or all
+  because the player outranks it (one helper, `txAskBody()`, in the Deals tab, Transit Authority and the network's
+  panel); a shared PNI's row in the city panel (`pniRow()`) says the share; every money view that lists PNI costs
+  (the connections overview, the bill in `compute()`, the interns' monthly figure) reads the player's part.
 
 ### 7. Renewal: signed price, haggles with an alternative
 
@@ -318,7 +344,7 @@ Every choice is `hstr()` of the save's ASN, the network and a tag, or `clR()` fo
 `Math.random` call in any new path, so the classic stream is untouched and a Wholesale game replays. Per day: about
 11 ledgers (each a handful of lookups and products), one `txFree()` when any decides, and one pass over `war` and
 `ask` for expiry. Per compute: one map lookup per exchange member in `txRefuses()` and per PNI in `compute()` and
-`pniMo()`, all after `txOn()`.
+`pniMo()`, all after `txOn()`, and one property read per PNI in `pniMo()` for the share (§6).
 
 ## Risks / Trade-offs
 

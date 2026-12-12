@@ -61,7 +61,8 @@ network weighs buying transit instead at its next decision.
 ### Requirement: Networks ask for a PNI when the exchange gets too small
 A network that peers with the player at an exchange SHALL ask for a PNI in that city when the traffic between them
 outgrows what that network carries over exchanges, and it would take a PNI from the player. Accepting orders the PNI
-as the player would order it by hand, at the usual price and lead time.
+as the player would order it by hand, at the usual lead time, with the network paying its share of the price (see
+"A PNI a network asks for is shared").
 
 #### Scenario: Traffic outgrows the exchange
 - **WHEN** the traffic between the player and a peer at an exchange passes that peer's PNI minimum
@@ -69,11 +70,38 @@ as the player would order it by hand, at the usual price and lead time.
 
 #### Scenario: Accepting orders it
 - **WHEN** the player accepts a PNI request and has a free router port there
-- **THEN** the PNI is ordered at the usual cost and lead time
+- **THEN** the PNI is ordered at the usual lead time, and the player pays only its own part of the usual cost
 
 #### Scenario: No room
 - **WHEN** the player accepts a PNI request but the POP has no free router port
 - **THEN** nothing is ordered, the request stays open, and the reason is shown as for a hand-made order
+
+### Requirement: A PNI a network asks for is shared
+A PNI ordered by accepting a network's PNI request SHALL be shared: the network pays half of its setup and monthly
+cost, and all of both when the player outranks it, that is when the player's Tier 1/2/3 rank is a smaller number than
+the network's tier (eyeballs and content networks 3). The share is fixed on acceptance. Hand-ordered PNIs are
+unchanged, a dark PNI costs nothing as before, and a classic game has no shared PNIs.
+
+#### Scenario: Half each
+- **WHEN** the player, not outranking a network, accepts its PNI request
+- **THEN** the player pays half of the usual setup cost and half of the usual monthly cost
+
+#### Scenario: The player outranks it
+- **WHEN** the player is Tier 2 and accepts the PNI request of an eyeball network
+- **THEN** the network pays all of the setup and the monthly cost, and the player pays nothing for that PNI
+
+#### Scenario: By hand
+- **WHEN** the player orders a PNI to the same kind of network by hand
+- **THEN** the player pays the full setup and monthly cost
+
+#### Scenario: Shown
+- **WHEN** a PNI request waits, or a shared PNI is in a city panel or a list of costs
+- **THEN** the card says what the player pays and that the network pays half or all, the PNI's row says the share,
+  and the costs listed are the player's part, at 360 px wide and in every language
+
+#### Scenario: Saved and loaded
+- **WHEN** a game with a shared PNI is saved and loaded again
+- **THEN** the PNI keeps its share, and a share damaged in the save is repaired
 
 ### Requirement: Few requests at once, and they expire
 At most a few peering and PNI requests SHALL wait at once, beside the transit prospects and without taking their
