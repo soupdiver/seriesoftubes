@@ -11,12 +11,21 @@ player sees it.
 ### Requirement: Each network works out what it pays and what it could pay
 In a Wholesale game each network that buys transit SHALL work out, when it decides: what it pays per month today for
 the transit it needs, the price of its best alternative among the cheapest seller in its city, the player's offer and
-peering with the player, and how well the player serves its city. These follow from what the network is and from the
-player's traffic with it; nothing else is simulated.
+peering with the player, and how well the player serves its city. What it pays is a contract, not its seller's list
+price. These follow from what the network is and from the player's traffic with it; nothing else is simulated.
 
 #### Scenario: A network on a dear seller
 - **WHEN** two networks of the same size in one city buy from a cheap seller and from a dear one
 - **THEN** the one on the dear seller pays more today and gains more by switching to the player
+
+#### Scenario: A contract, not the list price
+- **WHEN** a network buys from a seller whose list price is well above the street price in its city
+- **THEN** what it pays, and what its prospect card and panel say it pays, is the street price plus a quarter of the
+  seller's premium over it (half for a quality-first network, which pays for the quality it chose)
+
+#### Scenario: A seller's cut is paid as it is
+- **WHEN** a network's seller has cut its price in the city to the street price or under it
+- **THEN** the network pays that cut price
 
 #### Scenario: Peering is worth the traffic it saves
 - **WHEN** a network exchanges more traffic with the player
@@ -30,7 +39,8 @@ player's traffic with it; nothing else is simulated.
 ### Requirement: A network acts when the best alternative beats its loyalty
 Each network SHALL decide once a month, on a day of its own so that decisions spread over the month. It acts only when
 its best alternative beats what it has by more than its loyalty. A network that likes the player needs less to come
-and more to leave; one that holds a grudge does no new business with the player.
+and more to leave; one that holds a grudge needs a clearly larger gain to come and a smaller one to leave, but still
+does business with the player.
 
 #### Scenario: Spread over the month
 - **WHEN** a Wholesale game runs for one month
@@ -86,14 +96,26 @@ raises its price. Mood drifts back towards neutral over months.
 - **WHEN** nothing happens between the player and a network for a year after its mood fell
 - **THEN** its mood is closer to neutral
 
-### Requirement: A grudge stops business for a while
+### Requirement: A grudge raises the price for a while
 A network SHALL hold a grudge after the player depeers it or raises its price by a large step, and after a dispute in
-which it depeered the player. While the grudge lasts it does not peer with the player, ask for anything or buy, and
-its panel says why and until when. How long depends on its personality.
+which it depeered the player. A grudge does not stop business: while it lasts the network needs a clearly larger
+gain to come to the player and a smaller one to leave. Its panel says why and until when. How long depends on its
+personality.
 
 #### Scenario: Depeered and angry
 - **WHEN** the player depeers a touchy network that buys transit
-- **THEN** it holds a grudge, does not become a prospect, and refuses peering until the grudge ends
+- **THEN** it holds a grudge, and becomes a prospect only when the player's price saves it more than its loyalty and
+  the grudge together
+
+#### Scenario: Twenty points either way
+- **WHEN** a network holds a grudge
+- **THEN** it needs 20 points more gain to buy or peer, and 20 points less to leave at renewal, down to leaving for a
+  seller that is no cheaper
+
+#### Scenario: A grudge leaves sessions up
+- **WHEN** a network holds a grudge over a price hike
+- **THEN** its peering sessions and PNIs with the player stay up and billed as before; only a dispute or the player's
+  own depeer takes them down
 
 #### Scenario: The grudge ends
 - **WHEN** a grudge's end date passes

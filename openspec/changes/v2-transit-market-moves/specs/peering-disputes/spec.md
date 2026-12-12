@@ -11,7 +11,12 @@ per-network exceptions the player makes to its own policy.
 ### Requirement: Big networks depeer when ratio or volume drift
 A large network with a selective or restrictive policy that peers with the player SHALL give notice of depeering when
 the traffic ratio between them runs well past what its policy accepts, or the traffic falls well under its minimum.
-Small or open networks never depeer the player.
+A restrictive Tier 1 accepts 2:1, as published Tier 1 policies usually ask, a selective carrier 4:1. Small or open
+networks never depeer the player.
+
+#### Scenario: A content-heavy player meets a restrictive Tier 1
+- **WHEN** well over a third of the player's traffic is content and a restrictive Tier 1 peers with the player
+- **THEN** that Tier 1 gives notice; an eyeball-heavy player keeps peering with it
 
 #### Scenario: The ratio drifts
 - **WHEN** the player sends a large selective network far more traffic than it sends back, well past its ratio
@@ -54,7 +59,8 @@ dispute ends.
 ### Requirement: The player can depeer one network
 In a Wholesale game the player SHALL be able to depeer a single network that buys transit, from its panel, after a
 preview of the traffic that would move to transit and its rough cost. Its sessions end and its PNIs go dark as in a
-dispute. It then reacts by its personality: it may ask to buy transit, or hold a grudge and keep its seller.
+dispute. It then reacts by its personality: it may ask to buy transit, or hold a grudge, which raises the price at
+which it would buy.
 
 #### Scenario: Depeering to sell
 - **WHEN** the player depeers a price hunter whose transit the player's offer beats
@@ -62,7 +68,8 @@ dispute. It then reacts by its personality: it may ask to buy transit, or hold a
 
 #### Scenario: Depeering a touchy one
 - **WHEN** the player depeers a touchy network
-- **THEN** its sessions end, it holds a grudge, and it buys nothing from the player until the grudge ends
+- **THEN** its sessions end and it holds a grudge: until the grudge ends it buys from the player only at a price that
+  beats its loyalty and the grudge together
 
 #### Scenario: Not the networks that buy from nobody
 - **WHEN** the player opens the panel of a Tier 1 or a content network
@@ -78,5 +85,5 @@ exceptions survive saving and loading.
 - **THEN** the market window lists both with the day each was made and a way to undo it
 
 #### Scenario: Undoing a depeer
-- **WHEN** the player takes back a depeer of a network without a grudge
+- **WHEN** the player takes back a depeer of a network, with or without a grudge
 - **THEN** that network peers again as the policy allows
