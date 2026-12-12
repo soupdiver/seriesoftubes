@@ -64,6 +64,7 @@ const API_STATE_DOC={
  ppol:{type:'string',doc:'Your published peering policy: open | selective | closed.'},
  pdesk:{type:'map',doc:'This week\'s peering desk summary: sessions accepted and declined at which exchanges.'},
  pdeskRep:{type:'map',doc:'Last week\'s peering desk summary, as the NOC log reported it.'},
+ peerHeld:{type:'map',doc:'Networks that found your traffic big enough at a day\'s end, as id:via (ix or pni): they keep peering until it falls 10% below their minimum.'},
  cai:{type:'map',doc:'CapAIcity, the capacity planner: m (the model: nano, pro or max, or null when none is hired) and hired (the day, or -1). Its forecast, customer margins and service profits are worked out when its sheet draws, not stored.'},
  fibTpl:{type:'map',doc:'The template for new fibers (#383), or null: sys (line system), o (optic id or empty) and n (how many), spares (a spares kit). Every dark fiber you order starts with it (fibTpl, fibTplClear).'},
  pst:{type:'map',doc:'Pie staff: who (dir, reg, cmp or null), hired (day) and log (one line a day they did something: r [kind, count, places], up, mo). Their orders are pie and lic in ops.'},

@@ -231,6 +231,26 @@ test('big selective peers refuse in some cities, with a reason, and only for a w
   assert.deepEqual(errors, []);
 });
 
+test('a selective network that found your traffic big enough keeps saying yes until it falls 10% below its minimum', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  ev("compute();window.__n=NETS.find(n=>n.pol==='selective'&&!bigPeer(n)&&!noRemote(n.id)&&n.minIx>=10).id;window.__need=peerNeed(__n,'ix')");
+  const need = ev('__need');
+  const at = (dem, day) => ev(`R.demTo[__n]=${dem};${day ? 'peerHeldDay();' : ''}peerOk(__n,'ix','fra').ok`);
+  assert.equal(at(need * 0.95, true), false, 'below the minimum, never crossed');
+  assert.equal(at(need * 1.01, true), true);
+  assert.equal(at(need * 0.95, false), true, 'a dip just below the minimum, the same day');
+  assert.equal(at(need * 0.95, true), true, 'and after a day of it');
+  assert.equal(ev("sanitize(JSON.parse(JSON.stringify(S))).peerHeld[__n+':ix']"), 1, 'kept in the save');
+  assert.equal(at(need * 0.89, false), false, 'more than 10% below');
+  assert.equal(at(need * 0.89, true), false);
+  assert.equal(at(need * 0.95, true), false, 'after a day that far below, the full minimum again');
+  assert.equal(at(need * 0.99, true), false);
+  assert.equal(at(need, true), true);
+  assert.equal(ev("const o=JSON.parse(JSON.stringify(S));delete o.peerHeld;JSON.stringify(sanitize(o).peerHeld)"), '{}', 'older saves: nobody has crossed yet');
+  assert.deepEqual(errors, []);
+});
+
 test('DE-KICKS hides prices, haggles, harmonises upwards, auto-enrolls add-ons and fights to keep you', () => {
   const { ev, errors } = load();
   setup(ev);
