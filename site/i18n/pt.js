@@ -6019,6 +6019,7 @@
 "peering_disputes.pnis_dark":"PNI que se apagam",
 "peering_disputes.ta_notice":"Pré-aviso: corta-te o peering a {date}",
 "peering_disputes.ta_title":"Disputas e exceções",
+"peering_disputes.ta_unless":"O pré-aviso mantém-se, a menos que {want}.",
 "peering_disputes.tag_cut":"cortado por ti",
 "peering_disputes.tag_until":"cortado até {date}",
 "peering_disputes.to_transit":"Tráfego que passa para trânsito",

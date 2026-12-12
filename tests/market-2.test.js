@@ -130,6 +130,22 @@ test('at the street price a network on a dear seller becomes a prospect and one 
   assert.deepEqual(errors, []);
 });
 
+test('a network that would move for less than nothing still never pays more to switch', t => {
+  const { ev, dom, errors } = load({ agent: true });
+  t.after(() => dom.window.close());
+  ev(WHOLE);
+  // Fond of you, on the cheapest seller, at the street price: your quote is what it pays, and it needs less than nothing.
+  const id = ev("NETS.filter(n=>txKind(n)&&txCity(n)==='fra').find(n=>{S.tx.m[n.id]={md:100};const L=txLedger(n);return L.mine!=null&&L.mine>=L.pay&&thrIn(n.id)<-0.1}).id");
+  ev(`txDecide(NET['${id}'],S.day)`);
+  assert.ok(ev(`thrIn('${id}')`) < 0, 'still after its month');
+  assert.equal(ev(`S.offers.some(o=>o.net==='${id}')`), false, 'no prospect at the same price');
+  // Nor at a dearer one, which only a ledger made by hand has (your quote never passes the street price).
+  assert.equal(ev(`(()=>{const n=NET['${id}'],L=txLedger(n);return txBuys(n,{...L,mine:L.pay*1.02,g:{...L.g,tx:-0.02}})})()`), false);
+  const L = JSON.parse(ev(`JSON.stringify(TUBES.call('network',{network:'${id}'}))`)), m = (L.result || L).you.market.ledger;
+  assert.ok(m.buysUnderPerGbps <= m.paysPerGbps, 'and its panel names no price above what it pays');
+  assert.deepEqual(errors, []);
+});
+
 test("the city's Transit tab counts as would-be switchers exactly the networks there whose ledger sends them to you", t => {
   const { ev, dom, errors } = load();
   t.after(() => dom.window.close());

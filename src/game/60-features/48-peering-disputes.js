@@ -59,7 +59,7 @@ function txWithdraw(n,L,d){const e=S.tx.m[n.id];if(!e||!['ratio','vol'].includes
   txGrudgeEnd(n.id);toast(tr('peering_disputes.withdrawn',{net:esc(n.name)}),'good');}
 // What it wants, for the notice: the ratio (out:in) under its limit, or the traffic over its minimum.
 function txWant(n,w){const c=txCond(n,txPniLit(n.id)),p=txPair(n);
-  return w==='ratio'?tr('peering_disputes.want_ratio',{r:c.maxRatio/100,now:(p.snd/100).toFixed(1)}):tr('peering_disputes.want_vol',{g:fmtG(c.minMbps/1000),now:fmtG(p.in/1000)});}
+  return w==='ratio'?tr('peering_disputes.want_ratio',{r:txRat(c.maxRatio),now:txRat(p.snd)}):tr('peering_disputes.want_vol',{g:fmtG(c.minMbps/1000),now:fmtG(p.in/1000)});}
 // From txDay(): a dispute that starts or ends today says so (they fall between decision days, so nothing else has
 // touched the entry yet). Sparse: only networks with an entry.
 function txDisputeDay(d){for(const id in S.tx.m){const e=S.tx.m[id],n=NET[id];if(!n||!['ratio','vol'].includes(e.gw))continue;
@@ -93,19 +93,21 @@ function txDepGo(n){const id=n.id;S.tx.ovr[id]={k:'cut',d:S.day};const g=txHurt(
 // again as the policy allows.
 function txExceptOff(id){const o=S.tx.ovr[id];if(!o)return;delete S.tx.ovr[id];TXF=null;const nm=esc(NET[id].name);
   if(o.k==='peer'){txMood(id,'back');toast(tr('peering_disputes.let_in_back',{net:nm}),'');}else toast(tr('peering_disputes.cut_back',{net:nm}),'good');}
-// Letting one network in that your policy turns away (requests do it when you say yes; the panel does it by hand).
-const txLetCan=n=>txOn()&&!!n&&!n.fed&&!txCust(n.id)&&!txDark(n.id)&&!S.tx.ovr[n.id]&&txRefuses(n.id);
+// Letting one network in that your policy turns away (requests do it when you say yes; the panel does it by hand, and
+// not while its request to peer waits there with the same answer).
+const txLetCan=n=>{if(!txOn()||!n||n.fed||txCust(n.id)||txDark(n.id)||S.tx.ovr[n.id]||!txRefuses(n.id))return false;const a=txAskOf(n.id);return !(a&&a.k==='peer');};
 
 /* ---------- what the panels show ---------- */
 // The notice line in its panel (txSees()).
 function txNoticeL(n){const e=txNotice(n.id);return e?`<br><b>${tr('peering_disputes.notice_line',{date:dateStr(e.ga),want:txWant(n,e.gw)})}</b>`:'';}
 // Your exception, with its day.
 const txOvrL=o=>{const v={date:dateStr(o.d)};return o.k==='cut'?tr('peering_disputes.ovr_cut',v):tr('peering_disputes.ovr_peer',v);};
-// Under its panel's "how they see you": your exception with its undo, or the depeer / let-in buttons.
-function txDepB(n){if(!txOn()||!n||n.fed)return '';const o=S.tx.ovr[n.id];
-  if(o)return `<div class="meta">${txOvrL(o)} ${btn(tr('peering_disputes.undo'),'txExcept',{net:n.id,clear:1},'ghost sm')}</div>`;
+// Under its panel's "how they see you": your exception with its undo, or the depeer / let-in buttons. Room below, so
+// the buttons stand clear of its request or the lines that follow.
+function txDepB(n){if(!txOn()||!n||n.fed)return '';const o=S.tx.ovr[n.id],sp=' style="margin:0 0 8px"';
+  if(o)return `<div class="meta"${sp}>${txOvrL(o)} ${btn(tr('peering_disputes.undo'),'txExcept',{net:n.id,clear:1},'ghost sm')}</div>`;
   const b=(txDepCan(n)?btn(tr('peering_disputes.depeer'),'txDepeer',{net:n.id},'ghost sm'):'')+(txLetCan(n)?btn(tr('peering_disputes.let_in'),'txExcept',{net:n.id},'ghost sm'):'');
-  return b?`<div class="btns">${b}</div>`:'';}
+  return b?`<div class="btns"${sp}>${b}</div>`:'';}
 // The mark on a PNI row: depeered by you, or in a dispute until a day.
 function txPniTag(id){if(!txDark(id))return '';const e=txGrudge(id),o=S.tx.ovr[id];
   return ` <span class="tag restrictive">${o&&o.k==='cut'?tr('peering_disputes.tag_cut'):tr('peering_disputes.tag_until',{date:dateStr(e.gu)})}</span>`;}

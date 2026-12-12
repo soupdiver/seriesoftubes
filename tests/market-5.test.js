@@ -105,6 +105,7 @@ test('when the notice runs out its sessions end and its PNI goes dark, and both 
   assert.equal(ev("peerOk('tng','pni','fra').ok"), false, 'and no new PNI');
   assert.equal(ev("S.pni.length"), 1, 'the PNI stays yours');
   assert.equal(ev("R.usePni.pk||0"), 0, 'it carries nothing');
+  assert.deepEqual(J(ev, "[pniStat('tng','fra').k,pniStat('tng',null).k].filter(k=>k==='here'||k==='else')"), [], 'nor shows as a way to reach it');
   assert.equal(ev("R.cost.pni"), 0, 'and is not billed');
   ev(`S.day=${e.gu};compute()`);
   assert.equal(ev("ixSessions('ams').has('tng')"), true, 'peace: the session is back');
@@ -189,6 +190,7 @@ test('letting in a network the policy refuses makes it peer, and taking it back 
   assert.equal(ev(`ixSessions('ams').has('${a}')`), true, 'it peers despite the policy');
   // The other asks to peer (its traffic would save it more than it needs) and you say yes.
   ev(`R.demTo['${b}']=5000;TXF=null;txDecide(NET['${b}'],S.day)`);
+  assert.equal(ev(`txLetCan(NET['${b}'])`), false, 'while its request waits, the answer is the way in');
   ev(`ACT.txAsk({id:S.tx.ask.find(x=>x.net==='${b}').id,yes:true})`);
   assert.deepEqual(J(ev, `S.tx.ovr['${b}']`), J(ev, `S.tx.ovr['${a}']`), 'the same exception');
   assert.equal(ev(`ixSessions('ams').has('${b}')`), true);

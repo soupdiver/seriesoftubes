@@ -6022,6 +6022,7 @@
 "peering_disputes.pnis_dark":"停止するPNI",
 "peering_disputes.ta_notice":"通告：{date}にあなたをデピア",
 "peering_disputes.ta_title":"紛争と例外",
+"peering_disputes.ta_unless":"{want}でなければ、通告はそのまま有効です。",
 "peering_disputes.tag_cut":"あなたがデピア",
 "peering_disputes.tag_until":"{date}までデピア",
 "peering_disputes.to_transit":"トランジットに移るトラフィック",
