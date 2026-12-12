@@ -136,8 +136,9 @@ const API_CMD={
   doc:'Add or remove a LAG member on a PNI, up to 8 per router at the POP (pniLagMax, at most PNI_LAG_MAX). Adding is an augment with a lead time.'},
  sacrif:{args:[['id','entityId']],watch:['pni.#id'],
   doc:'Mark a PNI sacrificial, so attack traffic is steered into it.'},
- peerPol:{args:[['p','peerPolicy']],watch:['ppol'],
-   doc:'Set your published peering policy: open, selective or closed. It answers every peering request for you: open accepts everyone, selective takes small networks on the exchange and newcomers with an up-to-date PeeringDB, closed declines them all. The NOC log sums the week up.'},
+ peerPol:{args:[['p','peerPolicy'],['bar','txBar',false]],watch:['ppol','tx.bar'],pass:a=>({p:a.p,bar:a.bar,ok:1}),
+   quote:a=>S&&txOn()?{policy:txPolPreview(a.p,a.bar===undefined?S.tx.bar:a.bar)}:{},
+   doc:'Set your published peering policy: open, selective or closed. It answers every peering request for you: open accepts everyone, selective takes small networks on the exchange and newcomers with an up-to-date PeeringDB, closed declines them all. The NOC log sums the week up. In a Wholesale game (txOn) it also decides who peers at all: selective refuses exchange sessions to networks that buy transit and carry less than TX_BAR[bar] of all traffic (bar 0, 1 or 2: 0.1%, 0.3% or 1%; the route servers stay on), closed refuses every network that buys transit (route servers off), and your transit customers are always refused; PNIs are not filtered and S.peers keeps the refused entries, so loosening brings them back. The dry run gives policy {end (sessions it ends), back (sessions it brings back), lost (networks left without a free path), buy (possible transit buyers among them), mo (estimated extra transit per month, null without transit)}. A tool\'s act is its confirmation; the player sees that preview in a window first.'},
  txCut:{args:[['i','txCut']],watch:['tx.cut'],
    doc:'Wholesale games only: the wholesale rule, how far under the street price you sell transit (an index into TX_CUT: 0 at the street price, then 10, 20 or 30% under). Applies to new prospects and renewals, never to a running term.'},
 /* ---------- caches ---------- */

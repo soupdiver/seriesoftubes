@@ -33,11 +33,20 @@ function lagName(tier,n){return (n||1)>1?`${n}×${PORT[tier].n} LAG`:tr('common.
 // Networks that would join an exchange you run: in the city or its region, not yet members, never a Tier 1.
 function myIxCands(c){const m=S.myIx[c];return m?NETS.filter(n=>n.type!=='t1'&&!m.members.includes(n.id)&&(n.pops.includes(c)||n.pops.some(p=>CITY[p].reg===CITY[c].reg))):[];}
 function ixCap(c){return ixLagF(c)*(S.myIx[c]?myFab(c).g*(myIxLive(c)?1:0):liveCap(PORT[S.ixp[c]].g,ixCity(c),(S.ixSite||{})[c],(S.ixn||{})[c])*(isRemote(c)?REMOTE_CAP:1));}
+/* Wholesale: who the policy turns away. A transit customer buys, so it does not peer; Closed refuses every network that
+   buys transit from someone, Selective those of them under the bar. S.peers keeps their entries, so loosening the
+   policy (or a customer leaving) brings the sessions back. PNIs are the player's own exception and are not filtered. */
+const txRefuses=id=>{if(!txOn())return false;const n=NET[id];if(!n)return false;if(txCust(id))return true;if(!n.up||!n.up.length)return false;
+  const p=ppol();return p==='closed'||p==='selective'&&n.share<TX_BAR[S.tx.bar];};
+// The route servers work under Open, and in a Wholesale game under Selective too (txRefuses takes out the small ones).
+const rsPol=()=>ppol()==='open'||ppol()==='selective'&&txOn();
 function ixSessions(c){
   const s=new Set(); if(S.ixp[c]===undefined)return s;
+  const tx=txOn(),rs=S.rs[c]&&rsPol();
   for(const id of ixMembers(c)){const n=NET[id];
+    if(tx&&txRefuses(id))continue;
     if(S.peers[id+'@'+c]&&!snub(id,c)&&!(isRemote(c)&&noRemote(id)))s.add(id);
-    else if(S.rs[c]&&n.pol==='open'&&ppol()==='open')s.add(id);
+    else if(rs&&n.pol==='open')s.add(id);
     else if(S.myIx[c]&&(n.pol==='open'||n.pol==='selective'))s.add(id);}
   if(S.fed)fedIxSes(c,s);
   return s;
@@ -47,6 +56,8 @@ function t1Club(){
   if(regionsCount()<3)miss.push(tr('exchanges.pops_on_3_continents'));
   if(pops<10)miss.push(tr('exchanges.10_pops_n',{n:pops}));
   if(R.served<1500)miss.push(tr('exchanges.serve_1_5_tbps_v',{v:fmtG(R.served)}));
-  if(R.sessions<20)miss.push(tr('exchanges.20_peering_sessions_n',{n:R.sessions}));
+  // Wholesale: transit customers count too, since the strictest peers are the ones selling transit (R.sessions stays as it is).
+  if(txOn()){const n=R.sessions+txCusts().length;if(n<20)miss.push(tr('exchanges.20_sessions_and_customers_n',{n}));}
+  else if(R.sessions<20)miss.push(tr('exchanges.20_peering_sessions_n',{n:R.sessions}));
   return {ok:!miss.length,missing:miss};
 }

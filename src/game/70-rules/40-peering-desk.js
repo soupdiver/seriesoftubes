@@ -19,7 +19,8 @@ function peeringDeskDay(d){const w=Math.floor(d/7);let D=S.pdesk;
   const net=real.length&&Math.random()<0.4?pick(real):null,fresh=Math.random()>=0.6;
   // A network you already reach (route server, your own exchange) needs no session of its own (#265).
   if(net&&ixSessions(c).has(net))return;
-  if(!pdeskWant(p,net,fresh)){D.d++;return;}
+  // Wholesale: a network the policy refuses (a customer, or one under the bar that buys transit) is declined.
+  if(!pdeskWant(p,net,fresh)||net&&txRefuses(net)){D.d++;return;}
   if(net)S.peers[net+'@'+c]=true;D.a++;if(!D.ix.includes(c)&&D.ix.length<PDESK_IX)D.ix.push(c);}
 // "Peering desk: 7 new sessions at DE-KICKS and LINX, 3 declined (Selective)."
 function pdeskLine(x){const pol=tr(PPOL_N[x.p]||PPOL_N.open);if(!x.a)return trn('peering_desk.n_requests_declined',x.d,{pol});
@@ -28,6 +29,33 @@ function pdeskLine(x){const pol=tr(PPOL_N[x.p]||PPOL_N.open);if(!x.a)return trn(
   return x.d?trn('peering_desk.n_new_sessions_at_ix_declined',x.a,{ix,d:x.d,pol}):trn('peering_desk.n_new_sessions_at_ix',x.a,{ix,pol});}
 // The policy picker, in the Networks tab: one line that says the policy (and last week's news); Change unfolds the
 // three choices and what the chosen one does.
-function pdeskCard(){const p=ppol(),r=S.pdeskRep,open=leftFolded('ppol');
-  return `<div class="row ppolr"><div class="grow"><div class="nm">🤝 ${tr('common.peering_policy')}: ${tr(PPOL_N[p])}</div>${r&&r.w>=Math.floor(S.day/7)-1&&(r.a||r.d)?`<div class="meta">${esc(pdeskLine(r))}</div>`:''}</div>${foldB(tr('connections.change'),'leftFold',{k:'ppol'},open,'ghost sm',tr('common.change_name',{name:tr('common.peering_policy')}))}</div>${open?`<div class="ppolx"><div class="seg">${PPOL.map(x=>btn(tr(PPOL_N[x]),'peerPol',{p:x},p===x?'sm':'ghost sm')).join('')}</div>
-  <p class="meta">${tr(PPOL_D[p])}</p></div>`:''}`;}
+// In a Wholesale game Selective has a bar (its row only there) and the choices say who they leave free to buy transit.
+function pdeskCard(){const p=ppol(),r=S.pdeskRep,open=leftFolded('ppol'),tx=txOn();
+  return `<div class="row ppolr"><div class="grow"><div class="nm">🤝 ${tr('common.peering_policy')}: ${tr(PPOL_N[p])}${tx&&p==='selective'?` · ${txBarL(S.tx.bar)}`:''}</div>${r&&r.w>=Math.floor(S.day/7)-1&&(r.a||r.d)?`<div class="meta">${esc(pdeskLine(r))}</div>`:''}</div>${foldB(tr('connections.change'),'leftFold',{k:'ppol'},open,'ghost sm',tr('common.change_name',{name:tr('common.peering_policy')}))}</div>${open?`<div class="ppolx"><div class="seg">${PPOL.map(x=>btn(tr(PPOL_N[x]),'peerPol',{p:x},p===x?'sm':'ghost sm')).join('')}</div>
+  ${tx&&p==='selective'?`<div class="meta">${tr('peering_desk.refuse_networks_under')}</div><div class="seg">${TX_BAR.map((_,i)=>btn(txBarL(i),'peerPol',{p,bar:i},S.tx.bar===i?'sm':'ghost sm')).join('')}</div>`:''}
+  <p class="meta">${tx?tr(PPOL_TX_D[p]):tr(PPOL_D[p])}</p></div>`:''}`;}
+/* ---------- Wholesale: what a policy change does ---------- */
+const PPOL_TX_D={open:N_('peering_desk.open_desc_tx'),selective:N_('peering_desk.selective_desc_tx'),closed:N_('peering_desk.closed_desc_tx')};
+const txBarL=i=>new Intl.NumberFormat(LANG,{style:'percent',maximumFractionDigits:1}).format(TX_BAR[i]);
+/* What a policy and bar would do, worked out by asking ixSessions() under them and putting the old ones back. end and
+   back: sessions it ends and brings back; lost: networks left without any free path (no session, no PNI, in no peer's
+   cone); buy: those of them that may buy transit from you; mo: the demand towards them at the average transit price
+   paid now (null without transit). */
+function txPolPreview(p,bar){
+  const ses=()=>{const m=new Map();for(const c in S.ixp)m.set(c,ixSessions(c));return m;},
+    free=m=>{const f=new Set(),add=id=>{for(const x of CONE[id]||[id])f.add(x);};for(const s of m.values())for(const id of s)add(id);for(const q of S.pni)if(pniOn(q))add(q.net);return f;};
+  const p0=S.ppol,b0=S.tx.bar,a=ses();let b;try{S.ppol=p;S.tx.bar=bar;b=ses();}finally{S.ppol=p0;S.tx.bar=b0;}
+  let end=0,back=0;for(const [c,s] of a){const t=b.get(c);for(const id of s)if(!t.has(id))end++;for(const id of t)if(!s.has(id))back++;}
+  const f1=free(b),lost=[...free(a)].filter(id=>!f1.has(id)&&NET[id]),buy=lost.filter(txBuyer).length;
+  let g=0,tc=0;for(const t of S.transit){g+=R.useT[t.id]||0;tc+=transitPerG(NET[t.net],t.city,premOn(t))*S.priceMul;}
+  const per=!S.transit.length?null:g>=1?R.cost.transit/g:tc/S.transit.length,dem=lost.reduce((x,id)=>x+(R.demTo[id]||0),0);
+  return {end,back,lost:lost.length,buy,mo:per===null?null:Math.round(dem*per)};}
+// A window before a change that ends sessions: what ends, who may buy instead, and about what it adds to the transit bill.
+function txPolModal(p,bar,v){const pol=tr(PPOL_N[p])+(p==='selective'?` · ${txBarL(bar)}`:'');
+  return `<div class="eyebrow">${tr('common.peering_policy')}</div><h2 style="font-size:26px">${tr('peering_desk.switch_to_pol',{pol})}</h2>
+  <div class="kv"><span>${tr('peering_desk.sessions_that_end')}</span><b>${v.end}</b></div>${v.back?`<div class="kv"><span>${tr('peering_desk.sessions_that_come_back')}</span><b>${v.back}</b></div>`:''}
+  <div class="kv"><span>${tr('peering_desk.possible_transit_buyers')}</span><b>${v.buy}</b></div>${v.mo!==null?`<div class="kv"><span>${tr('peering_desk.extra_transit_estimate')}</span><b>+${tr('common.price_mo',{price:fmt$(v.mo)})}</b></div>`:''}
+  <p class="note">${tr('peering_desk.refused_networks_note')}</p>
+  <div class="btns">${btn(tr('peering_desk.switch'),'peerPol',{p,bar,ok:1},'pink')}${btn(tr('common.cancel'),'closeModal',{},'ghost')}</div>`;}
+// Who may buy instead: a network that pays someone for transit and would take your price.
+const txBuyer=id=>{const n=NET[id];return !!(n&&n.up&&n.up.length)&&txWins(id);};
