@@ -6,15 +6,19 @@
 const NPOL_L={open:N_('fedplay.pol_open'),selective:N_('fedplay.pol_selective'),restrictive:N_('fedplay.pol_restrictive'),paid:N_('common.paid_policy')},npolL=p=>NPOL_L[p]?tr(NPOL_L[p]):p;
 const nlQ=()=>(UI.nlQ||'').trim().toLowerCase().replace(/^as(?=\d)/,'');
 const nlHit=(n,q)=>n.name.toLowerCase().includes(q)||(n.asn&&String(n.asn).startsWith(q));
+// Wholesale: a network that buys transit from you says so on its row and first in its details; its customer rows lead here.
+const txTag=id=>txCust(id)?` <span class="tag st on">${tr('transit_market.your_customer')}</span>`:'';
+function txSince(id){const b=txCust(id);return b?`<p class="meta">🤝 <b>${tr('transit_market.your_transit_customer_since',{date:dateStr(b.since||0)})}</b><br>${esc(CITY[b.city].name)} · ${bTerms(b)}</p>`:'';}
+const txNetB=b=>b.type==='tcust'&&NET[b.net]?btn(tr('common.network_6974'),'netFocus',{id:b.net},'ghost sm'):'';
 // Everything about one network below its header: what the old, long rows always showed.
 function netMore(n,where,foc,out){const far=foc||out;
-  return `<div class="netd">${n.price?`<div class="meta">${tr('hud_and_panels.transit_price_gbps',{price:(n.price*S.priceMul).toFixed(2)})}</div>`:''}<div class="meta">${esc(n.blurb)}</div>${netWhere(n,where)}${!R.nt[n.id]?`<p class="why">${esc(offTransitHint(n.id))}</p>`:''}${coneVia(n.id)&&(R.cone[n.id]||!R.nt[n.id])?`<p class="meta">${R.cone[n.id]?tr('hud_and_panels.reached_through_the_customer_cone_of',{net:esc((NET[R.cone[n.id]]||coneVia(n.id)).name)}):tr('hud_and_panels.buys_transit_from_net_peer_with',{net:esc(coneVia(n.id).name)})}</p>`:''}${meetLine(n,foc?24:4)}</div>`;}
+  return `<div class="netd">${txSince(n.id)}${n.price?`<div class="meta">${tr('hud_and_panels.transit_price_gbps',{price:(n.price*S.priceMul).toFixed(2)})}</div>`:''}<div class="meta">${esc(n.blurb)}</div>${netWhere(n,where)}${!R.nt[n.id]?`<p class="why">${esc(offTransitHint(n.id))}</p>`:''}${coneVia(n.id)&&(R.cone[n.id]||!R.nt[n.id])?`<p class="meta">${R.cone[n.id]?tr('hud_and_panels.reached_through_the_customer_cone_of',{net:esc((NET[R.cone[n.id]]||coneVia(n.id)).name)}):tr('hud_and_panels.buys_transit_from_net_peer_with',{net:esc(coneVia(n.id).name)})}</p>`:''}${meetLine(n,foc?24:4)}</div>`;}
 // A network's share of the traffic. A cloud (#486) sends its users' traffic to their home ISPs only, not along the
 // internet's usual mix (NSH): there the share is what it actually sends (R.demTo), so Goggle shows 0%, not 6%.
 let NSH_R=null,NSH_T=0;
 function netShare(id){if(!hyper())return NSH[id]||0;if(NSH_R!==R){NSH_R=R;NSH_T=0;for(const k in R.demTo)NSH_T+=R.demTo[k]||0;}return NSH_T>0?(R.demTo[id]||0)/NSH_T:0;}
 function netRow(n,where,foc,out){const open=!!foc||UI.nlOpen===n.id;
-  const head=`${logo(n)}<span class="grow"><span class="nm">${esc(n.name)} <span class="meta">AS${n.asn}</span></span><span class="meta"><span class="tag ${n.type}">${TYPE_L[n.type]}</span> <span class="tag ${n.pol}">${npolL(n.pol)}</span> · ${tr('hud_and_panels.p_of_traffic',{p:(netShare(n.id)*100).toFixed(1)})}</span><span class="pchips">${pniChip(n.id,null)}</span></span>`;
+  const head=`${logo(n)}<span class="grow"><span class="nm">${esc(n.name)} <span class="meta">AS${n.asn}</span></span><span class="meta"><span class="tag ${n.type}">${TYPE_L[n.type]}</span> <span class="tag ${n.pol}">${npolL(n.pol)}</span> · ${tr('hud_and_panels.p_of_traffic',{p:(netShare(n.id)*100).toFixed(1)})}${txTag(n.id)}</span><span class="pchips">${pniChip(n.id,null)}</span></span>`;
   return `<div class="row netr${open?' open':''}">${foc?`<div class="neth">${head}</div>`:`<button class="neth" data-act="nlOpen" data-args="${esc(JSON.stringify({id:n.id}))}" aria-expanded="${open}">${head}<span class="nchev" aria-hidden="true">${open?'▾':'▸'}</span></button>`}${open?netMore(n,where,foc,out):''}</div>`;}
 function netsTab(){let h='';
   // The introduction is for new players: with a few POPs it only pushes the search box down.

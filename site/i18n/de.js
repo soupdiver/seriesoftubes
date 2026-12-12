@@ -7720,6 +7720,8 @@
 "transfer.that_link_is_incomplete_or_damaged":"Der Link ist unvollständig oder beschädigt. Kopier ihn noch mal, komplett.",
 "transfer.this_browser_cannot_open_transfer_links":"Dieser Browser kann keine Transfer-Links öffnen. Nimm stattdessen eine Spielstand-Datei.",
 "transit_market.transit_customer_a_network_on_the_map":"Transitkunde (ein Netz auf der Karte)",
+"transit_market.your_customer":"Dein Kunde",
+"transit_market.your_transit_customer_since":"Dein Transitkunde seit {date}",
 "transit_prospects.why_cut":"Kauft heute Transit bei {up}; dein Preis liegt {p}% unter dem Marktpreis.",
 "transit_prospects.why_street":"Kauft heute Transit bei {up} und wechselt schon zum Marktpreis.",
 "tutorial.businesses_pop_up_as_bubbles_on":"Unternehmen tauchen als $-Blasen auf der Karte auf. Öffne Deals und gewinne deinen ersten Kunden.",

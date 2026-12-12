@@ -7718,6 +7718,8 @@
 "transfer.that_link_is_incomplete_or_damaged":"Esse link está incompleto ou danificado. Copie de novo, inteiro.",
 "transfer.this_browser_cannot_open_transfer_links":"Este navegador não consegue abrir links de transferência. Use um arquivo de save.",
 "transit_market.transit_customer_a_network_on_the_map":"Cliente de transit (uma rede do mapa)",
+"transit_market.your_customer":"Seu cliente",
+"transit_market.your_transit_customer_since":"Seu cliente de transit desde {date}",
 "transit_prospects.why_cut":"Hoje compra transit da {up}; seu preço está {p}% abaixo do preço de mercado.",
 "transit_prospects.why_street":"Hoje compra transit da {up} e troca pelo preço de mercado.",
 "tutorial.businesses_pop_up_as_bubbles_on":"Empresas aparecem como bolhas de $ no mapa. Abra Negócios e feche seu primeiro cliente.",

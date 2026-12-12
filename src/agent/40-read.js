@@ -110,6 +110,7 @@ function apiNetwork(q){
       pnis:S.pni.filter(p=>p.net===id).map(p=>({id:p.id,city:apiCityName(p.city),port:pniPN(p),count:p.n||1,ready:pniOn(p)})),
       exchangeSessions:Object.keys(S.ixp).filter(x=>ixSessions(x).has(id)).map(ixName),
       howToPeer:apiText(offTransitHint(id,S.home)),
+      transitCustomer:(b=>b?{since:dateStr(b.since||0),city:apiCityName(b.city),gbps:b.bw,pricePerGbps:b.rate,perMonth:apiR1(b.bw*b.rate)}:undefined)(txCust(id)),
     },
   };}
 
