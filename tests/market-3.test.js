@@ -83,6 +83,21 @@ test('a running cut survives saving and loading, with its street price', t => {
   assert.deepEqual(errors, []);
 });
 
+test("the sellers' prices are kept for a game, and worked out again for another price level or another game", t => {
+  const { ev, errors } = game(t);
+  const q = () => J(ev, 'txPx().q'), fresh = () => J(ev, 'txSellers(S.priceMul)');
+  const q0 = q();
+  ev('for(let i=0;i<3;i++)dayTick()');
+  assert.deepEqual(q(), q0, 'days on');
+  assert.deepEqual(q0, fresh());
+  ev('S.priceMul=1.3;txPx(true)');
+  assert.ok(q().fra[0] > q0.fra[0] * 1.29, 'a dearer world');
+  assert.deepEqual(q(), fresh());
+  ev(WHOLE + SETUP);
+  assert.deepEqual(q(), q0, 'a new game starts over');
+  assert.deepEqual(errors, []);
+});
+
 test('the city panel and Transit Authority say who cut, and a classic game has none of it', t => {
   const { ev, errors } = game(t);
   const [s, [a]] = rivals(ev), name = ev(`NET['${s}'].name`), q = "document.querySelector('#modalCard .ta-war [data-act=taGo]')";

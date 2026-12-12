@@ -61,21 +61,26 @@ const txQuote=(c,bw,self)=>txStreet(c,bw,self)*(1-TX_CUT[S.tx?S.tx.cut:0]);
 const street=c=>txStreet(c,TX_REF,null);
 // Prices are signed and shown to the cent: a big buyer's street price is a few dollars.
 const txC=v=>Math.round(v*100)/100,txFmt=v=>'$'+txC(v).toFixed(2);
-/* The cheapest two sellers of every city and its street price, worked out once a day (txDay) and on first read after a
-   load; the panels and quotes only read it. q: [cheapest, its id, the next] per city; p: the street price; lo/hi: the
-   cheapest and the dearest. Where nobody (else) sells, a network hauls from the cheapest carrier anywhere at the city's prices. */
+/* The cheapest two sellers of every city and its street price; the panels and quotes only read it. q: [cheapest, its id,
+   the next] per city; p: the street price; lo/hi: the cheapest and the dearest. Where nobody (else) sells, a network
+   hauls from the cheapest carrier anywhere at the city's prices. The sellers' own prices do not move in a game (who
+   sells where, and S.priceMul, set at its start), so q is worked out once a game (a new or loaded one is a new S); the
+   cuts and the street prices once a day (txDay), on first read after a load and when a cut changes. */
 let TXPX=null;
-function txPx(force){if(!force&&TXPX&&TXPX.s===S&&TXPX.d===S.day)return TXPX;const q={},p={},pm=S.priceMul;let lo=Infinity,hi=0;
+function txSellers(pm){const q={};
   const put=(n,c)=>{if(!sellsAt(n,c))return;const v=transitPerG(n,c,premOnlyAt(n,c))*pm,x=q[c]||(q[c]=[Infinity,null,Infinity]);
     if(v<x[0]){x[2]=x[0];x[0]=v;x[1]=n.id;}else if(v<x[2])x[2]=v;};
   const sell=NETS.filter(n=>n.price&&!n.fed),fr={},far=c=>{const g=CITY[c].reg;// transitPerG(n,c,false) is the region's price times the city's
     if(!(g in fr))fr[g]=sell.reduce((a,n)=>Math.min(a,n.price*((n.far&&n.far[g])||1)),Infinity);return fr[g]*regionMult(c)*pm;};
   for(const n of sell){for(const c of n.pops)put(n,c);if(n.premOnly)for(const c of n.premOnly)if(!n.pops.includes(c))put(n,c);}
+  for(const C of CITIES){const x=q[C.id];if(!x){const f=far(C.id);q[C.id]=[f,null,f];}else if(x[2]===Infinity)x[2]=far(C.id);}
+  return q;}
+function txPx(force){const T=TXPX&&TXPX.s===S?TXPX:null;if(!force&&T&&T.d===S.day)return T;
+  const pm=S.priceMul,q=T&&T.pm===pm?T.q:txSellers(pm),p={};let lo=Infinity,hi=0;
   // w: the running cuts by city, [seller, cut] (S.tx.war); a change to a cut calls txPx(true).
   const w={},W=(S.tx&&S.tx.war)||{},t={w},sz=txSize(TX_REF);for(const k in W)if(W[k].p>0){const [s,c]=k.split('|');(w[c]||(w[c]=[])).push([s,W[k].p]);}
-  for(const C of CITIES){const x=q[C.id];if(!x){const f=far(C.id);q[C.id]=[f,null,f];}else if(x[2]===Infinity)x[2]=far(C.id);
-    const v=p[C.id]=q[C.id][0]*sz*(1-txCutIn(t,C.id,null));if(!C.off){lo=Math.min(lo,v);hi=Math.max(hi,v);}}
-  return TXPX={s:S,d:S.day,q,p,lo,hi,w};}
+  for(const C of CITIES){const v=p[C.id]=q[C.id][0]*sz*(1-txCutIn(t,C.id,null));if(!C.off){lo=Math.min(lo,v);hi=Math.max(hi,v);}}
+  return TXPX={s:S,d:S.day,pm,q,p,lo,hi,w};}
 // Live transit customers, and the one of a network. compute() and ixSessions() ask often: kept by S.biz's identity and
 // length (it only grows by push and shrinks by filter, which makes a new list).
 let TXC=null;
