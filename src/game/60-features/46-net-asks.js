@@ -51,16 +51,21 @@ function txAskDay(d){if(!txOn())return;for(const a of S.tx.ask.slice()){if(txAsk
 // The PNI a request is for, quoted as an order by hand is (pniQuote()): the smallest port that takes the traffic.
 function txAskPni(a){const g=Math.max(a.g,R&&R.demTo[a.net]||0);let t=pniMin(a.net);while(t+1<PORT.length&&portShown(t+1)&&PORT[t].g<g)t++;
   return pniQuote(ixCity(a.city),a.net,t);}
+/* PNI cost sharing (design §6): a PNI a network asked for is shared, it pays half, or all of it when you outrank it.
+   The ranks are the game's own: yours is tierLabel() (Tier 1, 2 or 3, what you are now), a network's its type. */
+const txNetRank=n=>n.type==='t1'?1:n.type==='t2'?2:3;
+const txAskSh=a=>+tierLabel().slice(5)<txNetRank(NET[a.net])?1:.5;
 /* Your answer (ACT.txAsk). Yes to peering starts the session, as an exception where your policy refuses the network
-   (S.tx.ovr, read by txRefuses()); yes to a PNI orders it as you would by hand, and a reason it cannot be ordered
-   (no free port, no cash) leaves the request waiting. No: txAskNo(). */
+   (S.tx.ovr, read by txRefuses()); yes to a PNI orders it as you would by hand, you paying your part (sh on the PNI:
+   its share), and a reason it cannot be ordered (no free port, no cash) leaves the request waiting. No: txAskNo(). */
 function txAskAnswer(a,yes){const n=NET[a.net],v={net:esc(n.name),ix:esc(ixName(a.city))};
   if(txAskMoot(a)){txAskDrop(a);return;}
   if(!yes){txAskNo(a,'decl');toast(tr('net_asks.declined',v));return;}
   if(a.k==='peer'){const ex=txRefuses(a.net);if(ex)S.tx.ovr[a.net]={k:'peer',d:S.day};S.peers[a.net+'@'+a.city]=true;
     toast(ex?tr('net_asks.peered_exception',v):tr('net_asks.peered',v),'good');sfx('build');}
-  else{const q=txAskPni(a);if(!q){txAskDrop(a);return;}if(q.why){toast(q.why,'bad');sfx('err');return;}if(!spend(q.cost))return;
-    const lead=pniPlace(q),w={net:v.net,dc:esc(siteName(q.city,'a'))};
+  else{const q=txAskPni(a);if(!q){txAskDrop(a);return;}if(q.why){toast(q.why,'bad');sfx('err');return;}
+    const sh=txAskSh(a),c=Math.round(q.cost*(1-sh));if(c&&!spend(c))return;
+    const lead=pniPlace(q),w={net:v.net,dc:esc(siteName(q.city,'a'))};if(!q.ex)S.pni[S.pni.length-1].sh=sh;
     toast(lead?tr('sites_peering_caches.pni_with_net_ordered_eta_a',{...w,eta:pniWhen(lead)}):tr('sites_peering_caches.pni_with_net_is_up_already',w),'good');}
   txMood(a.net,'yes');txAskDrop(a);}
 
@@ -68,12 +73,14 @@ function txAskAnswer(a,yes){const n=NET[a.net],v={net:esc(n.name),ix:esc(ixName(
 const txAskWhat=a=>a.k==='pni'?tr('net_asks.wants_pni',{city:esc(CITY[ixCity(a.city)].name)}):tr('net_asks.wants_peer',{ix:esc(ixName(a.city))});
 const txAskBtns=a=>btn(tr('common.accept'),'txAsk',{id:a.id,yes:true},'green sm')+btn(tr('common.decline'),'txAsk',{id:a.id,yes:false},'ghost sm');
 /* Why it asks: the traffic between you (and the ratio) when it asked; for peering what it buys otherwise, what peering
-   saves it and whether your policy refuses it; for a PNI the port it would be, at an order's price, and why it cannot
-   be ordered today, as the city panel would say. net: in its own panel, where txSees() already says what it pays. */
+   saves it and whether your policy refuses it; for a PNI the port it would be, your part of an order's price, who
+   pays the rest, and why it cannot be ordered today, as the city panel would say. net: in its own panel, where
+   txSees() already says what it pays. */
 function txAskBody(a,net){const n=NET[a.net],g=fmtG(a.g),m=x=>`<div class="meta">${x}</div>`;
   let h=m(a.r?tr('net_asks.traffic_ratio',{g,r:txRat(a.r)}):tr('net_asks.traffic',{g}));
   if(a.k==='pni'){const q=txAskPni(a);h+=m(tr('net_asks.pni_why',{ix:esc(ixName(a.city)),min:fmtG(n.minPni||0)}));
-    if(q)h+=m(`${PORT[q.tier].n} PNI · ${fmt$(q.cost)} + ${tr('common.price_mo',{price:fmt$(pniMo({net:a.net,tier:q.tier},0))})}`)+(q.why?`<p class="why">${q.why}</p>`:'');
+    if(q){const sh=txAskSh(a);h+=m(`${PORT[q.tier].n} PNI · ${tr('net_asks.you_pay',{price:`${fmt$(Math.round(q.cost*(1-sh)))} + ${tr('common.price_mo',{price:fmt$(pniMo({net:a.net,tier:q.tier,sh},0))})}`})}`)
+      +m(sh<1?tr('net_asks.pni_pays_half',{net:esc(n.name)}):tr('net_asks.pni_pays_all',{net:esc(n.name)}))+(q.why?`<p class="why">${q.why}</p>`:'');}
     return h;}
   const L=txLedger(n);if(L){const u=L.up&&NET[L.up],v={price:txFmt(L.pay),bw:fmtG(L.bw)};if(!net)h+=m(u?tr('net_ledger.pays_to',{...v,net:esc(u.name)}):tr('net_ledger.pays_far',v));
     if(L.peer>0)h+=m(tr('net_asks.peer_saves',{v:fmt$(L.peer)}));}

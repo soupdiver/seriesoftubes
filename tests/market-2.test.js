@@ -228,10 +228,50 @@ test('a peer whose traffic outgrows the exchange asks for a PNI; yes orders it a
   ev(`ACT.txAsk({id:'${a.id}',yes:true})`);
   const p = J(ev, 'S.pni');
   assert.deepEqual(p.map(x => [x.net, x.city, x.tier]), [[id, 'fra', q.tier]]);
-  assert.equal(ev('S.cash'), cash - q.cost, 'at the usual price');
+  assert.equal(ev('S.cash'), cash - q.cost / 2, 'at half the usual price: it pays the other half');
   assert.ok(p[0].ready > ev('S.day'), 'and lead time');
   assert.equal(askOf(ev, id), null);
   assert.equal(ev(`txMd('${id}')`), ev('TX_MOOD.yes'));
+  assert.deepEqual(errors, []);
+});
+
+// PNI cost sharing: the ranks are the game's own, so the test sets yours through tierLabel().
+test('a PNI a network asks for is shared: half each, all of it when you outrank the network, a hand order stays full; a reload keeps the share and repairs a bad one', t => {
+  const { ev, errors } = game(t);
+  const [a, b] = J(ev, "ixMembers('fra').map(id=>NET[id]).filter(n=>n.up&&n.up.length&&n.minPni>1&&n.pops.includes('fra')&&n.type!=='t1').map(n=>n.id)");
+  assert.ok(a && b, 'two networks that would ask for a PNI at Frankfurt');
+  const ask = (id, rank) => {
+    ev(`tierLabel=()=>'Tier ${rank}';S.peers['${id}@fra']=true;R.demTo['${id}']=NET['${id}'].minPni*3;S.day++`); decide(ev, id);
+    const r = askOf(ev, id), q = J(ev, `txAskPni(S.tx.ask.find(a=>a.net==='${id}'))`), cash = ev('S.cash');
+    assert.ok(r && q && !q.why, `${id} asks for a PNI that can be ordered`);
+    ev(`ACT.txAsk({id:'${r.id}',yes:true})`);
+    const p = J(ev, `S.pni.find(p=>p.net==='${id}')`);
+    ev(`S.pni.find(p=>p.net==='${id}').ready=S.day`);
+    return { paid: cash - ev('S.cash'), cost: q.cost, mo: ev(`pniMo(S.pni.find(p=>p.net==='${id}'),0)`), full: ev(`pniMo({net:'${id}',tier:${p.tier}},0)`), sh: p.sh };
+  };
+  // Your rank no better than its tier: half each.
+  const h = ask(a, ev(`txNetRank(NET['${a}'])`));
+  assert.deepEqual([h.paid, h.mo, h.sh], [h.cost / 2, h.full / 2, 0.5]);
+  // You outrank it: it pays all of it.
+  const rb = ev(`txNetRank(NET['${b}'])`);
+  assert.ok(rb > 1);
+  const o = ask(b, rb - 1);
+  assert.deepEqual([o.paid, o.mo, o.sh], [0, 0, 1]);
+  assert.equal(ev(`compute(),R.cost.pni`), h.mo, 'the bill counts only your part');
+  // A PNI you order yourself costs what it always did, whatever your rank.
+  const c = ev("NETS.find(n=>n.pops.includes('fra')&&!S.pni.some(p=>p.net===n.id)&&!txCust(n.id)&&pniMin(n.id)===0&&pniQuote('fra',n.id,0)&&!pniQuote('fra',n.id,0).why).id");
+  const cash = ev('S.cash'), cost = J(ev, `pniQuote('fra','${c}',0)`).cost;
+  ev(`ACT.pni({city:'fra',net:'${c}',tier:0})`);
+  const hand = J(ev, `S.pni.find(p=>p.net==='${c}')`);
+  ev(`S.pni.find(p=>p.net==='${c}').ready=S.day`);
+  assert.deepEqual([cash - ev('S.cash'), hand.sh, ev(`pniMo(S.pni.find(p=>p.net==='${c}'),0)`)], [cost, undefined, ev(`pniMo({net:'${c}',tier:0},0)`)]);
+  // Saved and loaded: the shares stay; a bad one is repaired (over 1 is all of it, nonsense is none).
+  const save = J(ev, 'packSave(S)');
+  ev(`S=migrate(JSON.parse(${lit(JSON.stringify(save))}));compute()`);
+  assert.deepEqual(J(ev, `[S.pni.find(p=>p.net==='${a}').sh,S.pni.find(p=>p.net==='${b}').sh]`), [0.5, 1]);
+  for (const p of save.pni) if (p.net === a) p.sh = 7; else if (p.net === b) p.sh = 'x';
+  ev(`S=migrate(JSON.parse(${lit(JSON.stringify(save))}));compute()`);
+  assert.deepEqual(J(ev, `[S.pni.find(p=>p.net==='${a}').sh,'sh' in S.pni.find(p=>p.net==='${b}')]`), [1, false]);
   assert.deepEqual(errors, []);
 });
 
