@@ -1,0 +1,127 @@
+# Tasks
+
+Before starting: the open questions in `design.md` are settled with the user, `v1-transit-customers` is archived, and
+the requirements it supersedes are re-cut as MODIFIED deltas here (design.md, Migration Plan).
+
+Every group that adds player-facing text adds it with `scripts/i18n-add.js` in English and all seven translations
+(see `add-strings`); `node scripts/i18n-check.js` must report "0 missing, 0 unused, 0 broken" at the end of each such
+group. Tests go in a new suite `tests/wholesale-2.test.js` (see `write-tests`): seeded Wholesale games, one test per
+behaviour, no wording or layout pins. Every new path asks `txOn()` first; no file under `60-features/8*-fed*`,
+`89-fedplay-*` or `relay/` changes.
+
+## 1. State and the ledger
+
+- [ ] 1.1 Extend `txNew()` and `txFix()` with `m`, `war`, `ask` and `ovr` (design §2); verify with tests that a v1
+      save without them loads with empty defaults, that a damaged save (mood 500, a grudge for an unknown network, a
+      cut for a seller that does not sell in that city, eight requests) loads repaired, and that `npm test` is green
+      with no seeded suite changed
+- [ ] 1.2 Create `60-features/45-net-ledger.js` with `TX_PERS`, `txPers()`, `txGrow()`, the size over time,
+      `thrIn()`/`thrOut()` and the mood helpers (event table, fade, clamp, sparse write and drop); verify with tests
+      that a network's personality is the same on two days of one game and that the weights per type hold over all
+      networks within a few points
+- [ ] 1.3 Add `txSeller()` and the cut-aware `txStreet()` to `42-transit-market.js` (no cut runs yet, so the street
+      price is v1's), and `txLedger(n)` (design §1); verify with tests that two networks of one size in one city on a
+      dear and a cheap seller differ in `pay` and gain, that `peer` grows with `R.demTo`, and that NET objects, `NSH`
+      and `CONE` are unchanged after a year of ledgers
+- [ ] 1.4 Add the "how they see you" block to the network panel (`93-ui/41-networks-tab.js`): personality word and
+      hint, mood, grudge with reason and date, pays per Gbps and to whom, the price or peering that would win it;
+      verify by hand at 1440 px and 360 px and through the game server's `network` read, and that a classic game shows
+      none of it
+- [ ] 1.5 Add the four new files' row to `docs/ARCHITECTURE.md` (the `60-features/` market files) and document the new
+      `S.tx` fields in `src/agent/30-docs.js`; verify `npm test -- tests/tooling.test.js` passes
+
+## 2. The monthly driver
+
+- [ ] 2.1 Implement `txLedgerDay(d)` from `txDay()`: the slot per network, candidates built once at load, mood fade,
+      grudge ends, the customer's service month (design §4, §5 steps 1 and 4); verify with tests that over 30 days
+      every candidate decides exactly once, that no day has more than twice the average, and that a classic game's
+      seeded run is identical before and after (no `Math.random` draw added)
+- [ ] 2.2 Grudges: start, effect on asking and buying, end (design §4); verify with a test that a network in a grudge
+      neither asks nor becomes a prospect and decides normally again after `gu`
+- [ ] 2.3 Measure: `npm run perf -- --base-ref origin/main` on the big-network fixture, plus a timing of a Wholesale
+      game with 30 transit customers over two simulated years; record both in the change's notes; anything slower
+      gets a reason or a fix
+
+## 3. Requests
+
+- [ ] 3.1 Create `60-features/46-net-asks.js`: peering when it fits (auto session when the policy admits it, counted
+      in the desk's tally; otherwise a `peer` request), PNI when traffic passes `minPni`, caps, expiry, `na` (design §5
+      step 5, §6); verify with tests that under Open a fitting network gets a session the same day with no request,
+      that under Selective a network under the bar files a request, that a Tier 1 never asks at an exchange, that at
+      most `TX_ASK` wait, and that an expired request lowers mood and silences the network for 90 days
+- [ ] 3.2 Make transit prospects come from the ledger: `txRound()` keeps its housekeeping and loses its selection,
+      the driver opens v1 offers under `TX_OPEN`, and the reason line names the seller, its price and the saving;
+      verify with tests that at the street price a network on a dear seller becomes a prospect and one on a cheap
+      seller does not, that a grudge blocks it, and that v1's eligibility tests still pass
+- [ ] 3.3 Add the action `txAsk {id, yes}` in `90-actions/54-wholesale.js` (peering yes: session or exception; PNI yes:
+      `pniQuote`/`pniPlace` as a hand order, `why` keeps it open; no: mood and `na`), classify it in
+      `src/agent/20-commands.js`; verify with tests for each answer, including a PNI request with no free port, and
+      `npm test -- tests/tooling.test.js`
+- [ ] 3.4 Show requests in the Deals tab and in Transit Authority (network, city, what, why, Accept, Decline) and the
+      open request in the network panel; add the CHANGELOG bullet under `## [Unreleased]` for networks that act on
+      their own; verify by hand at 1440 px and 360 px (portrait and landscape) and through the game server's `panel`
+      read
+
+## 4. Sellers fight back
+
+- [ ] 4.1 Create `60-features/47-price-cuts.js`: `txLoss()` from `txAnswer(o, true)`, steps, the largest cut, holding
+      and easing (design §8); fold cuts into the daily price table; verify with tests that two losses to one seller in
+      one city within a year cut its price there one step and lower that city's street price and quotes, that no
+      other city moves, that the cut stops at 30%, that it eases a step after a quiet year, and that the player's
+      `transitMo()` and `fedCeil()` there are unchanged
+- [ ] 4.2 Log lines for a new or deeper cut and for easing; a line in the city panel's Transit tab (who, how much,
+      since); a "price cuts" section in Transit Authority with "go there"; verify by hand at 1440 px and 360 px
+
+## 5. Renewal and haggles
+
+- [ ] 5.1 Change `clFair()`'s `tcust` branch to `txRenewPrice()` (signed price, or today's quote when higher; a hike
+      over 15% lowers mood) (design §7); verify with tests that a quiet renewal after a deeper undercut keeps the signed
+      price, that a renewal after a shallower one renews higher and lowers mood, and that a v1 customer keeps its
+      signed rate after loading
+- [ ] 5.2 Add `txHaggle(b)` in `clDay()` for `tcust` (the alternative, the player's own quote, `thrOut`, the
+      personality's habit, `CL_HAG_MAX`); answers through `renewMatch`/`renewMeet`/`renewLet` with mood; verify with
+      tests that a price hunter facing a rival cut asks for the alternative, that one facing a deeper player undercut
+      asks for the player's price, that a loyal one mostly does not, and that matching renews at the ask
+- [ ] 5.3 Extend `txRenew()` with the departures in order (peer, service under the personality's floor, cheaper
+      seller, a touchy network's hike grudge), each naming its reason; verify with tests for each departure, and that a
+      cheaper seller mid-term changes nothing until the term ends
+
+## 6. Disputes and exceptions
+
+- [ ] 6.1 Create `60-features/48-peering-disputes.js` with `txCond()`, `txMiss()`, `txMyMix()` and `txPair()` copied
+      from Multimode's shapes (design §9, §10); verify with a test that `txPair()` gives the ratio `fedPair()` would
+      give for the same traffic and mixes, without loading any Multimode state
+- [ ] 6.2 Drift: notice, withdrawal at the next decision, start, end (design §9); `txDark()` in `txRefuses()`,
+      `peerOk()` (reason), the PNI exits in `compute()` and `pniMo()`; verify with tests that a big selective network
+      receiving far more than it sends gives notice, that a small swing or an open network does nothing, that fixing
+      the ratio withdraws the notice, that after notice its sessions end and its PNI carries nothing and bills 0, and
+      that both come back after the dispute
+- [ ] 6.3 The player's depeer `txDepeer {net}` with its preview, and exceptions `txExcept {net, clear}`, in
+      `90-actions/54-wholesale.js`, classified in the agent facade; the order in `txRefuses()` (customer, dark,
+      exception, policy); verify with tests that depeering a price hunter whose gain wins makes it a prospect the same
+      day, that depeering a touchy one starts a grudge, that no depeer is offered for a Tier 1 or content network, and
+      that taking an exception back restores the policy; `npm test -- tests/tooling.test.js`
+- [ ] 6.4 Notices, disputes, grudges and exceptions in Transit Authority (each with its date and an undo for
+      exceptions), the depeered mark on a PNI row, the depeer button and preview in the network panel, log lines;
+      verify by hand at 1440 px and 360 px and through the game server's `panel` and `network` reads
+
+## 7. Play it
+
+- [ ] 7.1 Run the whole fast tier and the slow tier (`npm test`, `npm test -- --slow`), including the route-cache and
+      routing-equivalence suites once on a Wholesale game with a dispute running; all green
+- [ ] 7.2 Measure again on the big-network fixture and the Wholesale game of 2.3 and record both tables in the
+      change's notes and the summary
+- [ ] 7.3 Play one seeded Wholesale game through the game server for five years, once Open and once Selective, and
+      write down in the change's notes: prospects, requests, haggles, departures by reason, price cuts by city, and
+      disputes per year, and transit revenue against the transit bill; adjust the constants once if the market is
+      clearly off
+- [ ] 7.4 Hand the game to the user to play in the browser (`npm run dev`) and collect what felt good and what did
+      not
+
+## Workflow follow-up
+
+- Archive `v1-transit-customers` before applying this change, and re-cut the superseded requirements as MODIFIED
+  deltas of `transit-customers` (design.md, Migration Plan).
+- Archive this change once the user has played it and the open notes are settled.
+- The separate change for the base game's fixed fees and regional multipliers, and the look at prospect pacing,
+  follow after play.
