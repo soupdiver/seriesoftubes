@@ -21,6 +21,8 @@ const onIx=(n,c)=>CITY[c].au&&n.auIx?inIxList(n.auIx,c):n.ix==='ALL'||Array.isAr
 function ixMembers(c){if(XIXM[c])return XIXM[c].members.slice();if(S.myIx[c])return S.myIx[c].members.slice();if(!CITY[c].ix)return [];return (IX_MEM[c]||(IX_MEM[c]=NETS.filter(n=>onIx(n,c)).map(n=>n.id))).slice();}
 // A city exchange's members only depend on the networks, which are fixed after load.
 const IX_MEM={};
+// ixMembers(c).includes(id) without the copy, for the ones that ask about one network at every exchange.
+const ixMember=(c,id)=>XIXM[c]?XIXM[c].members.includes(id):S.myIx[c]?S.myIx[c].members.includes(id):!!CITY[c].ix&&!!NET[id]&&onIx(NET[id],c);
 // LAG: several identical ports bundled into one logical link. Flow hashing is never perfectly even, so a bundle carries ~95% of the sum.
 const LAG_MAX=8;
 /* A PNI bundle grows with the routers it lands on (#323): eight members per router at the POP, so a PNI fatter than eight
@@ -44,17 +46,18 @@ const txRefuses=id=>{if(!txOn())return false;const n=NET[id];if(!n)return false;
   const p=ppol();return p==='closed'||p==='selective'&&n.share<TX_BAR[S.tx.bar];};
 // The route servers work under Open, and in a Wholesale game under Selective too (txRefuses takes out the small ones).
 const rsPol=()=>ppol()==='open'||ppol()==='selective'&&txOn();
+// One member's session with you at an exchange. tx and rs are the exchange's: txOn(), and its route server under your policy.
+function ixSes(c,id,tx,rs){const n=NET[id];if(tx&&txRefuses(id))return false;
+  return !!(S.peers[id+'@'+c]&&!snub(id,c)&&!(isRemote(c)&&noRemote(id))||rs&&n.pol==='open'||S.myIx[c]&&(n.pol==='open'||n.pol==='selective'));}
 function ixSessions(c){
   const s=new Set(); if(S.ixp[c]===undefined)return s;
   const tx=txOn(),rs=S.rs[c]&&rsPol();
-  for(const id of ixMembers(c)){const n=NET[id];
-    if(tx&&txRefuses(id))continue;
-    if(S.peers[id+'@'+c]&&!snub(id,c)&&!(isRemote(c)&&noRemote(id)))s.add(id);
-    else if(rs&&n.pol==='open')s.add(id);
-    else if(S.myIx[c]&&(n.pol==='open'||n.pol==='selective'))s.add(id);}
+  for(const id of ixMembers(c))if(ixSes(c,id,tx,rs))s.add(id);
   if(S.fed)fedIxSes(c,s);
   return s;
 }
+// ixSessions(c).has(id) for one network, without working out everyone else's (another player's comes from fedIxSes()).
+const ixSesHas=(c,id)=>{const n=NET[id];return !!n&&S.ixp[c]!==undefined&&(n.fed?ixSessions(c).has(id):ixMember(c,id)&&ixSes(c,id,txOn(),S.rs[c]&&rsPol()));};
 function t1Club(){
   const miss=[];const pops=Object.keys(S.pops).length;
   if(regionsCount()<3)miss.push(tr('exchanges.pops_on_3_continents'));

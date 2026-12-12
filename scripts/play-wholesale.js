@@ -69,7 +69,7 @@ const WATCH = String.raw`(()=>{const P=window.__pw={years:[],asks:new Map(),mine
       trG:Math.round(Object.values(R.useT||{}).reduce((a,b)=>a+b,0)),
       // Your content share (per mille, as disputes see it) and the closest a big peer came to giving notice: what you
       // send it over what it allows (snd / maxRatio / TX_DRIFT), the highest.
-      mix:txMyMix().content,drift:Math.round(100*Math.max(0,...[...txFreeD()].map(id=>NET[id]).filter(n=>n&&txBigSel(n)).map(n=>{const p=txPair(n);return p.out>=1000?p.snd/txCond(n,txPniLit(n.id)).maxRatio/TX_DRIFT:0;})))/100,
+      mix:txMyMix().content,drift:Math.round(100*Math.max(0,...[...txFree()].map(id=>NET[id]).filter(n=>n&&txBigSel(n)).map(n=>{const p=txPair(n);return p.out>=1000?p.snd/txCond(n,txPniLit(n.id)).maxRatio/TX_DRIFT:0;})))/100,
       // What customers pay against your own price for transit in their city (the cheapest seller there at list price, a Gbps).
       mgn:Math.round(100*txCusts().reduce((a,b)=>a+b.bw*b.rate,0)/Math.max(1,txCusts().reduce((a,b)=>a+b.bw*(txPx().q[b.city]||[1])[0],0)))/100,
       viaT:Math.round(100*Object.values(R.useT||{}).reduce((a,b)=>a+b,0)/Math.max(1,R.served))});P.next();};

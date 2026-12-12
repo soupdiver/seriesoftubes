@@ -67,7 +67,7 @@ function txLedger(n){const id=n.id,mc=txCity(n),c=mc||n.pops[0];if(!c||!R)return
   let pay=up?txSeller(up,c,bw):st;if(txPers(id).k==='qual'&&pay>st)pay=st+(pay-st)/2;
   const sf=sfOf(R,c),dem=R.demTo[id]||0,sv=Math.min(bw,dem),
     mine=mc&&txKind(n)&&lvl()>=BIZ_T.tcust.lv&&reachSolo()>0.99&&sf>=TX_SF?txQuote(c,bw,id):null,
-    peer=txPeerFits(n,dem)?sv*pay:0,pni=n.minPni>0&&dem>=n.minPni&&Object.keys(S.ixp).some(x=>ixCity(x)===c&&ixSessions(x).has(id));
+    peer=txPeerFits(n,dem)?sv*pay:0,pni=n.minPni>0&&dem>=n.minPni&&Object.keys(S.ixp).some(x=>ixCity(x)===c&&ixSesHas(x,id));
   return {c,bw,up,pay,st,mine,peer,pni,sf,g:{tx:mine!=null&&pay>0?1-mine/pay:null,peer:peer>0?sv/bw:null}};}
 // Would it peer with you at all: txPeerFits() in 48-peering-disputes.js, by its conditions.
 
@@ -77,9 +77,6 @@ let TXL=null;
 function txCands(){const k=txSalt();if(TXL&&TXL.s===S&&TXL.k===k)return TXL.b;const b=Array.from({length:TX_SLOT},()=>[]);
   for(const n of NETS)if(!n.fed&&(n.up&&n.up.length||n.pol==='restrictive'||n.pol==='selective'&&n.share>=TX_BIG))b[(TX_SLOT-txH(n.id,'slot')%TX_SLOT)%TX_SLOT].push(n);
   TXL={s:S,k,b};return b;}
-// Who reaches you for free (txFree()), once a day and only on a day someone asks.
-let TXF=null;
-const txFreeD=()=>TXF&&TXF.s===S&&TXF.d===S.day?TXF.f:(TXF={s:S,d:S.day,f:txFree()}).f;
 // From txDay(): the networks whose day it is ((d + slot) % TX_SLOT === 0).
 function txLedgerDay(d){if(!txOn())return;if(!S.tx.sl)S.tx.sl=txSalt();
   for(const n of txCands()[d%TX_SLOT])if(!merged(n.id))txDecide(n,d);}

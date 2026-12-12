@@ -42,7 +42,7 @@ function setup(ev) {
 // Your content share (per mille), with one hosting customer sized for it; then a month of its traffic at g Gbps.
 const mix = (ev, c) => ev(`S.biz=S.biz.filter(b=>b.name!=='Host');{const e=Object.values(R.cityEye).reduce((a,b)=>a+b,0);
   if(${c})S.biz.push({id:uid(),city:'fra',name:'Host',type:'host',bw:e*${c}/(1000-${c}),rate:1,since:S.day,te:S.day+365,mood:100,reqs:[]});}txMyMix().content`);
-const decide = (ev, id, g) => ev(`compute();R.demTo['${id}']=${g};TXF=null;txDecide(NET['${id}'],S.day)`);
+const decide = (ev, id, g) => ev(`compute();R.demTo['${id}']=${g};txDecide(NET['${id}'],S.day)`);
 
 test('a restrictive Tier 1 you send mostly content gives notice; an eyeball-heavy player keeps peering', () => {
   const { ev, errors } = load();
@@ -131,7 +131,7 @@ function setup(ev) {
 function member(ev, k) {
   const id = ev(`(()=>{for(let i=0;i<50;i++){S.tx.sl='salt'+i;const id=ixMembers('ams').find(id=>txDepKind(NET[id])&&NET[id].pol==='open'&&txPers(id).k==='${k}');if(id)return id;}})()`);
   assert.ok(id, k);
-  ev(`S.peers['${id}@ams']=true;TXF=null;compute()`);
+  ev(`S.peers['${id}@ams']=true;compute()`);
   assert.equal(ev(`ixSessions('ams').has('${id}')`), true);
   return id;
 }
@@ -189,7 +189,7 @@ test('letting in a network the policy refuses makes it peer, and taking it back 
   assert.deepEqual(J(ev, `S.tx.ovr['${a}']`), { k: 'peer', d: ev('S.day') });
   assert.equal(ev(`ixSessions('ams').has('${a}')`), true, 'it peers despite the policy');
   // The other asks to peer (its traffic would save it more than it needs) and you say yes.
-  ev(`R.demTo['${b}']=5000;TXF=null;txDecide(NET['${b}'],S.day)`);
+  ev(`R.demTo['${b}']=5000;txDecide(NET['${b}'],S.day)`);
   assert.equal(ev(`txLetCan(NET['${b}'])`), false, 'while its request waits, the answer is the way in');
   ev(`ACT.txAsk({id:S.tx.ask.find(x=>x.net==='${b}').id,yes:true})`);
   assert.deepEqual(J(ev, `S.tx.ovr['${b}']`), J(ev, `S.tx.ovr['${a}']`), 'the same exception');
@@ -230,6 +230,27 @@ test('taking a depeer back restores what the policy says', () => {
   assert.equal(ev(`ixSessions('ams').has('${id}')`), true, 'it peers again');
   ev(`ACT.peerPol({p:'closed',ok:1})`);
   assert.equal(ev(`ixSessions('ams').has('${id}')`), false, 'as the policy allows');
+  assert.deepEqual(errors, []);
+});
+
+test('asked about one network, sessions, members and who reaches you for free are what the whole lists say', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  // Every exchange in Frankfurt and Amsterdam and a remote port in London, sessions with half the members, two route
+  // servers; then a transit customer, a dispute (with a PNI), a notice, your depeer and your exception.
+  ev(`for(const x of [...ixIdsIn('fra'),...ixIdsIn('ams'),'lon'])if(S.ixp[x]===undefined)S.ixp[x]=1;S.rs.ams=S.rs.fra=true;
+    for(const c in S.ixp)for(const id of ixMembers(c))if(hstr(id+c)%2)S.peers[id+'@'+c]=true;
+    {const [a,b,c,d,e]=ixMembers('ams').filter(id=>NET[id].up&&NET[id].up.length&&!NET[id].fed&&id!=='tng');
+     S.biz.push({id:uid(),city:'fra',name:NET[a].name,type:'tcust',net:a,bw:10,rate:1,since:S.day,te:S.day+365,mood:100,reqs:[]});
+     S.tx.m[b]={md:-30,gu:S.day+90,gw:'ratio'};S.pni.push({id:'pd',city:'fra',net:b,tier:1,ready:0});
+     S.tx.m[c]={md:-5,gu:S.day+200,gw:'vol',ga:S.day+20};S.tx.ovr[d]={k:'cut',d:S.day};S.tx.ovr[e]={k:'peer',d:S.day};}compute()`);
+  assert.equal(ev("isRemote('lon')"), true);
+  const r = J(ev, `(()=>{const bad=[],free={};for(const p of ['open','selective','closed']){S.ppol=p;const f=txFree();free[p]=f.size;
+    for(const {id} of NETS){if(txFreeOf(id)!==f.has(id))bad.push([p,id,'free']);
+      for(const c in S.ixp){if(ixMember(c,id)!==ixMembers(c).includes(id))bad.push([p,id,c,'member']);if(ixSesHas(c,id)!==ixSessions(c).has(id))bad.push([p,id,c,'session']);}}}
+    return {bad,free};})()`);
+  assert.deepEqual(r.bad, []);
+  assert.ok(r.free.open > r.free.selective && r.free.selective > r.free.closed && r.free.closed > 10, JSON.stringify(r.free));
   assert.deepEqual(errors, []);
 });
 })();

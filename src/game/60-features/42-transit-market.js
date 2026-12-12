@@ -72,9 +72,9 @@ function txPx(force){if(!force&&TXPX&&TXPX.s===S&&TXPX.d===S.day)return TXPX;con
     if(!(g in fr))fr[g]=sell.reduce((a,n)=>Math.min(a,n.price*((n.far&&n.far[g])||1)),Infinity);return fr[g]*regionMult(c)*pm;};
   for(const n of sell){for(const c of n.pops)put(n,c);if(n.premOnly)for(const c of n.premOnly)if(!n.pops.includes(c))put(n,c);}
   // w: the running cuts by city, [seller, cut] (S.tx.war); a change to a cut calls txPx(true).
-  const w={},W=(S.tx&&S.tx.war)||{};for(const k in W)if(W[k].p>0){const [s,c]=k.split('|');(w[c]||(w[c]=[])).push([s,W[k].p]);}
+  const w={},W=(S.tx&&S.tx.war)||{},t={w},sz=txSize(TX_REF);for(const k in W)if(W[k].p>0){const [s,c]=k.split('|');(w[c]||(w[c]=[])).push([s,W[k].p]);}
   for(const C of CITIES){const x=q[C.id];if(!x){const f=far(C.id);q[C.id]=[f,null,f];}else if(x[2]===Infinity)x[2]=far(C.id);
-    const v=p[C.id]=q[C.id][0]*txSize(TX_REF)*(1-txCutIn({w},C.id,null));if(!C.off){lo=Math.min(lo,v);hi=Math.max(hi,v);}}
+    const v=p[C.id]=q[C.id][0]*sz*(1-txCutIn(t,C.id,null));if(!C.off){lo=Math.min(lo,v);hi=Math.max(hi,v);}}
   return TXPX={s:S,d:S.day,q,p,lo,hi,w};}
 // Live transit customers, and the one of a network. compute() and ixSessions() ask often: kept by S.biz's identity and
 // length (it only grows by push and shrinks by filter, which makes a new list).

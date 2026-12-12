@@ -32,7 +32,7 @@ function txMyMix(){const e=Object.values((R&&R.cityEye)||{}).reduce((a,b)=>a+b,0
    it, by the two mixes; ratio ×100 the larger over the smaller; snd ×100 out over in (only you sending too much counts:
    the receiving network carries it); shared: your exchanges it is a member of. */
 function txPair(n){const dem=(R&&R.demTo&&R.demTo[n.id])||0,inM=Math.round(dem*1000),m=txMyMix(),outM=Math.round(inM*(m.content+100)/(txCont(n)+100));
-  const shared=Object.keys(S.ixp).filter(x=>ixMembers(x).includes(n.id)).length;
+  const shared=Object.keys(S.ixp).filter(x=>ixMember(x,n.id)).length;
   return {in:inM,out:outM,mbps:Math.max(inM,outM),ratio:Math.min(100000,Math.round(Math.max(inM,outM)*100/Math.max(1,Math.min(inM,outM)))),snd:Math.min(100000,Math.round(outM*100/Math.max(1,inM))),shared};}
 // You as its conditions see you: what you send it counts towards its minimum only as far as it pulls from you.
 const txMe=p=>({mbps:p.in,ratio:p.snd,shared:p.shared});
@@ -51,7 +51,7 @@ const txPniLit=id=>S.pni.some(p=>p.net===id&&pniOn(p));
 function txOff(n,strict){const p=txPair(n),c=txCond(n,txPniLit(n.id)),h=strict?1:TX_DRIFT;
   if(p.out>=1000&&p.snd>c.maxRatio*h)return 'ratio';return p.in*(strict?1:2)<c.minMbps?'vol':null;}
 // Step 3 of txDecide(): a big network that peers with you and finds the traffic off gives notice.
-function txDrift(n,L,d){const id=n.id;if(!txBigSel(n)||txDark(id)||txCust(id)||!txFreeD().has(id))return;const w=txOff(n,false);if(!w)return;
+function txDrift(n,L,d){const id=n.id;if(!txBigSel(n)||txDark(id)||txCust(id)||!txFreeOf(id))return;const w=txOff(n,false);if(!w)return;
   if(!txGrudgeStart(id,w,d+TX_NOTICE))return;
   toast(tr('peering_disputes.notice',{net:esc(n.name),date:dateStr(d+TX_NOTICE),want:txWant(n,w)}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id}}]);}
 // Step 2: a notice running and the traffic fits again: it is withdrawn.
@@ -74,7 +74,7 @@ function txDarkWhy(id){const o=S.tx.ovr[id],e=txGrudge(id);
 // Networks you may depeer: they buy transit from someone (never a Tier 1, content or paid network), are not your
 // customer, not already depeered, and reach you for free today (a session or a PNI).
 const txDepKind=n=>!!(n&&!n.fed&&n.up&&n.up.length&&n.type!=='t1'&&n.type!=='cdn'&&n.pol!=='paid'&&!merged(n.id));
-const txDepCan=n=>txOn()&&txDepKind(n)&&!txCust(n.id)&&!txDark(n.id)&&(S.pni.some(p=>p.net===n.id)||Object.keys(S.ixp).some(c=>ixSessions(c).has(n.id)));
+const txDepCan=n=>txOn()&&txDepKind(n)&&!txCust(n.id)&&!txDark(n.id)&&txFreeOf(n.id);
 // What a depeer would do, worked out as the policy preview does (txPrev()), plus its PNIs that go dark and whether it
 // would hold a grudge (by txGrudgeStart()'s rule, after the mood falls).
 function txDepPreview(id){const o=S.tx.ovr,had=o[id],v=txPrev(()=>{o[id]={k:'cut',d:S.day};},()=>{if(had)o[id]=had;else delete o[id];});
@@ -86,12 +86,12 @@ function txDepModal(n,v){const nm=esc(n.name);
   <p class="note">${v.grudge?tr('peering_disputes.dep_grudge',{net:nm}):tr('peering_disputes.dep_may_buy',{net:nm})}</p>
   <div class="btns">${btn(tr('peering_disputes.depeer'),'txDepeer',{net:n.id,ok:1},'pink')}${btn(tr('common.cancel'),'closeModal',{},'ghost')}</div>`;}
 // The depeer itself: an exception, the mood and maybe a grudge, then it decides at once (a price hunter whose gain wins
-// asks to buy the same day). TXF: who reaches you for free changed.
-function txDepGo(n){const id=n.id;S.tx.ovr[id]={k:'cut',d:S.day};const g=txHurt(id,'dep');TXF=null;txDecide(n,S.day);
+// asks to buy the same day).
+function txDepGo(n){const id=n.id;S.tx.ovr[id]={k:'cut',d:S.day};const g=txHurt(id,'dep');txDecide(n,S.day);
   const v={net:esc(n.name)};toast(g?tr('peering_disputes.you_depeered_grudge',v):tr('peering_disputes.you_depeered',v),'');}
 // Taking an exception back: a network let in goes back to what the policy says (and minds it), one you depeered peers
 // again as the policy allows.
-function txExceptOff(id){const o=S.tx.ovr[id];if(!o)return;delete S.tx.ovr[id];TXF=null;const nm=esc(NET[id].name);
+function txExceptOff(id){const o=S.tx.ovr[id];if(!o)return;delete S.tx.ovr[id];const nm=esc(NET[id].name);
   if(o.k==='peer'){txMood(id,'back');toast(tr('peering_disputes.let_in_back',{net:nm}),'');}else toast(tr('peering_disputes.cut_back',{net:nm}),'good');}
 // Letting one network in that your policy turns away (requests do it when you say yes; the panel does it by hand, and
 // not while its request to peer waits there with the same answer).

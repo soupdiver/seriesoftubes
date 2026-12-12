@@ -32,5 +32,5 @@ const DISPUTE = (ga) => String.raw`(()=>{const ses=id=>Object.keys(S.ixp).some(x
     let_=NETS.find(n=>{if(n.fed||bad(n.id)||lit.includes(n.id)||!txLetCan(n))return false;S.tx.ovr[n.id]={k:'peer',d:S.day};if(ses(n.id))return true;delete S.tx.ovr[n.id];return false;}).id;
   S.tx.m[pni]={md:-30,gu:S.day+180,gw:'ratio'};
   S.tx.m[ix]={md:-10,gu:${ga}+180,gw:'vol',ga:${ga}};
-  TXF=null;window.__D={pni,ix,let:let_};return JSON.stringify(__D);})()`;
+  window.__D={pni,ix,let:let_};return JSON.stringify(__D);})()`;
 module.exports = { BUILD, DISPUTE };
