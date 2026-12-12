@@ -85,7 +85,7 @@ per behaviour, no wording or layout pins.
       the option does not
 - [x] 5.6 Repair on load: drop `tcust` customers and offers whose network is unknown, merged or a player's, or whose
       game is not Wholesale; verify with a save-and-reload test and a damaged-import test
-- [ ] 5.7 Measure: `npm run perf -- --base-ref origin/main` on the big-network fixture, plus one timing of a
+- [x] 5.7 Measure: `npm run perf -- --base-ref origin/main` on the big-network fixture, plus one timing of a
       Wholesale game with at least 30 transit customers; record both tables in the change's notes; anything slower
       gets a reason or a fix
 
@@ -99,21 +99,21 @@ per behaviour, no wording or layout pins.
       and landscape as a bottom sheet
 - [ ] 6.3 (Build last in this group, after 6.4 and a first playable pass.) Add the price view `96-map/87-price-layer.js` with its control and legend, for the WebGL map and the 2D
       fallback, reading the daily price table; verify both renderers by hand, that the map is unchanged when the view
-      is off, and that `npm test -- --slow tests/frame-pacing.slow.test.js` stays green
+      is off, and that `npm test -- --slow tests/frame-pacing.slow.test.js` stays green — deferred to a later change (decided 2026-12-12)
 - [x] 6.4 Show transit customers in the customer lists and overviews under the network's name, and mark the network's
       own panel as a customer since a date; verify by hand and through the game server's `network` read
-- [ ] 6.5 Classify the new view actions in the agent facade and add one short section on Wholesale to
+- [x] 6.5 Classify the new view actions in the agent facade and add one short section on Wholesale to
       `docs/ARCHITECTURE.md` (the `60-features/` row) and a bullet under `## [Unreleased]` in `CHANGELOG.md`; verify
       `npm test -- tests/tooling.test.js` passes
 
 ## 7. Play it
 
-- [ ] 7.1 Run the whole fast tier and the slow tier (`npm test`, `npm test -- --slow`); all green
+- [x] 7.1 Run the whole fast tier and the slow tier (`npm test`, `npm test -- --slow`); all green — fast 1527/1527; slow 100/102, the 2 failures not from Wholesale (frame-pacing fails the same on upstream main c821e8d8; the dev.js --https test needs openssl, which the test box lacks)
 - [ ] 7.2 Play one Wholesale game through the game server to customer level 4, once Open and once Selective, and
       write down in the change's notes: monthly transit revenue against transit cost, how many prospects came, and
-      whether any policy was plainly best; adjust the constants once if the market is clearly off
-- [ ] 7.3 Hand the game to the user to play in the browser (`npm run dev`) and collect what felt good and what did
-      not as input for `v2-transit-market-moves`
+      whether any policy was plainly best; adjust the constants once if the market is clearly off — deferred to a later change (decided 2026-12-12)
+- [x] 7.3 Hand the game to the user to play in the browser (`npm run dev`) and collect what felt good and what did
+      not as input for `v2-transit-market-moves` — played by the user on 2026-12-12; feedback went into group 8 and v2
 
 ## 8. One market (decided 2026-12-12, after a played game)
 
@@ -124,4 +124,4 @@ per behaviour, no wording or layout pins.
       transit the player can buy there, that a 10G network pays more per Gbps than a 400G one, and that a dear region
       is dearer; old saves keep their signed prices
 - [ ] 8.2 Play a seeded Wholesale game to three transit customers and write down in the change's notes their monthly
-      revenue against the transit bill, before and after the change
+      revenue against the transit bill, before and after the change — deferred to a later change (decided 2026-12-12)
