@@ -7694,6 +7694,8 @@
 "toasts.nc_mute_topic":"Only log these from now on: {topic}",
 "toasts.nc_muted":"<b>{topic}</b> now only go to the NOC log. Change it in Settings.",
 "traceroute.a_peer_s_customers_come_after":"a peer’s customers come after direct peers, before transit",
+"traceroute.a_transit_customer_s_customers_come":"your transit customer’s customers come after direct peers, ahead of a peer’s customers and transit",
+"traceroute.a_transit_customer_s_port_beats":"your transit customer’s own port beats peering and transit",
 "traceroute.across_the_ix_switch":"across the {ix} switch",
 "traceroute.as_path_path":"<b>AS path:</b> {path}",
 "traceroute.bh_why":"{city} has no fiber to your backbone, so it goes through orbit and lands at {dish} (+{ms} ms round trip).",

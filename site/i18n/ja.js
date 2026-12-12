@@ -7696,6 +7696,8 @@
 "toasts.nc_mute_topic":"今後はログだけ：{topic}",
 "toasts.nc_muted":"<b>{topic}</b>は今後NOCログにだけ届きます。設定で変更できます。",
 "traceroute.a_peer_s_customers_come_after":"ピアの顧客は、直接のピアより後、トランジットより先",
+"traceroute.a_transit_customer_s_customers_come":"トランジット顧客の顧客は、直接のピアより後、ピアの顧客やトランジットより先",
+"traceroute.a_transit_customer_s_port_beats":"トランジット顧客自身のポートは、ピアリングやトランジットより優先",
 "traceroute.across_the_ix_switch":"{ix}のスイッチを経由",
 "traceroute.as_path_path":"<b>ASパス：</b>{path}",
 "traceroute.bh_why":"{city}からバックボーンへの光ファイバーがないので、軌道を経由して{dish}に降ります（往復+{ms} ms）。",

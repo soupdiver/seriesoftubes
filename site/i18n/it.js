@@ -7693,6 +7693,8 @@
 "toasts.nc_mute_topic":"D’ora in poi solo nel registro: {topic}",
 "toasts.nc_muted":"<b>{topic}</b> ora vanno solo nel registro del NOC. Puoi cambiarlo nelle Impostazioni.",
 "traceroute.a_peer_s_customers_come_after":"i clienti di un peer vengono dopo i peer diretti e prima del transit",
+"traceroute.a_transit_customer_s_customers_come":"i clienti del tuo cliente di transit vengono dopo i peer diretti e prima dei clienti di un peer e del transit",
+"traceroute.a_transit_customer_s_port_beats":"la porta del tuo cliente di transit batte il peering e il transit",
 "traceroute.across_the_ix_switch":"attraverso lo switch di {ix}",
 "traceroute.as_path_path":"<b>AS path:</b> {path}",
 "traceroute.bh_why":"{city} non ha fibra verso il tuo backbone, quindi passa dall’orbita e atterra a {dish} (+{ms} ms andata e ritorno).",

@@ -7695,6 +7695,8 @@
 "toasts.nc_mute_topic":"Ab jetzt nur noch ins Log: {topic}",
 "toasts.nc_muted":"<b>{topic}</b> landen jetzt nur noch im NOC-Log. Ändern kannst du das in den Einstellungen.",
 "traceroute.a_peer_s_customers_come_after":"die Kunden eines Peers kommen nach direkten Peers und vor Transit",
+"traceroute.a_transit_customer_s_customers_come":"die Kunden deines Transit-Kunden kommen nach direkten Peers, vor den Kunden eines Peers und vor Transit",
+"traceroute.a_transit_customer_s_port_beats":"der eigene Port deines Transit-Kunden schlägt Peering und Transit",
 "traceroute.across_the_ix_switch":"über den Switch des {ix}",
 "traceroute.as_path_path":"<b>AS-Pfad:</b> {path}",
 "traceroute.bh_why":"{city} hat keine Glasfaser zu deinem Backbone, also geht es durch den Orbit und landet in {dish} (+{ms} ms Round Trip).",

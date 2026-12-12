@@ -7695,6 +7695,8 @@
 "toasts.nc_mute_topic":"이제부터 로그에만: {topic}",
 "toasts.nc_muted":"<b>{topic}</b> 알림은 이제 NOC 로그에만 남습니다. 설정에서 바꿀 수 있습니다.",
 "traceroute.a_peer_s_customers_come_after":"피어의 고객은 직접 피어 다음, 트랜짓보다 앞서요",
+"traceroute.a_transit_customer_s_customers_come":"내 트랜짓 고객의 고객은 직접 피어 다음, 피어의 고객과 트랜짓보다 앞서요",
+"traceroute.a_transit_customer_s_port_beats":"내 트랜짓 고객의 포트는 피어링과 트랜짓보다 앞서요",
 "traceroute.across_the_ix_switch":"{ix} 스위치를 거쳐",
 "traceroute.as_path_path":"<b>AS 경로:</b> {path}",
 "traceroute.bh_why":"{city}에는 백본으로 가는 광섬유가 없어서, 궤도를 거쳐 {dish}에 내려와요 (왕복 +{ms} ms).",

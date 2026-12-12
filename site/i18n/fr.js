@@ -7693,6 +7693,8 @@
 "toasts.nc_mute_topic":"Désormais seulement au journal : {topic}",
 "toasts.nc_muted":"<b>{topic}</b> vont désormais seulement au journal du NOC. Modifiable dans les Réglages.",
 "traceroute.a_peer_s_customers_come_after":"les clients d’un peer passent après les peers directs, avant le transit",
+"traceroute.a_transit_customer_s_customers_come":"les clients de ton client transit passent après les peers directs, avant les clients d’un peer et le transit",
+"traceroute.a_transit_customer_s_port_beats":"le port de ton client transit passe avant le peering et le transit",
 "traceroute.across_the_ix_switch":"via le switch de {ix}",
 "traceroute.as_path_path":"<b>AS path :</b> {path}",
 "traceroute.bh_why":"{city} n’a pas de fibre vers ton backbone, donc ça passe par l’orbite et atterrit à {dish} (+{ms} ms aller-retour).",
