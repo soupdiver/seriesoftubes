@@ -42,8 +42,9 @@ const txMe=p=>({mbps:p.in,ratio:p.snd,shared:p.shared});
 const txPeerFits=n=>!txDark(n.id)&&(n.pol==='open'||n.pol==='selective'&&!txMiss(txCond(n),txMe(txPair(n))).length);
 
 /* ---------- drift: notice, withdrawal, dispute (design §9) ---------- */
-// Dark to you: a grudge in effect (its dispute, or yours) or depeered by you. One flag check in a classic game.
-const txDark=id=>{if(!txOn())return false;const e=S.tx.m[id],o=S.tx.ovr[id];return !!(o&&o.k==='cut'||e&&e.gu>S.day&&!(e.ga>S.day));};
+// Dark to you: in a dispute in effect (it depeered you) or depeered by you: sessions are really down. Any other grudge
+// only raises your price (thrIn()). One flag check in a classic game.
+const txDark=id=>{if(!txOn())return false;const e=S.tx.m[id],o=S.tx.ovr[id];return !!(o&&o.k==='cut'||e&&(e.gw==='ratio'||e.gw==='vol')&&e.gu>S.day&&!(e.ga>S.day));};
 // Big enough to depeer you: restrictive, or selective with at least TX_BIG of the traffic.
 const txBigSel=n=>n.pol==='restrictive'||n.pol==='selective'&&n.share>=TX_BIG;
 const txPniLit=id=>S.pni.some(p=>p.net===id&&pniOn(p));
@@ -67,7 +68,7 @@ function txDisputeDay(d){for(const id in S.tx.m){const e=S.tx.m[id],n=NET[id];if
   if(e.ga===d)toast(tr('peering_disputes.depeered_you',{net:esc(n.name),date:dateStr(e.gu)}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id}}]);
   else if(e.gu===d&&!txDark(id))toast(tr('peering_disputes.peace',{net:esc(n.name)}),'good');}}
 
-// Why it will not peer (peerOk()): your depeer, or its grudge with the reason.
+// Why it will not peer (peerOk()): your depeer, or its dispute with the reason.
 function txDarkWhy(id){const o=S.tx.ovr[id],e=txGrudge(id);
   return o&&o.k==='cut'?tr('peering_disputes.why_cut'):e?tr('net_ledger.grudge_until',{date:dateStr(e.gu),why:tr(TX_GWL[e.gw])}):'';}
 
@@ -84,7 +85,7 @@ function txDepModal(n,v){const nm=esc(n.name);
   return `<div class="eyebrow">${tr('common.peering_policy')}</div><h2 style="font-size:26px">${tr('peering_disputes.depeer_net',{net:nm})}</h2>
   <div class="kv"><span>${tr('peering_desk.sessions_that_end')}</span><b>${v.end}</b></div>${v.pni?`<div class="kv"><span>${tr('peering_disputes.pnis_dark')}</span><b>${v.pni}</b></div>`:''}
   <div class="kv"><span>${tr('peering_disputes.to_transit')}</span><b>${fmtG(v.g)}</b></div>${v.mo!==null?`<div class="kv"><span>${tr('peering_desk.extra_transit_estimate')}</span><b>+${tr('common.price_mo',{price:fmt$(v.mo)})}</b></div>`:''}
-  <p class="note">${v.grudge?tr('peering_disputes.dep_grudge',{net:nm}):tr('peering_disputes.dep_may_buy',{net:nm})}</p>
+  <p class="note">${v.grudge?tr('peering_disputes.dep_grudge_price',{net:nm}):tr('peering_disputes.dep_may_buy',{net:nm})}</p>
   <div class="btns">${btn(tr('peering_disputes.depeer'),'txDepeer',{net:n.id,ok:1},'pink')}${btn(tr('common.cancel'),'closeModal',{},'ghost')}</div>`;}
 // The depeer itself: an exception, the mood and maybe a grudge, then it decides at once (a price hunter whose gain wins
 // asks to buy the same day). TXF: who reaches you for free changed.

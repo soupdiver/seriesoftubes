@@ -32,9 +32,11 @@ const txBwAt=(n,d=S.day)=>txBw(n,Math.pow(1+txGrow(n.id),Math.max(0,d)/365));
 const txMd=id=>{const e=S.tx&&S.tx.m&&S.tx.m[id];return e?e.md:0;};
 const txGrudge=id=>{const e=txOn()&&S.tx.m[id];return e&&e.gu>S.day&&!(e.ga>S.day)?e:null;};
 const txNotice=id=>{const e=txOn()&&S.tx.m[id];return e&&e.ga>S.day?e:null;};
-// The gain it needs to come to you, and the gain an alternative needs to take it from you.
-const thrIn=id=>txLoyal(id)+txPers(id).loy-txMd(id)/400;
-const thrOut=id=>txLoyal(id)+txPers(id).loy+txMd(id)/400;
+/* The gain it needs to come to you, and the gain an alternative needs to take it from you. A grudge does not stop
+   business (nobody turns down money for long), it raises your price: TX_GRUDGE more to come, that much less to leave. */
+const TX_GRUDGE=0.2;
+const thrIn=id=>txLoyal(id)+txPers(id).loy-txMd(id)/400+(txGrudge(id)?TX_GRUDGE:0);
+const thrOut=id=>txLoyal(id)+txPers(id).loy+txMd(id)/400-(txGrudge(id)?TX_GRUDGE:0);
 // Change one network's entry; one with nothing left in it (mood 0, every day past) is dropped.
 function txMSet(id,f){const M=S.tx.m,e=M[id]||{md:0},d=S.day;f(e);
   if(!(e.gu>d)){delete e.gu;delete e.gw;delete e.ga;}if(!(e.na>d))delete e.na;
@@ -93,7 +95,7 @@ function txDecide(n,d){const id=n.id;txFade(id);// 1: fade; grudges and quiet da
   const L=txLedger(n);if(!L)return;
   if(txNotice(id))txWithdraw(n,L,d);else if(!txGrudge(id))txDrift(n,L,d);// 2 and 3 (48-peering-disputes.js)
   const b=txCust(id);if(b){txSvcMonth(b);return;}// 4: a customer haggles and leaves at renewal, not here
-  if(!txGrudge(id))txChoose(n,L,d);}// 5 (46-net-asks.js)
+  txChoose(n,L,d);}// 5 (46-net-asks.js): a grudge only raises what it needs (thrIn())
 // Step 4: a month as your customer moves its mood by how you served it.
 function txSvcMonth(b){const w=txPers(b.net).svc;if(b.mood>=90)txMood(b.net,'svcUp',w);else if(b.mood<60)txMood(b.net,'svcDn',w);}
 // Steps 2 and 3 (txWithdraw(), txDrift()) are in 48-peering-disputes.js, step 5 (txChoose()) in 46-net-asks.js.

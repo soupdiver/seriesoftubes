@@ -1,5 +1,5 @@
 /* ---------- Wholesale v2: networks come to you (openspec/changes/v2-transit-market-moves, design §5 step 5, §6) ----------
-   On its day of the month (txDecide(), 45-net-ledger.js) a network that holds no grudge and is not your customer takes
+   On its day of the month (txDecide(), 45-net-ledger.js) a network that is not your customer takes
    the first of these that fits it: peering at an exchange you share (your policy answers; only a network the policy
    refuses waits for you), a PNI where its traffic with you outgrew the exchange, or transit (a v1 prospect offer,
    43-transit-prospects.js). Peering and PNI requests wait in S.tx.ask, at most TX_ASK, for TX_ASK_DAYS; a no or an
@@ -38,10 +38,10 @@ function txChoose(n,L,d){const id=n.id;if(txAskOf(id)||S.offers.some(o=>o.net===
   if(L.pni&&!cut&&!quiet&&!txNotice(id)&&S.pops[L.c]&&!S.pni.some(p=>p.net===id)&&peerOk(id,'pni',L.c).ok){
     const x=Object.keys(S.ixp).find(x=>ixCity(x)===L.c&&ixSessions(x).has(id));if(x)txAskAdd(n,'pni',x,d);return;}
   if(txBuys(n,L)&&txCan(n,free))txOffer(n,L,d);}
-/* A request nobody needs any more: the network is gone, buys from you, is in a dispute with you or was depeered, the
-   exchange port or the POP is gone, or the session or PNI it asked for is there. */
-function txAskMoot(a){const id=a.net,o=S.tx.ovr[id],c=ixCity(a.city);
-  if(!NET[id]||merged(id)||txCust(id)||txGrudge(id)||txNotice(id)||o&&o.k==='cut'||S.ixp[a.city]===undefined)return true;
+/* A request nobody needs any more: the network is gone, buys from you, is in a dispute with you or was depeered
+   (txDark()), gave notice, the exchange port or the POP is gone, or the session or PNI it asked for is there. */
+function txAskMoot(a){const id=a.net,c=ixCity(a.city);
+  if(!NET[id]||merged(id)||txCust(id)||txDark(id)||txNotice(id)||S.ixp[a.city]===undefined)return true;
   return a.k==='peer'?ixSessions(a.city).has(id):!S.pops[c]||S.pni.some(p=>p.net===id&&p.city===c);}
 const txAskDrop=a=>{S.tx.ask=S.tx.ask.filter(x=>x!==a);};
 // A no ('decl') or an expiry ('exp'): its mood falls and it asks for no session or PNI for a while. It may still buy.

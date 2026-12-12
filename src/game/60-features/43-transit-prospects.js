@@ -19,9 +19,9 @@ const txWall=n=>!!(n.cn||n.kr)||[].concat(n.cc||[]).some(c=>c==='CN'||c==='KR'||
 // cone does not count: that network still pays its upstream.
 function txFree(){const s=new Set();for(const c in S.ixp)for(const id of ixSessions(c))s.add(id);for(const p of S.pni)if(!txDark(p.net))s.add(p.net);return s;}
 // Could this network ever buy transit from you (who it is)? And today (not your price or your service): it reaches you
-// for nothing, already buys or asks, cools down after a no, or holds a grudge (45-net-ledger.js).
+// for nothing, already buys or asks, or cools down after you said no. A grudge only raises its price (thrIn()).
 const txKind=n=>!!(n.up&&n.up.length)&&(n.type==='eye'||n.type==='t2')&&n.pol!=='paid'&&!txWall(n)&&!merged(n.id);
-const txCan=(n,free)=>txKind(n)&&!free.has(n.id)&&!txCust(n.id)&&!S.offers.some(o=>o.net===n.id)&&!(S.tx.no[n.id]>S.day)&&!txGrudge(n.id);
+const txCan=(n,free)=>txKind(n)&&!free.has(n.id)&&!txCust(n.id)&&!S.offers.some(o=>o.net===n.id)&&!(S.tx.no[n.id]>S.day);
 // Where it buys: the first of its own cities where you have a working POP.
 const txCity=n=>n.pops.find(c=>popUp(c)&&bizCity(c))||null;
 // How much: its share of the internet (times f, its growth: txBwAt()), on a port-like step, from 10 Gbps to what your
