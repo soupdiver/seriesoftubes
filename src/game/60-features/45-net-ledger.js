@@ -56,8 +56,6 @@ const txGrudgeEnd=id=>{if(txOn()&&S.tx.m[id])txMSet(id,e=>{delete e.gu;delete e.
 function txFade(id){if(!S.tx.m[id])return;const f=txPers(id).fade;
   txMSet(id,e=>{if(!e.md)return;const s=Math.max(1,Math.round(Math.abs(e.md)*f));e.md=e.md>0?Math.max(0,e.md-s):Math.min(0,e.md+s);});}
 
-// Whom a network buys from in a city: the first of its upstreams selling there, else the cheapest seller there.
-const txUp=(n,c)=>(n.up||[]).find(u=>NET[u]&&sellsAt(NET[u],c))||(q=>q&&q[1]!==n.id?q[1]:null)(txPx().q[c]);
 /* The ledger (design §1), worked out when asked and never stored:
    c its city (where you have a working POP, else its first); bw what it needs today; up its seller there; pay what it
    pays per Gbps a month (a quality-first network counts half its premium over the street price: it chose that seller);
@@ -65,7 +63,7 @@ const txUp=(n,c)=>(n.up||[]).find(u=>NET[u]&&sellsAt(NET[u],c))||(q=>q&&q[1]!==n
    peer what peering with you saves it a month; pni whether it peers with you at an exchange in c with traffic for a
    PNI; sf how well you serve c; g the gain of each option (share of its bill saved; null where there is none). */
 function txLedger(n){const id=n.id,mc=txCity(n),c=mc||n.pops[0];if(!c||!R)return null;
-  const bw=txBwAt(n),st=txStreet(c,bw,id),up=txUp(n,c);
+  const bw=txBwAt(n),st=txStreet(c,bw,id),up=txUpAt(n,c);
   let pay=up?txSeller(up,c,bw):st;if(txPers(id).k==='qual'&&pay>st)pay=st+(pay-st)/2;
   const sf=sfOf(R,c),dem=R.demTo[id]||0,sv=Math.min(bw,dem),
     mine=mc&&txKind(n)&&lvl()>=BIZ_T.tcust.lv&&reachSolo()>0.99&&sf>=TX_SF?txQuote(c,bw,id):null,
@@ -93,7 +91,4 @@ function txDecide(n,d){const id=n.id;txFade(id);// 1: fade; grudges and quiet da
   if(!txGrudge(id))txChoose(n,L,d);}// 5 (46-net-asks.js)
 // Step 4: a month as your customer moves its mood by how you served it.
 function txSvcMonth(b){const w=txPers(b.net).svc;if(b.mood>=90)txMood(b.net,'svcUp',w);else if(b.mood<60)txMood(b.net,'svcDn',w);}
-// Hooks the later groups fill (each replaces the body, or deletes the stub and defines the name in its own file):
-// steps 2 and 3, txWithdraw() and txDrift(), are in 48-peering-disputes.js.
-// Step 5, no grudge, not your customer: the best option by gain (L.g) over thrIn(id): peering, a PNI or transit.
-function txChoose(n,L,d){}
+// Steps 2 and 3 (txWithdraw(), txDrift()) are in 48-peering-disputes.js, step 5 (txChoose()) in 46-net-asks.js.

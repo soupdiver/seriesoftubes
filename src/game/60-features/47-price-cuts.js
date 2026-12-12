@@ -10,7 +10,7 @@ function txWarSay(s,c,p,was){const v={net:esc(NET[s].name),city:esc(CITY[c].name
   if(p>was)toast(was>0?tr('price_cuts.cut_deeper',v):tr('price_cuts.cut_new',v),'warn',go);
   else toast(p>0?tr('price_cuts.eased',v):tr('price_cuts.ended',v),'good',go);}
 // A prospect signed with you (txAnswer()): its seller in that city counts a loss, and every TX_WAR_N-th cuts deeper.
-function txLoss(net,city){if(!txOn()||!NET[net]||!isCity(city))return;const s=txUp(NET[net],city);if(!s)return;
+function txLoss(net,city){if(!txOn()||!NET[net]||!isCity(city))return;const s=txUpAt(NET[net],city);if(!s)return;
   const W=S.tx.war,k=s+'|'+city,e=W[k]||(W[k]={n:0,d:S.day,p:0}),was=e.p;e.n=Math.min(99,e.n+1);e.d=S.day;
   if(e.n%TX_WAR_N||was>=TX_WAR_MAX)return;e.p=Math.round(Math.min(TX_WAR_MAX,was+TX_WAR_STEP)*100)/100;txPx(true);txWarSay(s,city,e.p,was);}
 // From txDay(): a year with no loss ends the count and eases the cut a step; an entry with neither is dropped.

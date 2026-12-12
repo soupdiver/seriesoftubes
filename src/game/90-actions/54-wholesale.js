@@ -20,3 +20,8 @@ Object.assign(ACT,{
    else{if(!txLetCan(n))return;S.tx.ovr[net]={k:'peer',d:S.day};TXF=null;toast(tr('peering_disputes.let_in_done',{net:esc(n.name)}),'good');}
    after();taRefresh();},
 });
+/* ---------- Requests: a network asks to peer or for a PNI (60-features/46-net-asks.js) ---------- */
+Object.assign(ACT,{
+ // yes: the session (an exception where your policy refuses it) or the PNI, ordered as by hand; no: it sulks for a while.
+ txAsk:({id,yes})=>{if(!txOn())return;const a=S.tx.ask.find(x=>x.id===id);if(!a)return;txAskAnswer(a,yes===true||yes===1);after();taRefresh();},
+});
