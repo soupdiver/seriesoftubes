@@ -39,7 +39,7 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
       seeded run is identical before and after (no `Math.random` draw added)
 - [x] 2.2 Grudges: start, effect on asking and buying, end (design §4); verify with a test that a network in a grudge
       neither asks nor becomes a prospect and decides normally again after `gu`
-- [ ] 2.3 Measure: `npm run perf -- --base-ref origin/main` on the big-network fixture, plus a timing of a Wholesale
+- [x] 2.3 Measure: `npm run perf -- --base-ref origin/main` on the big-network fixture, plus a timing of a Wholesale
       game with 30 transit customers over two simulated years; record both in the change's notes; anything slower
       gets a reason or a fix
 
@@ -110,7 +110,7 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
 
 - [x] 7.1 Run the whole fast tier and the slow tier (`npm test`, `npm test -- --slow`), including the route-cache and
       routing-equivalence suites once on a Wholesale game with a dispute running; all green
-- [ ] 7.2 Measure again on the big-network fixture and the Wholesale game of 2.3 and record both tables in the
+- [x] 7.2 Measure again on the big-network fixture and the Wholesale game of 2.3 and record both tables in the
       change's notes and the summary
 - [ ] 7.3 Play one seeded Wholesale game through the game server for five years, once Open and once Selective, and
       write down in the change's notes: prospects, requests, haggles, departures by reason, price cuts by city, and

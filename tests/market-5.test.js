@@ -161,12 +161,12 @@ test('a hike grudge leaves sessions and PNIs up; only a dispute or your depeer m
   const id = member(ev, 'touchy');
   ev(`S.pni.push({id:'ph',city:'fra',net:'${id}',tier:1,ready:0});compute()`);
   assert.equal(ev(`txGrudgeStart('${id}','hike')&&txGrudge('${id}').gw`), 'hike');
-  ev('TXF=null;compute()');
+  ev('compute()');
   assert.equal(ev(`txDark('${id}')`), false, 'not dark');
   assert.equal(ev(`ixSessions('ams').has('${id}')&&txFree().has('${id}')`), true, 'its session stays up');
   assert.ok(ev(`pniMo(S.pni.find(p=>p.id==='ph'),0)`) > 0, 'and its PNI is billed as any');
   ev(`txGrudgeEnd('${id}');txGrudgeStart('${id}','ratio')`);
-  ev('TXF=null;compute()');
+  ev('compute()');
   assert.equal(ev(`txDark('${id}')&&!ixSessions('ams').has('${id}')`), true, 'a dispute takes them down');
   assert.deepEqual(errors, []);
 });

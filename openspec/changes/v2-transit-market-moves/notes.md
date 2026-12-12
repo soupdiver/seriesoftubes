@@ -247,5 +247,9 @@ The Wholesale game (`node scripts/perf-wholesale.js --base-ref 57e18bb1`, v1 as 
 | A day, the slowest | 42.9 (27.6–58.1) | 45.1 (32.3–60.5) | +5% | 0.61 | ≈ |
 | All 730 days | 10003 (9578–10437) | 11041 (10532–11402) | +10% | 0.002 | ≈ |
 
-A Wholesale day is about 1.3 ms (10%) dearer than in v1, under the 15% line but steady (p 0.002): the cause is
-being profiled.
+A Wholesale day was about 1.3 ms (10%) dearer than in v1, all of it in `txDay()` (0.94 → 2.08 ms; `compute()` the same):
+`txFree()` over every exchange once a day (0.47), the ledgers (0.34), `txChoose()` (0.18), the price table (+0.14).
+Fixed (branch `v2-speed`): one network is asked about alone (`txFreeOf()`, `ixSesHas()`), and the sellers' prices are
+built once a game (`txSellers()`). After, against v1: a day 13.5 ms against 13.8 (−2%, p 0.80), 95th percentile 19.9
+against 20.0; the big-network fixture against `origin/main` unchanged, routing identical. v2 still adds about 0.7 ms a
+day (the ledgers 0.32, request toasts 0.09), which the sellers' table pays back.
