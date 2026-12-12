@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The project follows
 - Cache boxes can now be upgraded in place: once your routers take 400G ports, each CDN's row in the city panel offers to swap its older 100G boxes for 400G ones, paying only the difference in rent. The Utilities sheet lists every undersized box on the network and upgrades them all in one go, and the NOC intern's cache order can do it for you. (#373)
 - Signing one of the shark's deals by hand can no longer bankrupt you on the spot. As when he signs at the desk, the deal now waits until your cash covers his commission, and the game tells you how much he wants. (#571)
 - Banks no longer offer Outcast players a loan that asks them to peer at a public exchange, a condition they could never meet. (#574)
+- In Wholesale games, networks now come to you on their own: they ask to peer at an exchange you share, ask for a PNI once the traffic between you outgrows that exchange, and become transit prospects when your price saves them enough on what their own seller charges. Your peering policy answers peering requests by itself, so only networks it would turn away wait for you, in the Deals tab, in Transit Authority and in the network's panel. Accepting one lets that network peer as an exception to your policy; declining, or not answering within a month, keeps it from asking for three months, though it may come back to buy transit instead. A transit prospect's card now names the seller it buys from, what it pays there and what switching to you saves it.
 
 ## [5.13.2] — 2026-12-09
 
