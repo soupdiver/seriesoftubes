@@ -41,7 +41,7 @@ const CL_WHY={
   cheap:{l:N_('lifecycle.why_cheaper_bid'),left:N_('lifecycle.left_cheaper'),ok:()=>true},
   sad:{l:N_('lifecycle.why_unhappy'),ok:()=>false},
   odd:{l:N_('lifecycle.why_other'),ok:()=>false},
-  // Wholesale (txRenew): a transit customer your policy would now peer with, or one your price rise left in a grudge.
+  // Wholesale (txRenew): a transit customer your policy would now peer with, or one a grudge sends to a seller no cheaper.
   peer:{l:N_('lifecycle.why_peers_instead'),ok:()=>false},
   price:{l:N_('lifecycle.why_your_price'),ok:()=>false},
 };
@@ -60,8 +60,8 @@ function clNote(k,why){const C=S.cl||(S.cl={odd:-1e9,mo:[]}),c=cal(S.day),m=c.y*
 function clSign(b){if(!clOn(b))return b;b.mk=b.mk>0?b.mk:mkt();b.te=clTerm(b,S.day);clNote('won');return b;}
 // Whole dollars per Gbps, but cents for a transit customer (Wholesale), whose price is a few dollars.
 function clRenew(b,rate){b.rate=Math.max(0,b.type==='tcust'?txC(rate):Math.round(rate));b.mk=mkt();delete b.hag;delete b.hr;b.te=clTerm(b,b.te);}
-// A network that stopped buying transit from you does not come back as a prospect at once.
-function clGone(b,why){S.biz=S.biz.filter(x=>x!==b);clNote('lost',why);if(b.type==='tcust'&&b.net&&S.tx)S.tx.no[b.net]=S.day+TX_NO_DECLINE;}
+// A transit customer that leaves gets no cool-down (Wholesale): its mood and your service decide when it comes back.
+function clGone(b,why){S.biz=S.biz.filter(x=>x!==b);clNote('lost',why);}
 const clWhere=b=>bCities(b).map(c=>CITY[c].name).join(' ⇄ ');
 
 // Growing: the next size up their type sells, or twice the bandwidth past the top one. Fiber grows by renewing.
@@ -89,12 +89,12 @@ const txRenewPrice=b=>Math.max(b.rate,txC(txQuote(b.city,b.bw,b.net)));
 // Its best price elsewhere: the street price in its city (cuts included) or its own seller's there, and s the seller
 // that offers it (the deepest cutter, else the cheapest; null where none is named).
 function txAlt(b){const c=b.city,id=b.net,n=NET[id],t=txPx(),up=(n.up||[]).find(u=>NET[u]&&sellsAt(NET[u],c)),
-  st=txStreet(c,b.bw,id),sp=up?txSeller(up,c,b.bw):Infinity;if(sp<=st)return {p:sp,s:up};
+  st=txStreet(c,b.bw,id),sp=up?txPays(id,up,c,b.bw):Infinity;if(sp<=st)return {p:sp,s:up};
   let s=t.q[c]&&t.q[c][1]!==id?t.q[c][1]:null,x=0;for(const [k,p] of t.w[c]||[])if(k!==id&&p>x){x=p;s=k;}return {p:st,s};}
 /* The month before its term ends (clDay, once a term): when its alternative or your price to new networks beats what it
-   would renew at by more than its loyalty (thrOut) and its personality haggles (a hash of the term), it asks for the
-   lower of the two. Not with a grudge, nor when it would peer with you instead (it leaves at the end). True when it asked. */
-function txHaggle(b,open){const id=b.net;if(open>=CL_HAG_MAX||!NET[id]||txGrudge(id))return false;
+   would renew at by more than its loyalty (thrOut, lower in a grudge) and its personality haggles (a hash of the term),
+   it asks for the lower of the two. Not when it would peer with you instead (it leaves at the end). True when it asked. */
+function txHaggle(b,open){const id=b.net;if(open>=CL_HAG_MAX||!NET[id])return false;
   const r=txRenewPrice(b),ask=txC(Math.min(txAlt(b).p,txQuote(b.city,b.bw,id)));
   if(!(ask>0&&ask<b.rate&&(r-ask)/r>thrOut(id)&&clR(b,'hag')<txPers(id).hag)||txWouldPeer(b))return false;
   b.hag={rate:ask,until:b.te};return true;}
@@ -102,16 +102,18 @@ function txHaggle(b,open){const id=b.net;if(open>=CL_HAG_MAX||!NET[id]||txGrudge
 const txHagMood=(b,rate)=>{if(b.type==='tcust'&&b.hag&&txOn()&&rate<b.rate)txMood(b.net,rate<=b.hag.rate?'match':'meet');};
 /* The end of a term with no haggle (before the general rolls), leaving in this order: to peer when your policy would
    now give it a session if it were not your customer; over service under its personality's floor; for a seller that
-   beats its renewal price by more than its loyalty; after a hike that left it in a grudge (a touchy network always).
-   Otherwise it renews like everyone else, at txRenewPrice() (clFair). Returns true when it left. */
+   beats its renewal price by more than its loyalty (thrOut). A hike is weighed first: the mood it costs, and the grudge
+   it may start (a touchy network always), lower that loyalty. Nobody pays more to switch, except in a grudge: then a
+   loyalty under 0 takes it to a seller that is no cheaper ('price'), which is how a hike drives it away. Otherwise it
+   renews like everyone else, at txRenewPrice() (clFair). Returns true when it left. */
 function txRenew(b,out){if(b.type!=='tcust'||!txOn()||!NET[b.net])return false;const id=b.net,v={name:esc(b.name),city:esc(clWhere(b))},
     go=(why,t)=>{clGone(b,why);out.lost.push(t);return true;};
   if(txWouldPeer(b))return go('peer',tr('lifecycle.left_to_peer',v));
   if(b.mood<txPers(id).floor)return go('sad',tr('lifecycle.left_tx_service',v));
-  const r=txRenewPrice(b),A=txAlt(b);
-  if((r-A.p)/r>Math.max(0,thrOut(id)))return go('cheap',tr('lifecycle.left_tx_cheaper',{...v,price:txFmt(A.p)}));
-  if(r>b.rate*(1+TX_HIKE))txHurt(id,'hike');
-  const g=txGrudge(id);if(g)return g.gw==='hike'?go('price',tr('lifecycle.left_tx_hike',{...v,p:pct(r/b.rate-1)})):go('sad',tr('lifecycle.left_tx_grudge',v));
+  const r=txRenewPrice(b),A=txAlt(b);if(r>b.rate*(1+TX_HIKE))txHurt(id,'hike');
+  const g=(r-A.p)/r,t=thrOut(id),p={...v,price:txFmt(A.p)};
+  if(g>Math.max(0,t))return go('cheap',tr('lifecycle.left_tx_cheaper',p));
+  if(g>t&&txGrudge(id))return go('price',tr('lifecycle.left_tx_spite',p));
   return false;}
 // Would the network have a session with you if it were not your customer? ixSessions() asked without it (put back after).
 function txWouldPeer(b){const B=S.biz;S.biz=B.filter(x=>x!==b);try{for(const c in S.ixp)if(ixSessions(c).has(b.net))return true;}finally{S.biz=B;}return false;}

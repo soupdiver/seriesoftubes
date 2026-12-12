@@ -52,14 +52,23 @@ See `proposal.md` for the motivation and the four specs for the behaviour. What 
 c      the city it deals in: txCity(n) (first of its cities with a working POP of the player), else its first city
 bw     Gbps it needs: txBw(n) × growth (§3), on v1's port-like steps and caps
 up     its seller in c: the first of n.up that sells in c, else the cheapest seller there
-pay    what it pays per Gbps a month: txSeller(up, c, bw) (with any cut, §8); txStreet(c, bw, n.id) if up sells nowhere in c
-       quality first counts half the premium over the street price: street + (pay − street) / 2 (it chose that seller)
+pay    what it pays per Gbps a month, its contract (txPays()): street + (list − street) × TX_PREM, where list is
+       txSeller(up, c, bw) (with any cut, §8) and street txStreet(c, bw, n.id); TX_PREM = 0.25, quality first
+       TX_PREM_Q = 0.5; a list price at or under the street price (a seller's cut) is paid as it is; the street price
+       if up sells nowhere in c
 mine   the player's quote: txQuote(c, bw, n.id), or none where the player cannot sell (v1 eligibility, service, reach)
 peer   what peering with the player saves a month: min(bw, R.demTo[id]) × pay, if its conditions hold (§9), else 0
 pni    true when it peers with the player at an exchange in c and R.demTo[id] ≥ its minPni
 sf     sfOf(R, c): how well the player serves its city
 gain   per option: (pay·bw − cost) / (pay·bw); peering's cost is 0 on the traffic it saves
 ```
+
+*Why a contract:* a big buyer has negotiated most of its seller's premium over the street price away; the share it
+still pays buys reach and quality, and is not money it would move for. A quality-first network keeps more of it (it
+pays for the quality it chose). Decided after play (notes.md, 2026-12-12): with the full list price 21 of 25 networks
+at home would have switched at the player's street price, the median by 39 points more than it needed, so the player's
+own rule decided nothing. The same contract price is what the prospect's card, the network's panel and a renewing
+customer's alternative (`txAlt()`) name.
 
 *Why:* the user asked for actors with a ledger, not agents with an economy. Everything above is a lookup or a
 product over values `R` and `NET` already hold, so a decision costs microseconds and nothing has to be kept in step.
@@ -92,8 +101,8 @@ txSalt()   = S.asn|S.home|S.name   (fixed for a game; the player may type the sa
 txPers(id) = TX_PERS[pick by hstr(txSalt|id|'pers') over the weights of its type]
 txGrow(id) = 0.05 + 0.20 × (hstr(txSalt|id|'grow') % 1000) / 1000          (5–25% a year)
 bw(n, d)   = txBw(n) × (1 + txGrow)^(d / 365), on TX_STEP, capped as in v1
-thrIn(n)   = txLoyal(id) + P.loy − md / 400        the gain it needs to come to the player (v1 loyalty −5..25%)
-thrOut(n)  = txLoyal(id) + P.loy + md / 400        the gain an alternative needs to take it from the player
+thrIn(n)   = txLoyal(id) + P.loy − md / 400 (+ TX_GRUDGE in a grudge)   the gain it needs to come to the player (v1 loyalty −5..25%)
+thrOut(n)  = txLoyal(id) + P.loy + md / 400 (− TX_GRUDGE in a grudge)   the gain an alternative needs to take it from the player
 ```
 
 | Personality | weight eye / t2 | `loy` | service weight | haggles | grudge | mood fades per month | leaves below `b.mood` |
@@ -124,7 +133,14 @@ At each decision mood fades towards 0 by the personality's share (at least 1). A
 player depeers the network or raises its price at renewal by more than `TX_HIKE`: a touchy network always, any other
 only when its mood is then under −50 (it was unhappy before; a neutral price hunter depeered falls to −40 and stays
 willing to buy), and when the network itself depeers the player (§9, `TX_DISPUTE` = 180 days for everyone). While
-`ga ≤ day < gu` the network refuses peering, asks nothing, does not become a prospect and does not renew.
+`ga ≤ day < gu` a grudge raises the player's price, it does not block business: the network needs `TX_GRUDGE` (0.20)
+more gain to come (`thrIn`) and that much less to leave (`thrOut`), and otherwise decides as any other: it may become
+a prospect, ask for peering or a PNI, haggle and renew. Only a dispute (`'ratio'`, `'vol'`) or the player's own
+depeer (`ovr 'cut'`) takes sessions down (`txDark()`, §9), because then they really are down.
+
+*Why a price, not a wall (decided after play, 2026-12-12):* the user's words: "in the end it's business, nobody won't
+take your money … if you come back and have money, the grudge won't stop this". A grudge that blocked everything for
+four months to a year made the market go quiet for reasons the player could not trade against.
 
 *Why two moods for customers:* `b.mood` is the existing service mood that billing and the classic lifecycle read;
 `md` is the relationship (requests, haggles, hikes, depeers). The ledger reads both; neither replaces the other.
@@ -139,7 +155,7 @@ once at load (every network with `up`, plus big selective and restrictive networ
 2. If it is in a dispute notice, check again: fits ⇒ withdraw (§9).
 3. If it peers with the player and is big: check drift (§9).
 4. If it is a transit customer: the service month (§4). Haggling and leaving happen at renewal (§7), not here.
-5. Otherwise, with no grudge, the best option by gain, acting only when it beats `thrIn`:
+5. Otherwise the best option by gain, acting only when it beats `thrIn` (raised by a grudge, §4):
    - **peering** fits (its own rules from `peerOk()` without the Wholesale filter, ratio within its limit, a shared
      exchange, no session yet): if the player's policy admits it, `S.peers[id@ix] = true` at once and the desk's
      weekly tally counts it; if the policy refuses it, a `peer` request (§6), unless `na` says not yet;
@@ -185,8 +201,16 @@ sales desk must not sign it.
   `renewMatch`, `renewMeet`, `renewLet`; mood moves (§4). An unanswered haggle renews at the asked price, as today.
 - `txRenew(b)` (term end, before the general rolls) leaves, in this order: to peer (v1); over service when `b.mood` is
   under the personality's floor (`'sad'`); for a cheaper seller when the alternative beats the renewal price by more
-  than `thrOut` (`'cheap'`); a touchy network after a hike that left it in a grudge (`'price'`). Otherwise the general
-  rolls run as in v1 and renew at `txRenewPrice()`.
+  than `max(0, thrOut)` (`'cheap'`). A hike over `TX_HIKE` is weighed before that test: its mood (−20) and the grudge it
+  may start (§4) lower `thrOut`. Nobody pays more to switch, except in a grudge: there a `thrOut` under 0 takes the
+  network to a seller that is no cheaper (`'price'`, "it holds a grudge, and another seller's price is good enough").
+  That is how a hike drives a touchy network away: a hike means the player's quote rose above the signed rate, so the
+  renewal price is that quote, never above the street price, and the `'cheap'` test alone could never fire. Otherwise
+  the general rolls run as in v1 and renew at `txRenewPrice()`.
+- A customer that leaves (at renewal, or cancelled mid-term at service mood 0 by the day tick) gets no cool-down
+  (`S.tx.no`): its mood and the player's service decide when it comes back. The cool-down stays where it is the
+  player's choice: a declined prospect (`TX_NO_DECLINE`) or an offer left to expire (`TX_NO_EXPIRE`), so offers are
+  not repeated at once. (Decided after play, 2026-12-12.)
 
 *Why change v1's renewal:* with v1's "today's quote" every renewal follows the street price down by itself, so a
 rival's cut can never make a customer haggle or leave. Keeping the signed price makes it a decision: loyal customers
@@ -220,12 +244,13 @@ there"); the key is small and the effect local, so the player wins a dear city, 
 Copied from Multimode's shapes, keyed by NET id and counted in game days:
 
 - **Conditions** `txCond(n)`: `minG` = `minIx` at exchanges, `minPni` over a PNI; `maxRatio` ×100 by type and policy
-  (restrictive Tier 1 300, selective `t2`/`t1` 400, others none). `txMiss(cond, pair)` is `fedCondMiss` without the
+  (restrictive Tier 1 200, the 2:1 published Tier 1 policies usually ask, decided after play on 2026-12-12; selective
+  `t2`/`t1` 400, others none). `txMiss(cond, pair)` is `fedCondMiss` without the
   rpki, tier1 and ai lines.
 - **Pair** `txPair(n)`: `fedPair`'s formula. `in = R.demTo[id]` Gbps (what the player's side pulls from it), `out =
   in × (my content + 100) / (their content + 100)`; their content by type (cdn 900, eye 100, t1 and t2 `TX_CONT` = 50: a carrier's own content is not what it sends you,
   and with Multimode's 400 the ratio tops out at 2.2, so drift could never fire; at 50 a restrictive Tier 1 gives notice
-  from about 57% of the player's traffic being content, a selective one from 80%); mine
+  from about 35% of the player's traffic being content, a selective one from 80%); mine
   from a copy of `fedMixNow()`'s body (`txMyMix()`, with transit customers counted at their type's content share),
   never `fedMyMix()`, which caches in the Multimode runtime.
 - **Drift** (§5 step 3), for networks with `pol` restrictive, or selective with `share ≥ TX_BIG` (1%), that peer with
@@ -233,14 +258,16 @@ Copied from Multimode's shapes, keyed by NET id and counted in game days:
   or when `in < minG / 2`. Only the player sending too much counts, as the receiving network carries it.
   The notice is a grudge entry with `ga = day + TX_NOTICE` (31: one more than `TX_SLOT`, so the network decides once more before it takes effect) and `gu = ga + TX_DISPUTE` (180); at its next decision
   before `ga` the network checks again without the hysteresis and withdraws when it fits.
-- **Effect** `txDark(id) = txOn() && (grudge in effect || ovr[id].k === 'cut')`: `txRefuses()` refuses it (one line,
-  before the policy), `peerOk()` gives the grudge as its reason, `compute()` skips its PNIs when building exits, and
+- **Effect** `txDark(id) = txOn() && (a dispute ('ratio' or 'vol') in effect || ovr[id].k === 'cut')`; a `'dep'` or
+  `'hike'` grudge does not make a network dark (§4). `txRefuses()` refuses it (one line, before the policy),
+  `peerOk()` gives the dispute as its reason, `compute()` skips its PNIs when building exits, and
   `pniMo()` bills them 0. The PNI stays in `S.pni`, marked in its row. `pniOn()` is not touched: it also means
   "delivered" to ordering code.
 - **The player's depeer** `txDepeer {net}`: offered from the network panel for networks with `up` (never Tier 1s,
   content or paid networks), after a preview (traffic moving to transit and its cost, as v1's policy preview works it
   out). Sets `ovr[id] = {k:'cut', d}`; mood −40 and a grudge by §4; then the network decides at once (§5), so a price
-  hunter whose gain wins becomes a prospect the same day.
+  hunter whose gain wins becomes a prospect the same day, and one in a grudge only when the player's price beats its
+  raised `thrIn`. Taking the depeer back brings the sessions back as the policy allows, grudge or not.
 - **Exceptions** `txExcept {net, clear}`: takes back `ovr` either way. `txRefuses()` order: customer ⇒ refuse; dark
   ⇒ refuse; `ovr 'peer'` ⇒ admit; then v1's policy.
 
@@ -296,7 +323,7 @@ Every choice is `hstr()` of the save's ASN, the network and a tag, or `clR()` fo
 ## Risks / Trade-offs
 
 - **The market becomes too generous** (networks on dear sellers gain far more than v1's flat test allowed) → the
-  quality-first half-premium, the personality offsets and the caps are constants at the top of one file; the test
+  contract price (`TX_PREM`, `TX_PREM_Q`), the personality offsets and the caps are constants at the top of one file; the test
   pins behaviour, not numbers; a played game tunes them (tasks 7).
 - **The player is buried in requests** → `TX_ASK` and `TX_OPEN` caps, monthly cadence, 90-day quiet after a no;
   auto-accept where the policy admits.
@@ -315,12 +342,12 @@ Every choice is `hstr()` of the save's ASN, the network and a tag, or `clR()` fo
 - **Specs.** Done: v1 is archived (`openspec/changes/archive/2026-12-12-v1-transit-customers/`) and the v1 statements
   this change supersedes are MODIFIED deltas, each stated once:
   - `transit-customers`: the price test for prospects ("A prospect appears only when the player's offer is good
-    enough", now from the ledger, with the grudge block); the renewal at the player's price of that day and v1's
+    enough", now from the ledger, a grudge raising the gain it needs); the renewal at the player's price of that day and v1's
     departures ("Transit customers sign for a term and renew on today's terms", now the signed price or today's quote
     when higher, after any haggle, held to the term, with the departures in §7's order); the street price equal to the
     cheapest seller ("A network's street price is what it would pay on its own", "One market" now only where no seller
     cuts); and sessions coming back when a customer leaves ("A network is a customer or a peer, never both", not while
-    it holds a grudge). "A transit customer does not haggle" was never a spec statement (v1 said it in a code comment
+    it is in a dispute with the player or depeered by it). "A transit customer does not haggle" was never a spec statement (v1 said it in a code comment
     in `clDay()`), so the haggle itself stays an ADDED requirement of `transit-rivals`, and the renewal requirement
     names it.
   - `peering-policy`: exceptions, disputes and the player's own depeer come before the policy (Open, Selective, Closed,
@@ -348,7 +375,8 @@ been archived and the superseded v1 statements are re-cut as MODIFIED deltas (Mi
    peering coordinators know who haggles, and hidden dice feel unfair. (`network-ledger`, "The player sees how a
    network sees them".)
 3. **What a network pays today.** Recommend its own seller's price at its size (§1), so networks on dear sellers come
-   first; v1 used the street price for everyone, which makes the ledger collapse back into one flat test.
+   first; v1 used the street price for everyone, which makes the ledger collapse back into one flat test. After play
+   (2026-12-12): its contract with that seller, the street price plus `TX_PREM` of the premium (§1).
 4. **How far a seller may cut.** Recommend 10% per two losses within a year, at most 30%, holding a year after the
    last loss and easing 10% a year. Alternatives: deeper (50%), or never easing (real transit only falls).
 5. **Do cuts reach the player's own transit bill?** Recommend no (§8): a retention price for the buyers the seller is

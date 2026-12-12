@@ -140,34 +140,45 @@ test('a cheaper seller mid-term changes nothing until the term ends; then the cu
   end(ev, id);
   assert.equal(cust(ev, id), null, 'at the end of the term it leaves');
   assert.equal(lost(ev, 'cheap'), 1, 'for the cheaper seller');
-  assert.ok(ev(`S.tx.no['${id}']`) > ev('S.day'), 'and does not ask again at once');
+  assert.equal(ev(`S.tx.no['${id}']`), undefined, 'no cool-down: its ledger decides when it comes back');
   assert.deepEqual(errors, []);
 });
 
-test('a touchy customer hit by a hike holds a grudge and leaves over the price', t => {
+test('a hike gives a touchy customer a grudge: with its loyalty then under 0 it leaves for a seller no cheaper; fond of you it renews', t => {
+  for (const [md, gone] of [[null, true], [100, false]]) {
+    const { ev, errors } = game(t);
+    ev('ACT.txCut({i:3})');
+    const id = pick(ev, 'touchy', 0.15);
+    sign(ev, id);
+    if (md !== null) ev(`S.tx.m['${id}'].md=${md}`);
+    ev('ACT.txCut({i:0});compute()');
+    term(ev, id, stays);
+    end(ev, id);
+    assert.equal(ev(`txGrudge('${id}')&&txGrudge('${id}').gw`), 'hike', 'it holds a grudge for the hike');
+    assert.equal(cust(ev, id) === null, gone, gone ? 'it does not renew' : 'it renews at your price');
+    assert.equal(lost(ev, 'price'), gone ? 1 : 0, 'naming the grudge');
+    assert.deepEqual(errors, []);
+  }
+});
+
+test('a customer cancelling mid-term over outages counts as lost and sours; no cool-down: its mood keeps it away until your price wins it', t => {
   const { ev, errors } = game(t);
-  ev('ACT.txCut({i:3})');
-  const id = pick(ev, 'touchy');
+  // One whose saving at the street price a mood of −100 (thrIn + 0.25) outweighs.
+  const id = ev("(()=>{const f=txFree();return NETS.find(n=>n.pops.includes('fra')&&!sellsAt(n,'fra')&&txCan(n,f)&&txLedger(n).g.tx<txLoyal(n.id)+txPers(n.id).loy+0.25).id;})()");
   sign(ev, id);
-  ev('ACT.txCut({i:0});compute()');
-  term(ev, id, stays);
-  end(ev, id);
-  assert.equal(cust(ev, id), null, 'it does not renew');
-  assert.equal(lost(ev, 'price'), 1, 'and names your price');
-  assert.equal(ev(`txGrudge('${id}')&&txGrudge('${id}').gw`), 'hike', 'it holds a grudge for the hike');
-  assert.deepEqual(errors, []);
-});
-
-test('a customer cancelling mid-term over outages counts as lost, sours and is not offered again next month', t => {
-  const { ev, errors } = game(t);
-  const id = pick(ev, 'qual'); sign(ev, id);
   const md = ev(`txMd('${id}')`);
-  ev(`(()=>{const b=txCust('${id}');b.mood=1;b.since=S.day-30;S.transit=[];compute();dayTick();})()`);
+  ev(`(()=>{window.__tr=S.transit;const b=txCust('${id}');b.mood=1;b.since=S.day-30;S.transit=[];compute();dayTick();})()`);
   assert.equal(cust(ev, id), null, 'it cancels');
   assert.equal(lost(ev, 'sad'), 1, 'and is tallied as lost over service');
   assert.ok(ev(`txMd('${id}')`) < md, 'its mood fell');
-  ev('S.day+=30');
-  assert.equal(ev(`txCan(NET['${id}'],txFree())`), false, 'a month on, it is still cooling down');
+  ev('S.transit=__tr;S.offers=[];compute()');
+  assert.equal(ev(`S.tx.no['${id}']`), undefined, 'no cool-down');
+  // Soured further, your street price does not win it; at your deepest cut it is a prospect again.
+  ev(`S.tx.cut=0;S.tx.m['${id}']={md:-100}`);
+  assert.ok(ev(`txLedger(NET['${id}']).g.tx<thrIn('${id}')&&txCan(NET['${id}'],txFree())`), 'it could come, but the gain is under what it needs');
+  assert.equal(ev(`txQual().some(x=>x.n.id==='${id}')`), false);
+  ev(`S.tx.cut=TX_CUT.length-1;delete S.tx.m['${id}'];S.day+=30;txDecide(NET['${id}'],S.day)`);
+  assert.equal(ev(`S.offers.filter(o=>o.type==='tcust'&&o.net==='${id}').length`), 1, 'a month on it can come back');
   assert.deepEqual(errors, []);
 });
 })();

@@ -167,6 +167,9 @@ test('a network on a dear seller pays more and gains more from you; peering is w
   assert.equal(a.bw, b.bw);
   assert.ok(b.pay > a.pay, `the dear seller's customer pays more: ${b.pay} vs ${a.pay}`);
   assert.ok(b.g.tx > a.g.tx, 'and gains more by switching to you');
+  // A contract, not the list price: the street price and its share (TX_PREM, quality first TX_PREM_Q) of the premium.
+  const list = ev(`txSeller('${hi}','fra',${b.bw})`), prem = ev(`txPers('${id}').k==='qual'?TX_PREM_Q:TX_PREM`);
+  assert.ok(Math.abs(b.pay - (b.st + (list - b.st) * prem)) < 1e-9 && b.pay < list, `pays ${b.pay} of a list price of ${list}`);
   ev(`R.demTo['${id}']=1`);
   const p1 = ev(`txLedger(NET['${id}']).peer`);
   ev(`R.demTo['${id}']=5`);
@@ -200,22 +203,25 @@ test('a classic game never runs the market', () => {
   assert.deepEqual(errors, []);
 });
 
-test('a network in a grudge neither asks nor becomes a prospect, and decides as before once it ends', () => {
+test('a network in a grudge needs TX_GRUDGE more gain: it comes when your price beats that, not below it', () => {
   const { ev, errors } = load();
-  ev(WHOLE + ';S.tx.cut=3;compute()');
-  const id = ev('txQual()[0].n.id');
-  ev(`window.__ch=0;txChoose=()=>{__ch++};S.tx.m['${id}']={md:-80};txHurt('${id}','dep')`);
-  const g = J(ev, `txGrudge('${id}')`);
-  assert.ok(g && g.gw === 'dep');
-  assert.ok(!ev(`txQual().some(x=>x.n.id==='${id}')`), 'not a prospect');
-  ev('txRound(7*Math.ceil((S.day+1)/7))');
-  assert.ok(!ev(`S.offers.some(o=>o.net==='${id}')`), 'the weekly round passes it by');
+  ev(WHOLE);
+  // One that comes at your shallowest cut and gains less than the grudge's extra there, but more at your deepest cut.
+  const gain = (id, i) => ev(`(()=>{S.tx.cut=${i};return txLedger(NET['${id}']).g.tx-thrIn('${id}');})()`);
+  const id = J(ev, "(()=>{const f=txFree();return NETS.filter(n=>txCan(n,f)).map(n=>n.id);})()")
+    .find(id => { const a = gain(id, 0), b = gain(id, ev('TX_CUT.length-1')); return a > 0 && a < ev('TX_GRUDGE') && b > ev('TX_GRUDGE'); });
+  assert.ok(id, 'such a network is in Frankfurt');
+  ev(`S.tx.cut=0;S.tx.m['${id}']={md:0,gu:S.day+200,gw:'hike'}`);
+  const thr = ev(`thrIn('${id}')`);
+  ev(`delete S.tx.m['${id}']`);
+  assert.ok(Math.abs(thr - ev(`thrIn('${id}')`) - ev('TX_GRUDGE')) < 1e-9, 'the grudge raises what it needs by TX_GRUDGE');
+  ev(`S.tx.m['${id}']={md:0,gu:S.day+200,gw:'hike'};window.__ch=0;const ch=txChoose;txChoose=(...a)=>{__ch++;return ch(...a);}`);
   ev(`txDecide(NET['${id}'],S.day)`);
-  assert.equal(ev('__ch'), 0, 'it asks for nothing');
-  ev(`S.day=${g.gu};txDecide(NET['${id}'],S.day)`);
-  assert.equal(ev(`txGrudge('${id}')`), null, 'the grudge is over');
-  assert.equal(ev('__ch'), 1, 'it decides again');
-  assert.ok(ev(`txQual().some(x=>x.n.id==='${id}')`), 'and may come as a prospect');
+  assert.equal(ev('__ch'), 1, 'it still decides in its month');
+  assert.equal(ev(`S.offers.some(o=>o.net==='${id}')`), false, 'at the street price the gain is under the higher threshold');
+  ev(`S.tx.cut=TX_CUT.length-1;txDecide(NET['${id}'],S.day)`);
+  assert.ok(ev(`!!txGrudge('${id}')`), 'still in its grudge');
+  assert.equal(ev(`S.offers.filter(o=>o.type==='tcust'&&o.net==='${id}').length`), 1, 'at your deepest cut it comes as a prospect');
   assert.deepEqual(errors, []);
 });
 })();

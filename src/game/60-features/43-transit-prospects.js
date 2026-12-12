@@ -19,9 +19,9 @@ const txWall=n=>!!(n.cn||n.kr)||[].concat(n.cc||[]).some(c=>c==='CN'||c==='KR'||
 // cone does not count: that network still pays its upstream.
 function txFree(){const s=new Set();for(const c in S.ixp)for(const id of ixSessions(c))s.add(id);for(const p of S.pni)if(!txDark(p.net))s.add(p.net);return s;}
 // Could this network ever buy transit from you (who it is)? And today (not your price or your service): it reaches you
-// for nothing, already buys or asks, cools down after a no, or holds a grudge (45-net-ledger.js).
+// for nothing, already buys or asks, or cools down after you said no. A grudge only raises its price (thrIn()).
 const txKind=n=>!!(n.up&&n.up.length)&&(n.type==='eye'||n.type==='t2')&&n.pol!=='paid'&&!txWall(n)&&!merged(n.id);
-const txCan=(n,free)=>txKind(n)&&!free.has(n.id)&&!txCust(n.id)&&!S.offers.some(o=>o.net===n.id)&&!(S.tx.no[n.id]>S.day)&&!txGrudge(n.id);
+const txCan=(n,free)=>txKind(n)&&!free.has(n.id)&&!txCust(n.id)&&!S.offers.some(o=>o.net===n.id)&&!(S.tx.no[n.id]>S.day);
 // Where it buys: the first of its own cities where you have a working POP.
 const txCity=n=>n.pops.find(c=>popUp(c)&&bizCity(c))||null;
 // How much: its share of the internet (times f, its growth: txBwAt()), on a port-like step, from 10 Gbps to what your
@@ -48,7 +48,8 @@ function txOffer(n,L,d){if(S.offers.length-ofN()>=TX_OPEN)return false;const exp
   S.offers.push({id:uid(),city:L.c,city2:null,name:n.name,type:'tcust',net:n.id,bw:L.bw,rate:txC(L.mine),mk:mkt(),reqs:[],exp});S.tx.no[n.id]=exp+TX_NO_EXPIRE;return true;}
 // A declined prospect does not ask again for a while; a signed one needs no cool-down.
 function txAnswer(o,yes){if(!o||o.type!=='tcust'||!o.net||!S.tx)return;if(yes){delete S.tx.no[o.net];txMood(o.net,'sign');txLoss(o.net,o.city);}else S.tx.no[o.net]=S.day+TX_NO_DECLINE;}
-// Why it called, on its card: whom it buys from today, what it pays there at its size, and what your price saves it.
-function txWhy(o){if(!o||o.type!=='tcust'||!NET[o.net])return '';const n=NET[o.net],u=NET[txUpAt(n,o.city)],pay=u?txSeller(u.id,o.city,o.bw):txStreet(o.city,o.bw,o.net),
+// Why it called, on its card: whom it buys from today, what it pays there at its size (its contract, txPays()), and
+// what your price saves it.
+function txWhy(o){if(!o||o.type!=='tcust'||!NET[o.net])return '';const n=NET[o.net],u=NET[txUpAt(n,o.city)],pay=txPays(o.net,u&&u.id,o.city,o.bw),
   p=Math.round((1-o.rate/Math.max(1e-9,pay))*100),v={up:esc(u?u.name:''),price:txFmt(pay),v:fmt$(Math.round((pay-o.rate)*o.bw)),p};
   return `<div class="meta">🤝 ${p>0?(u?tr('transit_prospects.why_saves',v):tr('transit_prospects.why_far_saves',v)):u?tr('transit_prospects.why_same',v):tr('transit_prospects.why_far_same',v)}</div>`;}

@@ -51,7 +51,8 @@ test('a restrictive Tier 1 you send mostly content gives notice; an eyeball-heav
   mix(ev, 0);
   decide(ev, 'lvl', 40);
   assert.equal(ev("!!S.tx.m.lvl"), false, 'eyeballs receive more than they send');
-  mix(ev, 700);
+  // Its 2:1 times TX_DRIFT: notice from about 350 per mille of your traffic being content.
+  mix(ev, 400);
   decide(ev, 'lvl', 40);
   const e = J(ev, 'S.tx.m.lvl');
   assert.equal(e.gw, 'ratio');
@@ -154,7 +155,23 @@ test('depeering a touchy network ends its sessions and starts a grudge; it survi
   assert.deepEqual(errors, []);
 });
 
-test('a price hunter you depeer comes to buy transit the same day; a touchy one holds a grudge and does not', () => {
+test('a hike grudge leaves sessions and PNIs up; only a dispute or your depeer makes a network dark', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  const id = member(ev, 'touchy');
+  ev(`S.pni.push({id:'ph',city:'fra',net:'${id}',tier:1,ready:0});compute()`);
+  assert.equal(ev(`txGrudgeStart('${id}','hike')&&txGrudge('${id}').gw`), 'hike');
+  ev('TXF=null;compute()');
+  assert.equal(ev(`txDark('${id}')`), false, 'not dark');
+  assert.equal(ev(`ixSessions('ams').has('${id}')&&txFree().has('${id}')`), true, 'its session stays up');
+  assert.ok(ev(`pniMo(S.pni.find(p=>p.id==='ph'),0)`) > 0, 'and its PNI is billed as any');
+  ev(`txGrudgeEnd('${id}');txGrudgeStart('${id}','ratio')`);
+  ev('TXF=null;compute()');
+  assert.equal(ev(`txDark('${id}')&&!ixSessions('ams').has('${id}')`), true, 'a dispute takes them down');
+  assert.deepEqual(errors, []);
+});
+
+test('a price hunter you depeer comes to buy transit the same day; a touchy one holds a grudge that raises what it needs', () => {
   for (const k of ['hunt', 'touchy']) {
     const { ev, errors } = load();
     setup(ev);
@@ -169,7 +186,8 @@ test('a price hunter you depeer comes to buy transit the same day; a touchy one 
       assert.equal(offers, 1, 'a prospect at once');
     } else {
       assert.equal(ev(`txGrudge('${id}').gw`), 'dep');
-      assert.equal(offers + ev(`txQual().filter(x=>x.n.id==='${id}').length`), 0, 'no prospect while it sulks');
+      assert.ok(ev(`txLedger(NET['${id}']).g.tx<thrIn('${id}')`), 'the grudge (TX_GRUDGE) puts your price out of its reach');
+      assert.equal(offers + ev(`txQual().filter(x=>x.n.id==='${id}').length`), 0, 'no prospect at this price');
     }
     assert.deepEqual(errors, []);
   }

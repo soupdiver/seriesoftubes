@@ -70,9 +70,10 @@ Not in this slice, noted so they keep their place in the order:
 
 - `transit-customers`: the street price follows a seller's cut and is no longer always the cheapest price the player
   could buy at ("A network's street price is what it would pay on its own"); prospects come from each network's
-  monthly decision instead of one price test, loyalty follows personality and mood, and a grudge blocks them ("A
-  prospect appears only when the player's offer is good enough"); a customer that leaves in a grudge gets its
-  sessions back only when the grudge ends ("A network is a customer or a peer, never both"); renewal keeps the signed
+  monthly decision instead of one price test, loyalty follows personality and mood, a grudge raises it, and a customer
+  that leaves gets no cool-down ("A prospect appears only when the player's offer is good enough"); a customer that
+  leaves gets its sessions back only when a dispute or the player's depeer ends ("A network is a customer or a peer,
+  never both"); renewal keeps the signed
   price, or today's quote when higher, may follow a haggle, and the departures name their reasons ("Transit customers
   sign for a term and renew on today's terms").
 - `peering-policy`: the player's exceptions, disputes and the player's own depeer of one network come before the

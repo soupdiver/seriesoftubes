@@ -3,8 +3,8 @@
 ## Purpose
 
 The transit market, as the networks' own decisions now shape it: the street price follows sellers' cuts, prospects
-come from each network's monthly decision, a customer leaving holds any grudge it has, and renewal keeps the signed
-price and may be haggled.
+come from each network's monthly decision, a grudge raises the price of winning a network instead of blocking it,
+a customer that leaves gets no cool-down, and renewal keeps the signed price and may be haggled.
 
 ## MODIFIED Requirements
 
@@ -41,10 +41,11 @@ player's quotes in that city and in no other, while the player's own transit the
 
 ### Requirement: A prospect appears only when the player's offer is good enough
 An eligible network SHALL turn into a prospect only when its monthly decision finds the player's offer its best
-alternative, saving it more than its loyalty on what it pays its own seller today, and the player's network reaches
-the whole internet and serves that city's traffic in full. Loyalty differs from network to network: its personality
-sets it, and its mood towards the player shifts it. A network that holds a grudge against the player never becomes a
-prospect while the grudge lasts.
+alternative, saving it more than its loyalty on what it pays its own seller today (its contract), and the player's
+network reaches the whole internet and serves that city's traffic in full. Loyalty differs from network to network:
+its personality sets it, and its mood towards the player shifts it. A grudge against the player raises it by 20 points
+while it lasts. A network the player declined, or whose offer the player let expire, does not ask again for a while;
+one that stopped being a customer may come back as soon as its decision says so.
 
 #### Scenario: A deeper undercut wins more networks
 - **WHEN** the player moves from a small undercut to a large one
@@ -54,9 +55,15 @@ prospect while the grudge lasts.
 - **WHEN** the player sells at the street price and two eligible networks pay a dear seller and a cheap one
 - **THEN** the one on the dear seller can become a prospect and the one on the cheap seller does not
 
-#### Scenario: A grudge blocks it
+#### Scenario: A grudge raises the price
 - **WHEN** an eligible network holds a grudge against the player
-- **THEN** it does not become a prospect, however low the player's price
+- **THEN** it becomes a prospect only when the player's offer saves it more than its loyalty and the grudge together,
+  and not at a price that would have won it without the grudge but not with it
+
+#### Scenario: No cool-down after leaving
+- **WHEN** a transit customer leaves at renewal or cancels in the middle of its term over outages
+- **THEN** it is not kept from coming back: it becomes a prospect again once the player's offer beats what its mood and
+  loyalty ask
 
 #### Scenario: A network that drops traffic sells nothing
 - **WHEN** the player's POP in a city is dropping traffic or the network cannot reach the whole internet
@@ -65,8 +72,8 @@ prospect while the grudge lasts.
 ### Requirement: A network is a customer or a peer, never both
 When a network becomes a transit customer its peering sessions with the player SHALL end, and it SHALL NOT take
 new ones, nor a PNI, while it is a customer. When it stops being a customer, the sessions the player's policy allows
-come back without the player asking again, unless it leaves holding a grudge, in which case they come back when the
-grudge ends.
+come back without the player asking again, unless it is in a dispute with the player or the player depeered it, in
+which case they come back when that ends.
 
 #### Scenario: Signing ends the sessions
 - **WHEN** a network that had been refused peering signs for transit
@@ -84,8 +91,9 @@ grudge ends.
 A transit customer SHALL sign for a wholesale term and is held to it: a cheaper seller in the middle of the term
 changes nothing until the term ends. In the last month of the term it may haggle for a lower price. When the term
 ends it leaves when its best alternative beats the player's renewal price by more than its loyalty, when the player's
-peering policy would now give it free peering, when it was served badly (a quality-first network leaves at a higher
-mood than others), or when a price hike left a touchy network holding a grudge; each departure names its reason.
+peering policy would now give it free peering, or when it was served badly (a quality-first network leaves at a higher
+mood than others); a grudge, which a large price hike gives a touchy network, lowers that loyalty, under zero to the
+point of leaving for a seller that is no cheaper. Each departure names its reason.
 Otherwise it renews at the price agreed in its haggle, or else at its signed price, or at the player's price of that
 day when that is higher. A higher price is a price hike, which lowers its mood. It may grow when it was happy.
 
@@ -98,8 +106,14 @@ day when that is higher. A higher price is a price hike, which lowers its mood. 
 - **THEN** it renews at the player's price of that day, if it stays, and its mood falls
 
 #### Scenario: A touchy customer after a large hike
-- **WHEN** the player's price at renewal is much higher than a touchy customer's signed price
-- **THEN** its mood falls, it holds a grudge and it leaves, naming the price
+- **WHEN** the player's price at renewal is much higher than a touchy customer's signed price, and its loyalty is
+  low
+- **THEN** its mood falls, it holds a grudge and it leaves for another seller even at the same price, naming the
+  grudge
+
+#### Scenario: A fond touchy customer after a large hike
+- **WHEN** the same hike meets a touchy customer that is fond of the player
+- **THEN** it holds a grudge and minds, but renews at the player's price
 
 #### Scenario: Leaving for free peering
 - **WHEN** a transit customer's term ends after the player has opened the peering policy to networks of its size

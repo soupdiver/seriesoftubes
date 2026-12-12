@@ -163,6 +163,55 @@ Each was tried by redefining the one function that reads it in the page (`--twea
 Unchanged: `TX_ASK`, `TX_OPEN`, `TX_ASK_DAYS`, `TX_NO_ASK`, `TX_WAR_N`, `TX_WAR_MAX`, `TX_NOTICE`, `TX_DISPUTE`, `TX_HIKE`,
 the personalities' weights.
 
+## Decided after play (2026-12-12)
+
+The user took four changes from the findings above. On grudges, in the user's words: "in the end it's business, nobody
+won't take your money … if you come back and have money, the grudge won't stop this, so this grudge and holding back
+is too hard."
+
+1. **What a network pays is a contract, not the list price** (finding 1): `pay = street + (list − street) × TX_PREM`,
+   `TX_PREM = 0.25`, quality first `TX_PREM_Q = 0.5` (it pays for the quality it chose; this replaces "half the
+   premium"), in `txPays()` (`45-net-ledger.js`), read by the ledger, the prospect's card (`txWhy()`), the panel and a
+   renewing customer's alternative (`txAlt()`). A seller's cut under the street price is paid as it is.
+2. **A grudge raises the price, it does not block business**: while one is in effect `thrIn += TX_GRUDGE` and
+   `thrOut −= TX_GRUDGE` (`TX_GRUDGE = 0.20`); the network may become a prospect, ask for peering or a PNI, haggle and
+   renew. Only a dispute (`'ratio'`, `'vol'`) or the player's depeer keeps a network dark. A hike no longer has a
+   departure of its own: nobody pays more to switch, except in a grudge, where a `thrOut` under 0 takes the network to
+   a seller that is no cheaper (`'price'`, named as the grudge). Without that exception a hike could never drive a
+   customer away: a hike means the player's quote rose above the signed rate, so the renewal price is that quote, never
+   above the street price, which is the alternative; and the grudge (120–365 days) is over before the next renewal
+   (terms of 24–60 months).
+3. **No cool-down after a network leaves** (at renewal, or cancelled mid-term over outages): its mood and the player's
+   service decide when it comes back. The cool-down stays after the player declines a prospect or lets one expire.
+4. **Restrictive Tier 1s ask for 2:1** (was 3:1): notice from about 350‰ of the player's traffic being content (was
+   about 575‰).
+
+### Year 1 again, with all four
+
+`node scripts/play-wholesale.js --years 1` (seed 7, Frankfurt), against year 1 of the five-year runs above. Year 1 has
+no renewal, departure, grudge or notice in either run, so what moves is change 1 (and the game around it).
+
+| | Open, before | Open, after | Selective, before | Selective, after |
+|---|--:|--:|--:|--:|
+| First day it could sell at home: would switch (median margin) | 21 of 25 (+39%) | 19 of 25 (+21%) | 23 of 28 (+35%) | 21 of 28 (+21%) |
+| Transit prospects in year 1 (signed / declined) | 35 (24 / 11) | 34 (23 / 11) | 38 (27 / 11) | 39 (26 / 13) |
+| Transit customers at year end (Gbps) | 24 (7020) | 23 (6020) | 27 (7560) | 26 (7960) |
+| Transit revenue in the year | $87k | $82k | $112k | $97k |
+| Content share; closest big peer to a notice (1 = notice) | 255‰; 0.4 | 177‰; 0.31 | 120‰; 0.25 | 119‰; 0.24 |
+
+The year-1 flow stays `TX_OPEN`-bound (about 35 prospects either way). The quality-first share is what sets the first-day
+margin, because Frankfurt's networks on dear sellers are many of them quality first. The same year with only that share
+changed (`--tweak` redefining `txLedger()`):
+
+| Quality first counts | Open: would switch (median margin), prospects | Selective: would switch (median margin), prospects |
+|---|--:|--:|
+| 0.125 (half of `TX_PREM`, the proposal above) | 16 of 25 (+5%), 32 | 16 of 28 (+3%), 36 |
+| 0.25 (as everyone) | 19 of 25 (+13%), 34 | 20 of 28 (+12%), 39 |
+| 0.5 (chosen) | 19 of 25 (+21%), 34 | 21 of 28 (+21%), 39 |
+
+At 0.5 quality-first networks are the keenest to switch on price at the street price; if the player's own rule should
+decide more of who comes (finding 1's aim), `TX_PREM_Q` is the constant to lower.
+
 ## 7.1: the test tiers
 
 Fast tier green (1568 on the merged branch). Slow tier 100 of 102: the two failures fail the same way on v1 (57e18bb1)

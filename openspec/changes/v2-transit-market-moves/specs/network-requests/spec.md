@@ -10,8 +10,9 @@ monthly decision, are in `transit-customers`.
 
 ### Requirement: Networks ask for peering when it fits them
 A network SHALL ask the player for peering when the two share an exchange, do not peer yet, the traffic between them
-meets the network's own minimum and the ratio fits its policy, and peering saves it more than its loyalty. A network
-that holds a grudge, is a transit customer or never peers at exchanges does not ask.
+meets the network's own minimum and the ratio fits its policy, and peering saves it more than its loyalty (more
+while it holds a grudge). A network in a dispute with the player or depeered by it, a transit customer or a network
+that never peers at exchanges does not ask.
 
 #### Scenario: Enough traffic, fair ratio
 - **WHEN** a selective network on the player's exchange sends and receives enough traffic with the player at a ratio
