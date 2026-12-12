@@ -121,16 +121,16 @@ behaviour, no wording or layout pins. Every new path asks `txOn()` first; no fil
 
 ## 8. PNI cost sharing
 
-- [ ] 8.1 Share the cost of a PNI ordered from a request (design §6, §2): `txAskSh()` from `tierLabel()` and the
+- [x] 8.1 Share the cost of a PNI ordered from a request (design §6, §2): `txAskSh()` from `tierLabel()` and the
       network's type, the player's part charged in `txAskAnswer()`, `sh` set on the new `S.pni` entry, `pniMo()`
       multiplied by `1 − sh` behind `txOn()`, `sh` repaired in `sanitize()`; verify with tests in
       `tests/market-2.test.js` that a shared PNI costs the player half (setup and monthly), nothing when the player
       outranks the network, that a hand-ordered PNI stays full, and that a save keeps the share and repairs a damaged
       one
-- [ ] 8.2 Show it: the request card's price is the player's part with a line naming the network's half or all
+- [x] 8.2 Show it: the request card's price is the player's part with a line naming the network's half or all
       (`txAskBody()`), a shared PNI's row in the city panel says the share, the interns' monthly figure reads the
       player's part; strings in all eight languages; verify at 360 px through the tests' phone width
-- [ ] 8.3 Document `sh` in `src/agent/30-docs.js` and the share in the `txAsk` doc in `src/agent/20-commands.js`
+- [x] 8.3 Document `sh` in `src/agent/30-docs.js` and the share in the `txAsk` doc in `src/agent/20-commands.js`
       (`npm test -- tests/tooling.test.js`); extend the CHANGELOG bullet for requests
 
 ## Workflow follow-up
