@@ -20,7 +20,7 @@ function txSees(n){if(!txOn()||!R||n.fed)return '';const id=n.id,P=txPers(id),md
   const L=n.up&&n.up.length&&!txCust(id)?txLedger(n):null;
   if(L){const u=L.up&&NET[L.up],v={price:txFmt(L.pay),bw:fmtG(L.bw)};h+=`<br>${u?tr('net_ledger.pays_to',{...v,net:esc(u.name)}):tr('net_ledger.pays_far',v)}`;
     if(L.g.peer!=null&&L.g.peer>thrIn(id))h+=`<br>${tr('net_ledger.would_peer',{v:fmt$(L.peer)})}`;
-    else if(txKind(n)){const w=L.pay*(1-Math.max(0,thrIn(id)));h+=`<br>${L.mine!=null?tr('net_ledger.would_buy_quote',{price:txFmt(w),mine:txFmt(L.mine)}):tr('net_ledger.would_buy',{price:txFmt(w)})}`;}}
+    else if(txKind(n)){const w=L.pay*(1-Math.max(0,thrIn(id)));h+=`<br>${L.mine!=null?tr('net_ledger.would_buy_quote',{price:txFmt(w),mine:txFmt(L.mine)}):tr('net_ledger.would_buy',{price:txFmt(w)})}${L.fit?'':`<br>${tr('net_ledger.no_room',{city:CITY[L.c].name,bw:fmtG(L.bw)})}`}`;}}
   return `<p class="meta">🧭 <b>${tr('net_ledger.how_they_see_you')}</b><br>${h}</p>`;}
 const txNetB=b=>b.type==='tcust'&&NET[b.net]?btn(tr('common.network_6974'),'netFocus',{id:b.net},'ghost sm'):'';
 // Everything about one network below its header: what the old, long rows always showed.

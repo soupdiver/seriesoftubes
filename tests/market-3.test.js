@@ -83,6 +83,23 @@ test('a running cut survives saving and loading, with its street price', t => {
   assert.deepEqual(errors, []);
 });
 
+test('a network that leaves and signs again within a year is no new loss for its seller, even after a reload; a year on it is', t => {
+  const { ev, errors } = game(t);
+  const [s, [a]] = rivals(ev);
+  const n = () => ev(`(S.tx.war['${s}|fra']||{n:0}).n`);
+  const leave = () => ev(`(()=>{const b=txCust('${a}');ACT.dropBiz({id:b.id});ACT.dropBiz({id:b.id});})()`);
+  sign(ev, a);
+  assert.equal(n(), 1, 'its first signing is a loss');
+  leave();
+  assert.equal(ev(`!!txCust('${a}')`), false, 'it left');
+  ev(`S=migrate(JSON.parse(${lit(JSON.stringify(J(ev, 'packSave(S)')))}));S.day+=200;compute()`);
+  sign(ev, a);
+  assert.equal(n(), 1, 'back within a year: no new loss');
+  leave(); ev('S.day+=TX_WAR_HOLD;compute()'); sign(ev, a);
+  assert.equal(n(), 2, 'a year after its last signing it counts again');
+  assert.deepEqual(errors, []);
+});
+
 test("the sellers' prices are kept for a game, and worked out again for another price level or another game", t => {
   const { ev, errors } = game(t);
   const q = () => J(ev, 'txPx().q'), fresh = () => J(ev, 'txSellers(S.priceMul)');

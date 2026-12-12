@@ -50,7 +50,7 @@ function txRound(d){if(!txOn()||d%7)return;for(const k in S.tx.no)if(!(S.tx.no[k
 function txOffer(n,L,d){if(S.offers.length-ofN()>=TX_OPEN)return false;const exp=d+TX_DAYS;
   S.offers.push({id:uid(),city:L.c,city2:null,name:n.name,type:'tcust',net:n.id,bw:L.bw,rate:txC(L.mine),mk:mkt(),reqs:[],exp});S.tx.no[n.id]=exp+TX_NO_EXPIRE;return true;}
 // A declined prospect does not ask again for a while; a signed one needs no cool-down.
-function txAnswer(o,yes){if(!o||o.type!=='tcust'||!o.net||!S.tx)return;if(yes){delete S.tx.no[o.net];txMood(o.net,'sign');txLoss(o.net,o.city);}else S.tx.no[o.net]=S.day+TX_NO_DECLINE;}
+function txAnswer(o,yes){if(!o||o.type!=='tcust'||!o.net||!S.tx)return;if(yes){delete S.tx.no[o.net];txMood(o.net,'sign');txSigned(o.net,o.city);}else S.tx.no[o.net]=S.day+TX_NO_DECLINE;}
 // Why it called, on its card: whom it buys from today, what it pays there at its size (its contract, txPays()), and
 // what your price saves it.
 function txWhy(o){if(!o||o.type!=='tcust'||!NET[o.net])return '';const n=NET[o.net],u=NET[txUpAt(n,o.city)],pay=txPays(o.net,u&&u.id,o.city,o.bw),
