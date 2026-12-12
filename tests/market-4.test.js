@@ -157,4 +157,17 @@ test('a touchy customer hit by a hike holds a grudge and leaves over the price',
   assert.equal(ev(`txGrudge('${id}')&&txGrudge('${id}').gw`), 'hike', 'it holds a grudge for the hike');
   assert.deepEqual(errors, []);
 });
+
+test('a customer cancelling mid-term over outages counts as lost, sours and is not offered again next month', t => {
+  const { ev, errors } = game(t);
+  const id = pick(ev, 'qual'); sign(ev, id);
+  const md = ev(`txMd('${id}')`);
+  ev(`(()=>{const b=txCust('${id}');b.mood=1;b.since=S.day-30;S.transit=[];compute();dayTick();})()`);
+  assert.equal(cust(ev, id), null, 'it cancels');
+  assert.equal(lost(ev, 'sad'), 1, 'and is tallied as lost over service');
+  assert.ok(ev(`txMd('${id}')`) < md, 'its mood fell');
+  ev('S.day+=30');
+  assert.equal(ev(`txCan(NET['${id}'],txFree())`), false, 'a month on, it is still cooling down');
+  assert.deepEqual(errors, []);
+});
 })();
