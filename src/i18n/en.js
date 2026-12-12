@@ -6020,6 +6020,7 @@
 "peering_disputes.pnis_dark":"PNIs that go dark",
 "peering_disputes.ta_notice":"Notice: depeers you on {date}",
 "peering_disputes.ta_title":"Disputes and exceptions",
+"peering_disputes.ta_unless":"The notice stands unless {want}.",
 "peering_disputes.tag_cut":"depeered by you",
 "peering_disputes.tag_until":"depeered until {date}",
 "peering_disputes.to_transit":"Traffic that moves to transit",

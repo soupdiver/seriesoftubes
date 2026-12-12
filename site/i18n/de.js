@@ -6021,6 +6021,7 @@
 "peering_disputes.pnis_dark":"PNIs, die dunkel werden",
 "peering_disputes.ta_notice":"Gekündigt: depeert dich am {date}",
 "peering_disputes.ta_title":"Streit und Ausnahmen",
+"peering_disputes.ta_unless":"Die Kündigung gilt, außer {want}.",
 "peering_disputes.tag_cut":"von dir depeert",
 "peering_disputes.tag_until":"depeert bis {date}",
 "peering_disputes.to_transit":"Traffic, der zu Transit wandert",

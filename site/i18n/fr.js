@@ -6019,6 +6019,7 @@
 "peering_disputes.pnis_dark":"PNI qui s’éteignent",
 "peering_disputes.ta_notice":"Préavis : te dépeere le {date}",
 "peering_disputes.ta_title":"Litiges et exceptions",
+"peering_disputes.ta_unless":"Le préavis tient, sauf si {want}.",
 "peering_disputes.tag_cut":"dépeeré par toi",
 "peering_disputes.tag_until":"dépeeré jusqu’au {date}",
 "peering_disputes.to_transit":"Trafic qui passe en transit",

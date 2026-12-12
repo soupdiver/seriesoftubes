@@ -190,6 +190,7 @@ test('letting in a network the policy refuses makes it peer, and taking it back 
   assert.equal(ev(`ixSessions('ams').has('${a}')`), true, 'it peers despite the policy');
   // The other asks to peer (its traffic would save it more than it needs) and you say yes.
   ev(`R.demTo['${b}']=5000;TXF=null;txDecide(NET['${b}'],S.day)`);
+  assert.equal(ev(`txLetCan(NET['${b}'])`), false, 'while its request waits, the answer is the way in');
   ev(`ACT.txAsk({id:S.tx.ask.find(x=>x.net==='${b}').id,yes:true})`);
   assert.deepEqual(J(ev, `S.tx.ovr['${b}']`), J(ev, `S.tx.ovr['${a}']`), 'the same exception');
   assert.equal(ev(`ixSessions('ams').has('${b}')`), true);

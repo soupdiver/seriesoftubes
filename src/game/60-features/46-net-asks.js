@@ -11,6 +11,8 @@ const txAskN=()=>txOn()?S.tx.ask.length:0;
 // The ratio ×100 of what you send it to what it sends you, kept on the request for its card; 0 when unknown.
 // 48-peering-disputes.js knows the pair.
 const txAskR=n=>txPair(n).snd;
+// A ratio ×100 as every line writes it before its ":1": one decimal, none on a whole number (4, 5, 2.3).
+const txRat=r=>+(r/100).toFixed(1);
 /* An exchange of yours where it would start a session if your policy let it. peerOk() is asked with the exception in
    place for the question (as txPolPreview() asks ixSessions() under another policy), so its own minimum, snubs and
    remote ports all count as they do for a session ordered by hand. */
@@ -67,13 +69,13 @@ const txAskWhat=a=>a.k==='pni'?tr('net_asks.wants_pni',{city:esc(CITY[ixCity(a.c
 const txAskBtns=a=>btn(tr('common.accept'),'txAsk',{id:a.id,yes:true},'green sm')+btn(tr('common.decline'),'txAsk',{id:a.id,yes:false},'ghost sm');
 /* Why it asks: the traffic between you (and the ratio) when it asked; for peering what it buys otherwise, what peering
    saves it and whether your policy refuses it; for a PNI the port it would be, at an order's price, and why it cannot
-   be ordered today, as the city panel would say. */
-function txAskBody(a){const n=NET[a.net],g=fmtG(a.g),m=x=>`<div class="meta">${x}</div>`;
-  let h=m(a.r?tr('net_asks.traffic_ratio',{g,r:(a.r/100).toFixed(1)}):tr('net_asks.traffic',{g}));
+   be ordered today, as the city panel would say. net: in its own panel, where txSees() already says what it pays. */
+function txAskBody(a,net){const n=NET[a.net],g=fmtG(a.g),m=x=>`<div class="meta">${x}</div>`;
+  let h=m(a.r?tr('net_asks.traffic_ratio',{g,r:txRat(a.r)}):tr('net_asks.traffic',{g}));
   if(a.k==='pni'){const q=txAskPni(a);h+=m(tr('net_asks.pni_why',{ix:esc(ixName(a.city)),min:fmtG(n.minPni||0)}));
-    if(q)h+=m('PNI '+tr('city_panel.port_cost_mo_mo',{port:PORT[q.tier].n,cost:fmt$(q.cost),mo:fmt$(pniMo({net:a.net,tier:q.tier},0))}))+(q.why?`<p class="why">${q.why}</p>`:'');
+    if(q)h+=m(`${PORT[q.tier].n} PNI · ${fmt$(q.cost)} + ${tr('common.price_mo',{price:fmt$(pniMo({net:a.net,tier:q.tier},0))})}`)+(q.why?`<p class="why">${q.why}</p>`:'');
     return h;}
-  const L=txLedger(n);if(L){const u=L.up&&NET[L.up],v={price:txFmt(L.pay),bw:fmtG(L.bw)};h+=m(u?tr('net_ledger.pays_to',{...v,net:esc(u.name)}):tr('net_ledger.pays_far',v));
+  const L=txLedger(n);if(L){const u=L.up&&NET[L.up],v={price:txFmt(L.pay),bw:fmtG(L.bw)};if(!net)h+=m(u?tr('net_ledger.pays_to',{...v,net:esc(u.name)}):tr('net_ledger.pays_far',v));
     if(L.peer>0)h+=m(tr('net_asks.peer_saves',{v:fmt$(L.peer)}));}
   return h+(txRefuses(a.net)?m(tr('net_asks.policy_refuses')):'');}
 // One request: who, how long it waits, what it asks for and why, and the answers. ta: inside Transit Authority, whose
@@ -90,4 +92,4 @@ function txAsksHtml(ta){if(!txOn())return '';const A=S.tx.ask.filter(a=>NET[a.ne
     :`<h3 class="sub4">${tr('net_asks.requests')} <span class="meta">${A.length}</span></h3>${body}`;}
 // In a network's panel: its open request, answered there too.
 function txAskNet(n){const a=txOn()&&txAskOf(n.id);if(!a)return '';
-  return `<div style="margin:0 0 8px"><div class="meta">📨 <b>${txAskWhat(a)}</b> · ${tr('ui.n_d_left',{n:a.exp-S.day})}</div>${txAskBody(a)}<div class="btns">${txAskBtns(a)}</div></div>`;}
+  return `<div style="margin:0 0 8px"><div class="meta">📨 <b>${txAskWhat(a)}</b> · ${tr('ui.n_d_left',{n:a.exp-S.day})}</div>${txAskBody(a,true)}<div class="btns">${txAskBtns(a)}</div></div>`;}

@@ -6021,6 +6021,7 @@
 "peering_disputes.pnis_dark":"꺼지는 PNI",
 "peering_disputes.ta_notice":"통보: {date}에 당신을 디피어링",
 "peering_disputes.ta_title":"분쟁과 예외",
+"peering_disputes.ta_unless":"{want}이 아니면 통보는 그대로 유효합니다.",
 "peering_disputes.tag_cut":"당신이 디피어링",
 "peering_disputes.tag_until":"{date}까지 디피어링",
 "peering_disputes.to_transit":"트랜짓으로 옮겨가는 트래픽",

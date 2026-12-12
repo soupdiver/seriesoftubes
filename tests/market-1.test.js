@@ -246,7 +246,12 @@ test("a network's panel says how it sees you, on a phone too and in the agent's 
   assert.equal(m.mood, ev(`txMd('${id}')`));
   assert.equal(m.grudge.why, 'dep');
   assert.ok(m.ledger.paysPerGbps > 0 && m.ledger.buysUnderPerGbps > 0);
+  // A classic game: none of it, whatever a save claims (an exception, a request).
+  ev(`txGrudgeEnd('${id}');S.tx.ovr['${id}']={k:'cut',d:S.day};S.tx.ask=[{id:'x',net:'${id}',k:'peer',city:'fra',exp:S.day+9,g:1,r:0}]`);
+  const v2 = h => ['txExcept', 'txDepeer', 'txAsk'].filter(a => h.includes(`data-act="${a}"`));
+  assert.deepEqual(v2(ev('netsTab()')), ['txExcept', 'txAsk'], 'in Wholesale: your exception with its undo, and the request');
   ev("S.rules.mods=[];compute()");
+  assert.deepEqual(v2(ev('netsTab()')), []);
   assert.ok(!ev('netsTab()').includes(t('net_ledger.how_they_see_you')));
   assert.equal((JSON.parse(ev(`JSON.stringify(TUBES.call('network',{network:'${id}'}))`)).result || {}).you?.market, undefined);
   assert.deepEqual(errors, []);
