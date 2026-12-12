@@ -93,6 +93,11 @@ function apiStatus(){
     lost:!!S.lost,won:!!S.won,
   };}
 
+// Wholesale: how the network sees you, as its panel says it (txSees()).
+function apiTxSees(n){const id=n.id,P=txPers(id),g=txGrudge(id),L=n.up&&n.up.length&&!txCust(id)?txLedger(n):null;
+  return {personality:tr(P.l),mood:txMd(id),grudge:g?{until:dateStr(g.gu),why:g.gw}:undefined,
+    ledger:L?{city:apiCityName(L.c),gbps:L.bw,seller:L.up&&NET[L.up]?NET[L.up].name:null,paysPerGbps:txC(L.pay),yourQuote:L.mine!=null?txC(L.mine):null,
+      buysUnderPerGbps:txKind(n)?txC(L.pay*(1-thrIn(id))):null,peeringSavesPerMonth:apiR1(L.peer)}:undefined};}
 function apiNetwork(q){
   const n=apiNetOf(q),id=n.id,eg=R.netEg&&R.netEg[id];
   return {
@@ -111,6 +116,7 @@ function apiNetwork(q){
       exchangeSessions:Object.keys(S.ixp).filter(x=>ixSessions(x).has(id)).map(ixName),
       howToPeer:apiText(offTransitHint(id,S.home)),
       transitCustomer:(b=>b?{since:dateStr(b.since||0),city:apiCityName(b.city),gbps:b.bw,pricePerGbps:b.rate,perMonth:apiR1(b.bw*b.rate)}:undefined)(txCust(id)),
+      market:txOn()&&!n.fed?apiTxSees(n):undefined,
     },
   };}
 

@@ -219,3 +219,36 @@ test('a network in a grudge neither asks nor becomes a prospect, and decides as 
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── how they see you ──────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const WHOLE = "beginGame('W','fra',{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip();closeModal();" +
+  "S.cash=1e9;S.lvl=2;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;S.pops.fra.rgen=3;" +
+  "ACT.buyTransit({city:'fra',net:'cog',tier:3});compute();S.offers=[]";
+
+test("a network's panel says how it sees you, on a phone too and in the agent's read; a classic game shows none of it", () => {
+  const { ev, dom, errors } = load({ agent: true });
+  ev(WHOLE);
+  const id = ev("NETS.find(n=>txKind(n)&&txCity(n)==='fra').id");
+  ev(`S.tx.m['${id}']={md:-80};txHurt('${id}','dep')`);
+  dom.window.innerWidth = 360;
+  ev(`ACT.netFocus({id:'${id}'});renderAll()`);
+  const html = ev('netsTab()'), t = x => ev(`tr(${JSON.stringify(x)})`);
+  assert.ok(html.includes(t('net_ledger.how_they_see_you')));
+  assert.ok(html.includes(ev(`tr(txPers('${id}').l)`)), 'its personality');
+  assert.ok(html.includes(ev(`tr('net_ledger.grudge_until',{date:dateStr(txGrudge('${id}').gu),why:tr('net_ledger.g_dep')})`)), 'its grudge, why and until when');
+  assert.ok(html.includes(ev(`txFmt(txLedger(NET['${id}']).pay)`)), 'what it pays');
+  const r = JSON.parse(ev(`JSON.stringify(TUBES.call('network',{network:'${id}'}))`)), m = (r.result || r).you.market;
+  assert.equal(m.mood, ev(`txMd('${id}')`));
+  assert.equal(m.grudge.why, 'dep');
+  assert.ok(m.ledger.paysPerGbps > 0 && m.ledger.buysUnderPerGbps > 0);
+  ev("S.rules.mods=[];compute()");
+  assert.ok(!ev('netsTab()').includes(t('net_ledger.how_they_see_you')));
+  assert.equal((JSON.parse(ev(`JSON.stringify(TUBES.call('network',{network:'${id}'}))`)).result || {}).you?.market, undefined);
+  assert.deepEqual(errors, []);
+});
+})();
