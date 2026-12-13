@@ -12,7 +12,7 @@ const WATCH = String.raw`(()=>{if(window.__pw)return;const P=window.__pw={years:
   const nY=()=>({prospects:0,signed:0,declined:0,classic:0,req:{peer:0,pni:0},ans:{peer:{yes:0,no:0,exp:0,moot:0},pni:{yes:0,no:0,exp:0,moot:0}},auto:0,
     hag:0,hagAns:{match:0,meet:0,let:0},gone:{},goneAll:{},cutEv:{new:0,deeper:0,eased:0,ended:0},cutMax:0,
     notices:0,withdrawn:0,disputes:0,grudges:{},renewed:0,hike:0,
-    rev:{},cost:{},biz:{tx:0,cap:0,cls:0},capUp:0,capSales:0,capOffers:0,eg:{},egAll:0,loansIn:0,cash0:Math.round(S.cash),day0:S.day});
+    rev:{},cost:{},biz:{tx:0,cap:0,cls:0},t1days:0,capUp:0,capSales:0,capOffers:0,eg:{},egAll:0,loansIn:0,cash0:Math.round(S.cash),day0:S.day});
   P.y=nY();
   // Only function declarations can be wrapped (they are the page's globals).
   const W=(name,after,pre)=>{const f=window[name];if(typeof f!=='function')return;window[name]=function(...a){const p=pre?pre(...a):undefined;const r=f.apply(this,a);after(r,a,p);return r;};};
@@ -44,6 +44,7 @@ const WATCH = String.raw`(()=>{if(window.__pw)return;const P=window.__pw={years:
     for(const k in R.cost)y.cost[k]=(y.cost[k]||0)+(R.cost[k]||0)/ml;for(const k in R.egT){y.eg[k]=(y.eg[k]||0)+(R.egT[k]||0);y.egAll+=R.egT[k]||0;}
     const v=bizV();for(const k in v)y.biz[k]+=v[k]/ml;
     for(const o of S.offers)if(CAPK.includes(o.type)&&!P.capSeen.has(o.id)){P.capSeen.add(o.id);y.capOffers++;}
+    if(has('tierLabel')&&tierLabel()==='Tier 1'){y.t1days++;if(!P.t1first)P.t1first=S.day;}
     if(!TX())return;
     if(!has('txOffer'))for(const o of S.offers)if(o.type==='tcust'&&!P.seen.has(o.id)){P.seen.add(o.id);y.prospects++;}
     const open=new Set((S.tx.ask||[]).map(a=>a.id));for(const [id,k] of P.asks)if(!open.has(id)){if(!P.mine.has(id))y.ans[k].moot++;P.asks.delete(id);}};
@@ -63,6 +64,12 @@ const WATCH = String.raw`(()=>{if(window.__pw)return;const P=window.__pw={years:
       seats:df.filter(l=>l.seat).length,litG:Math.round(df.reduce((a,l)=>a+(has('dfCap')?dfCap(l):0),0)),
       capSoldG:has('capSoldG')?Math.round(capSoldG()):0,capSalesMo:has('capSalesMo')?Math.round(capSalesMo()):0,conts:has('cableConts')?cableConts():0,baron:S.baronWon||0,
       loans:(S.loans||[]).length,lost:!!S.lost});
+    // Tier 1: the game's reason it is not (as status says it), transit left, and each Tier 1 over what.
+    if(has('t1Need')){const un=x=>String(x).replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"');
+      y.t1={why:isTier1()?null:un(t1Why()),won:!!S.won,first:P.t1first||null,ports:S.transit.reduce((a,t)=>a+(t.n||1),0),cities:new Set(S.transit.map(t=>t.city)).size,
+        reach:Math.round((R.reach||0)*10000)/100,reachNT:Math.round((R.reachNT||0)*10000)/100,
+        with:Object.fromEntries(t1Need().map(n=>{const ps=S.pni.filter(p=>p.net===n.id),on=ps.filter(pniOn).length,paid=n.pol==='paid'&&!(has('paidFree')&&paidFree(n));
+          return [n.id,on?on+(on>1?' PNIs':' PNI')+(paid?', paid':''):ps.length?'ordered':'none'];}))};}
     if(TX()){const t=txPx(),cuts={};if(has('txCutIn'))for(const c in t.w)cuts[c]=Math.round(txCutIn(t,c,null)*100);
       const gr={};for(const id in S.tx.m){const e=S.tx.m[id];if(e.gu>S.day)gr[e.ga>S.day?'notice':e.gw]=(gr[e.ga>S.day?'notice':e.gw]||0)+1;}
       Object.assign(y,{custs:txCusts().length,custG:txCusts().reduce((a,b)=>a+b.bw,0),txRevMo:Math.round(txCusts().reduce((a,b)=>a+b.bw*b.rate,0)),cutsNow:cuts,grudgeNow:gr});}
@@ -92,6 +99,8 @@ function row(y, meta) {
       notices: y.notices, withdrawn: y.withdrawn, disputes: y.disputes, grudges: y.grudges, grudgesRunning: y.grudgeNow || {} },
     peering: { exchanges: y.ixs, sessions: y.ixSes, peers: y.peers, pnis: y.pniOn, pnisShared: y.pniSh,
       share: { ix: eg('ix'), pni: eg('p'), transit: eg('t'), caches: eg('c'), l2: eg('l2') } },
+    tier1: y.t1 ? { tier: y.tier, whyNot: y.t1.why, won: y.t1.won, firstDay: y.t1.first, daysThisYear: y.t1days, transitPorts: y.t1.ports, transitCities: y.t1.cities,
+      reach: y.t1.reach, reachWithoutTransit: y.t1.reachNT, tier1s: y.t1.with } : null,
     network: { pops: y.pops, broadband: y.bb, level: y.lvl, tier: y.tier, servedGbps: y.served, demandGbps: y.demand, transitGbps: y.trG, links: y.links,
       leasedWaves: y.waves, spectrum: y.spec, kmDug: y.kmDug, kmDigging: y.kmDigging, kmIru: y.kmIru, cables: y.cables, cableKm: y.cableKm, seats: y.seats, litGbps: y.litG, loans: y.loans },
   };
