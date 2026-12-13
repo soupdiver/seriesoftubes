@@ -51,14 +51,13 @@ a player that does. Measured on 2026-12-12 and 13.
   (`<build>-<charter>-<home>-s<seed>-<policy>.json`, `.log`, `all.json`, `tables-t1.md`).
 - **Run time** on the build box, 9 games at once: a Global game 18–22 minutes (1,089–1,340 s; 8–10 s in year 1,
   75–100 s a year from year 4, up to 166 s late: about twice `simulate-15y.md`'s, from ~950 PNIs and 400–700 actions a
-  year), a broker 4–8 minutes. The brokers were rerun alone after two fixes to the cable rule (new continents counted
+  year), a broker 3.5–7 minutes (214–404 s). The brokers were rerun alone after two fixes to the cable rule (new continents counted
   once each, cables still being laid counted); the Global games are from play-smart at `95f7a802`, which plays them as
   the final commit does (later commits touch only cable and missing-Tier-1 rules, which no Global game reached).
 
 ## Headline
 
 Tier by year 3, 5, 10 and 15; money for the year, before = the same game in `simulate-15y.md`.
-
 
 | Game | Tier Y3 / Y5 / Y10 / Y15 | First Tier 1 | Days Tier 1 | Transit cities Y15 | Transit bill Y5 / Y15 (before) | Profit Y15 (before) | Transit customers Y15 | Cash Y15 (before) |
 |---|---|---|--:|--:|---|---|--:|---|
