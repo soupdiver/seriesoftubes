@@ -73,4 +73,94 @@ test('saves: a broken burstable customer is repaired, an old save without one lo
 // (tasks group 3)
 
 // ─── burst-overbooking ──────────────────────────────────────────────────────────────────────────────────────────────
-// (tasks group 4)
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// Frankfurt with the Burst option and 400G of transit, money and level for the desk, nothing breaking, no offers but the ones a test puts in.
+const start = (ev) => ev("beginGame('Burst','fra',{mode:'normal',preset:'oncall',rules:{mods:['burst']}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=3;S.nextFail=S.nextEvent=1e9;S.offers=[];S.pops.fra.rgen=3;ACT.buyTransit({city:'fra',net:'lvl',tier:3});compute()");
+// A burstable offer at Frankfurt: a 50G commit, and a port that sells x times the POP's room out tonight.
+const offer = (ev, id, x) => ev(`S.offers.push({id:'${id}',city:'fra',city2:null,name:'${id}',type:'burst',bw:50,port:50+Math.round(obRoom('fra')*${x}),rate:40,brate:60,why:'sport',base:0.7,reqs:[],exp:S.day+40})`);
+const hire = (ev, who) => ev(`if(slP()){ACT.salesFire();ACT.salesFire();}ACT.salesHire({id:'${who}'});closeModal();if(!S.slAuto.on)ACT.salesAuto();closeModal()`);
+const desk = (ev) => ev('slAutoDay(S.day)');
+
+test('overbooking at a POP: up when a burstable customer is signed, down the day after a transit port is added', () => {
+  const { ev, errors } = load();
+  start(ev);
+  const room = ev("obRoom('fra')");
+  assert.ok(room > 0, 'a POP with transit has room out');
+  assert.equal(ev("obRatio('fra')"), 0, 'nothing sold');
+  offer(ev, 'b1', 0.5);
+  assert.ok(Math.abs(ev("obRatio('fra',S.offers[0])") - 0.5) < 0.01, 'what the offer would do');
+  ev("ACT.accept({id:'b1'})");
+  const r1 = ev("obRatio('fra')");
+  assert.ok(Math.abs(r1 - 0.5) < 0.01, `signed: ${r1}`);
+  // The city panel says it, for a POP with burstable customers.
+  ev("UI.tab='cust'");
+  assert.match(ev("cityPanel('fra')"), /Burst room sold \/ room out tonight<\/span><b>[^<]+ · 0\.5×/);
+  ev("const n=NETS.find(n=>sellsAt(n,'fra')&&!S.transit.some(t=>t.net===n.id));ACT.buyTransit({city:'fra',net:n.id,tier:3});compute()");
+  assert.equal(ev('S.transit.length'), 2);
+  assert.equal(ev("obRoom('fra')"), room, 'worked out once a day');
+  ev('S.day++;compute()');
+  assert.ok(ev("obRoom('fra')") > room && ev("obRatio('fra')") < r1, 'more room the next day, less overbooked');
+  assert.deepEqual(errors, []);
+});
+
+test('the desk\'s limit: the engineer leaves an offer the shark signs, and the shark leaves it at a 1× override', () => {
+  const { ev, errors } = load();
+  start(ev);
+  hire(ev, 'eng');
+  offer(ev, 'b1', 1.8);
+  // The offer card says what it would do, and that it waits for the player.
+  const card = ev("offersHere('fra')");
+  assert.match(card, /Overbooking at Frankfurt: 0× now, 1\.8× if signed \(limit 1×\)/);
+  assert.match(card, /leaves this one to you/);
+  desk(ev);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.offers.map(o=>o.id))')), ['b1'], 'the engineer leaves it for the player');
+  hire(ev, 'shark');
+  ev('S.day++'); desk(ev);
+  assert.equal(ev("S.biz.some(b=>b.id==='b1')"), true, 'the shark signs it');
+  offer(ev, 'b2', 0.3);
+  ev('ACT.salesOb()');
+  assert.equal(ev('obLimit()'), 1);
+  ev('S.day++'); desk(ev);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.offers.map(o=>o.id))')), ['b2'], 'over your 1×, the shark leaves it too');
+  // The player is never blocked: signed by hand, whatever the limit.
+  ev("ACT.accept({id:'b2'})");
+  assert.equal(ev("S.biz.some(b=>b.id==='b2')"), true);
+  assert.deepEqual(errors, []);
+});
+
+test('the shark dresses a burstable offer up with a bigger port, never a bigger commit', () => {
+  const { ev, errors } = load();
+  start(ev);
+  hire(ev, 'shark');
+  ev("S.offers.push({id:'b1',city:'fra',city2:null,name:'b1',type:'burst',bw:100,port:150,rate:40,brate:60,why:'shop',base:0.7,reqs:[],exp:S.day+40},{id:'b2',city:'fra',city2:null,name:'b2',type:'burst',bw:100,port:800,rate:40,brate:60,why:'shop',base:0.7,reqs:[],exp:S.day+40});salesShape(0)");
+  const o = JSON.parse(ev('JSON.stringify(S.offers.map(o=>[o.bw,o.port,o.rate,o.brate,o.by]))'));
+  assert.deepEqual(o, [[100, 200, 50, 75, 'shark'], [100, 800, 50, 75, 'shark']], 'one port step up (none above 8×), both prices a quarter dearer');
+  assert.deepEqual(errors, []);
+});
+
+test('the overbooking override: steps through every value and back, kept in a save, junk removed, only with the option', () => {
+  const { ev, errors } = load();
+  start(ev);
+  hire(ev, 'shark');
+  ev('salesModal()');
+  assert.match(ev("document.getElementById('modalCard').innerHTML"), /data-act="salesOb"[^>]*>Overbooking: <b>[^<]+ decides \(2\.5×\)<\/b>/);
+  const seen = JSON.parse(ev('JSON.stringify([0,1,2,3,4,5].map(()=>{ACT.salesOb();return [S.slAuto.ob??null,obLimit()];}))'));
+  assert.deepEqual(seen, [[1, 1], [1.5, 1.5], [2, 2], [3, 3], [5, 5], [null, 2.5]]);
+  ev('ACT.salesOb();ACT.salesOb();ACT.salesOb();ACT.salesOb();S=migrate(JSON.parse(JSON.stringify(S)))');
+  assert.equal(ev('S.slAuto.ob'), 3, 'kept in a save');
+  for (const junk of ['4', "'lots'", '-1', '0', 'null']) assert.equal(ev(`S.slAuto.ob=${junk};S=migrate(JSON.parse(JSON.stringify(S)));'ob' in S.slAuto`), false, junk);
+  ev("S.rules.mods=[];ACT.salesOb();salesModal()");
+  assert.equal(ev("'ob' in S.slAuto"), false, 'nothing to set without the option');
+  assert.equal(ev("!!document.querySelector('#modalCard [data-act=\"salesOb\"]')"), false);
+  assert.deepEqual(errors, []);
+});
+
+test('the MCP schema lists the override', () => {
+  const a = load({ agent: true });
+  assert.match(a.ev("TUBES.call('schema',{section:'commands'}).salesOb.doc"), /overbooking limit/);
+});
+})();
