@@ -13,6 +13,15 @@ function soldOut(a,b,tier,via){const cc=cabCut(via,a,b);if(cc)return cc;if(!S||S
 function snubWhy(sn){const d=Math.max(1,sn.until-S.day);return sn.why+' '+trn('sold_out.they_will_reconsider_in_n_day',d);}
 // Paid-peering giants drop the fee for networks too big to ignore (freeLv: the customer level that does it).
 const paidFree=n=>!!(n&&n.freeLv&&lvl()>=n.freeLv);
+/* The traffic a network wants from you before it peers: selective networks, and other non-tier-1s over a PNI (0: no such bar).
+   In the Cogentle Spat, Goggle's peering desk wants eight times the usual traffic first, so cheap Cogentle-only transit really costs you Goggle (playtest). */
+function peerNeed(id,via){const n=NET[id];if(!n||n.fed)return 0;
+  if(n.pol==='selective')return Math.round((via==='pni'?n.minPni:n.minIx)*confBoost(id)*salesPeerMul()*(id==='ggl'&&scnRule('spat')?8:1));
+  return via==='pni'&&n.pol!=='open'&&n.pol!=='paid'&&n.type!=='t1'?Math.round(60*confBoost(id)):0;}
+/* Peering desks judge sustained traffic, not one moment: a network that found yours big enough at a day's end (S.peerHeld,
+   'id:via') keeps saying yes until it falls PEER_HOLD below its minimum, so an offer right at the line does not flap. */
+const PEER_HOLD=0.1,peerBar=(id,via,need)=>S.peerHeld&&S.peerHeld[id+':'+via]?need*(1-PEER_HOLD):need;
+function peerHeldDay(){const H={};for(const n of NETS)for(const via of ['ix','pni']){const need=peerNeed(n.id,via);if(need&&(R.demTo[n.id]||0)>=peerBar(n.id,via,need))H[n.id+':'+via]=1;}S.peerHeld=H;}
 function peerOk(id,via,city){
   const n=NET[id],dem=R.demTo[id]||0;
   if(n.fed)return {ok:false,why:tr('fedplay.by_request')};
@@ -25,11 +34,10 @@ function peerOk(id,via,city){
   // Wholesale: a customer buys rather than peers; the rest the policy refuses are turned away at exchanges only.
   if(txOn()&&(via==='pni'?txCust(id):txRefuses(id)))return {ok:false,why:txCust(id)?tr('sold_out.they_buy_transit_from_you'):tr('sold_out.your_peering_policy_turns_them_away')};
   if(n.pol==='open')return {ok:true};
-  // In the Cogentle Spat, Goggle's peering desk wants eight times the usual traffic first, so cheap Cogentle-only transit really costs you Goggle (playtest).
-  if(n.pol==='selective'){const need=Math.round((via==='pni'?n.minPni:n.minIx)*confBoost(id)*salesPeerMul()*(id==='ggl'&&scnRule('spat')?8:1));return dem>=need?{ok:true}:{ok:false,why:tr('sold_out.wants_need_gbps_of_traffic_from',{need,dem:dem.toFixed(1)})};}
+  if(n.pol==='selective'){const need=peerNeed(id,via);return dem>=peerBar(id,via,need)?{ok:true}:{ok:false,why:tr('sold_out.wants_need_gbps_of_traffic_from',{need,dem:dem.toFixed(1)})};}
   if(n.pol==='paid'&&paidFree(n))return via==='pni'?{ok:true,free:true}:{ok:false,why:tr('sold_out.peers_with_you_for_free_now')};
   if(n.pol==='paid')return via==='pni'?{ok:true,fee:n.paidFee}:{ok:false,why:n.perG?tr('sold_out.sender_pays_a_paid_pni_only',{fee:fmt$(n.paidFee),g:fmt$(n.perG)}):tr('sold_out.paid_peering_only_over_a_pni')};
-  if(n.type!=='t1'){if(via!=='pni')return {ok:false,why:tr('sold_out.only_peers_over_pnis_and_only')};const need=Math.round(60*confBoost(id));return dem>=need||isTier2()?{ok:true}:{ok:false,why:tr('sold_out.wants_you_to_be_a_tier',{need,dem:dem.toFixed(1)})};}
+  if(n.type!=='t1'){if(via!=='pni')return {ok:false,why:tr('sold_out.only_peers_over_pnis_and_only')};const need=peerNeed(id,via);return dem>=peerBar(id,via,need)||isTier2()?{ok:true}:{ok:false,why:tr('sold_out.wants_you_to_be_a_tier',{need,dem:dem.toFixed(1)})};}
   if(via!=='pni')return {ok:false,why:tr('sold_out.tier_1s_never_peer_at_ixs')};
   const c=t1Club();return c.ok?{ok:true}:{ok:false,why:tr('sold_out.not_big_enough_yet_list',{list:c.missing.join(', ')})};
 }

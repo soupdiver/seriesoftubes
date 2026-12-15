@@ -51,6 +51,8 @@ function sanitize(s){
   {const I=s.inbox&&typeof s.inbox==='object'&&!Array.isArray(s.inbox)?s.inbox:{},pol=s.ppol!==undefined?s.ppol:I.pol;s.ppol=PPOL.includes(pol)?pol:'open';delete s.inbox;
    const wk=(x,rep)=>{if(!x||typeof x!=='object'||Array.isArray(x))return null;const o={w:int(x.w,0,1e7,0),a:int(x.a,0,1e5,0),d:int(x.d,0,1e5,0),ix:[...new Set((Array.isArray(x.ix)?x.ix:[]).filter(isIx))].slice(0,PDESK_IX)};if(rep)o.p=PPOL.includes(x.p)?x.p:'open';return o;};
    s.pdesk=wk(s.pdesk);s.pdeskRep=wk(s.pdeskRep,1);}
+  // Networks that found your traffic big enough (70-sold-out.js): older saves have none, and the next day fills it in.
+  {const o=s.peerHeld,H={};if(o&&typeof o==='object'&&!Array.isArray(o))for(const k in o){const [id,v]=k.split(':');if(o[k]&&isNet(id)&&(v==='ix'||v==='pni'))H[id+':'+v]=1;}s.peerHeld=H;}
   {const sp={};if(s.spares&&typeof s.spares==='object')for(const k in s.spares)if(own(OPT,k)){const v=Math.floor(+s.spares[k]);if(v>0)sp[k]=Math.min(999,v);}s.spares=sp;}
   /* Subsea glass has no regen sites, consortium seats included (older saves could buy some on a seat). Clear them, and send
      any optic that cannot reach end to end without them back to the spares shelf, so nothing paid for is lost. */
