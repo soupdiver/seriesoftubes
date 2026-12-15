@@ -693,6 +693,17 @@ test('M16: Hyperscaler regions go where real clouds build, and nothing crosses t
 
 // ---------- Content ----------
 
+test('M17: burstable IP only in a Normal game started with the Burst option, never for a Hyperscaler', () => {
+  const begin = (mods) => `beginGame('Rules','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=3`;
+  assert.equal(ev(`${begin(['burst'])};burstOn()`), true);
+  for (const [why, setup] of [['without the option', begin([])], ['sandbox', `${begin(['burst'])};S.mode='sandbox'`],
+    ['scenario', `${begin(['burst'])};S.mode='scenario'`], ['Hyperscaler', "ACT.start({});ACT.charter({k:'hyper'});S.rules.mods=['burst'];S.lvl=3"]]) {
+    assert.equal(ev(`${setup};burstOn()||calOn()`), false, why);
+    assert.equal(ev("ACT.buildPop({city:'ams'});S.offers=[];for(let i=0;i<400;i++)spawnOffer();S.offers.filter(o=>o.type==='burst').length+calLive(S.day).length+calNext(400).length"), 0, why);
+  }
+  assert.deepEqual(errors, []);
+});
+
 test('C1: every scenario has a goal its card checks, and none is won on day 0', () => {
   const g = load();
   const ids = JSON.parse(g.ev('JSON.stringify(SCN.map(x=>x.id))'));
