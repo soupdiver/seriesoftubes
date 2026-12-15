@@ -67,7 +67,96 @@ test('saves: a broken burstable customer is repaired, an old save without one lo
 })();
 
 // ─── event-calendar ─────────────────────────────────────────────────────────────────────────────────────────────────
-// (tasks group 2)
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Burst','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=3;S.nextFail=S.nextEvent=1e9`);
+// A signed burstable customer of one kind in one city.
+const sign = (ev, why, city) => ev(`spawnBurst();const o=S.offers[S.offers.length-1];o.why='${why}';o.city='${city}';ACT.accept({id:o.id});S.biz.find(b=>b.id===o.id).id`);
+// A world event as fireEvent() plays it, picked instead of drawn.
+const fire = (ev, e) => ev(`(0,eval)('('+fireEvent.toString().replace('const e=pick(opts);',"const e='${e}';")+')')()`);
+
+test('planned events follow the date: Christmas every year, four-yearly games once in four, the same in every game', () => {
+  const { ev, errors } = load();
+  start(ev, ['burst']);
+  ev("ACT.buildPop({city:'ams'})");
+  const shop = sign(ev, 'shop', 'ams'), news = sign(ev, 'news', 'ams');
+  for (const y of [2, 5]) {
+    const r = ev(`const d=dayOf(${y},11,24),b=S.biz.find(x=>x.id==='${shop}'),n=S.biz.find(x=>x.id==='${news}');({live:calLive(d).some(e=>e.id==='xmas@${y}'),s:calStrength(b,d),n:calStrength(n,d),before:calStrength(b,d-4)})`);
+    assert.deepEqual({ ...r }, { live: true, s: 1, n: 0, before: 0 }, `Y${y}`);
+  }
+  // Announced in the NOC log fourteen days ahead, with how many of your customers it makes burst.
+  ev("S.day=dayOf(3,11,10);S.log=[];calDay(S.day)");
+  assert.match(ev('S.log.map(e=>e.t).join("|")'), /Christmas in 14 days .*1 of your burstable customers/);
+  const oly = ev("let n=0;for(let d=dayOf(1,0,1);d<dayOf(5,0,1);d++)n+=calLive(d).filter(e=>e.id.startsWith('oly@')&&e.from===d).length;n");
+  assert.equal(oly, 1);
+  const a = ev('S.day=dayOf(2,0,1);JSON.stringify(calNext(800))');
+  const b = load({ seed: 987 });
+  b.ev("window.__reseed(4242)");
+  start(b.ev, ['burst']);
+  assert.equal(b.ev('S.day=dayOf(2,0,1);JSON.stringify(calNext(800))'), a);
+  assert.deepEqual(errors.concat(b.errors), []);
+});
+
+test('world events are breaking news where they happen; nothing is written without the option', () => {
+  const { ev, errors } = load();
+  start(ev, ['burst']);
+  ev('S.day=200');
+  fire(ev, 'viral');
+  fire(ev, 'redsea');
+  const live = ev("calLive(S.day).filter(e=>S.calNews.includes(e)).map(e=>e.k+':'+e.at).sort()");
+  assert.deepEqual([...live], ['news:AF', 'news:AS', 'news:EU', 'show:world']);
+  const id = sign(ev, 'news', 'fra');
+  assert.ok(ev(`calStrength(S.biz.find(b=>b.id==='${id}'),S.day)`) > 0);
+  ev('S.day+=10;calDay(S.day)');
+  assert.equal(ev('S.calNews.length'), 0, 'over, and gone');
+  start(ev, []);
+  ev('S.day=200');
+  fire(ev, 'viral');
+  fire(ev, 'redsea');
+  assert.equal(ev("'calNews' in S"), false);
+  assert.deepEqual(errors, []);
+});
+
+test('a game studio announces its patch day five days ahead, and only it bursts that day', () => {
+  const { ev, errors } = load();
+  start(ev, ['burst']);
+  ev("ACT.buildPop({city:'ams'})");
+  const a = sign(ev, 'game', 'fra'), b = sign(ev, 'game', 'ams');
+  const A = `S.biz.find(x=>x.id==='${a}')`, B = `S.biz.find(x=>x.id==='${b}')`;
+  ev(`S.day=dayOf(2,2,1);calDay(S.day);${B}.patch=S.day+200`);
+  const p = ev(`${A}.patch`), d0 = ev('S.day');
+  assert.ok(p - d0 >= 20 && p - d0 <= 40);
+  const told = ev(`S.log=[];const t=[];for(let d=S.day+1;d<=${p};d++){S.day=d;calDay(d);if(S.log.some(e=>e.d===d&&/Patch day in 5 days/.test(e.t)))t.push(d);}t`);
+  assert.deepEqual([...told], [p - 5]);
+  // On a patch day (one without a planned game event, to tell them apart) only that studio bursts.
+  const q = ev(`let q=${p};while(calLive(q).concat(calLive(q+1)).some(e=>e.k==='game'))q++;q`);
+  assert.equal(ev(`const a=${A},p=a.patch;a.patch=${q};const r=calStrength(a,${q})>0&&calStrength(${B},${q})===0&&calStrength(a,${q}+1)===0;a.patch=p;r`), true);
+  ev(`S.day=${p}+1;calDay(S.day)`);
+  assert.ok(ev(`${A}.patch`) >= p + 21, 'the next one is rolled');
+  assert.deepEqual(errors, []);
+});
+
+test('the calendar in the Deals tab, with the option only; a save with broken news is repaired', () => {
+  const { ev, errors } = load();
+  const fold = () => ev("UI.dl={f:'all',n:5,open:{cal:true}};ACT.leftTab({t:'deals'});renderAll();!!document.querySelector('[data-act=dealsFold][data-args*=cal]')");
+  start(ev, ['burst']);
+  sign(ev, 'shop', 'fra');
+  ev('S.day=dayOf(1,10,10)');
+  assert.equal(fold(), true);
+  assert.match(ev("document.querySelector('.cal-ev').textContent"), /Singles’ Day/);
+  ev("document.querySelector('.cal-ev [data-act=calFocus]').click()");
+  ev("S.calNews=[{id:'x',n:'calendar.news_viral',k:'show',at:'world',from:S.day,until:S.day+3,f:0.8},{n:'calendar.news_viral',k:'show',at:'Atlantis',from:1,until:9e9},{n:'<b>',k:'show',at:'world',from:1,until:9e9},{n:'calendar.news_drill',k:'news',at:'RU',from:S.day,until:S.day-1},'junk',null];S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev("S.calNews.map(e=>e.id).join()"), 'x');
+  ev("S.calNews='lots';S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev('JSON.stringify(S.calNews)'), '[]');
+  start(ev, []);
+  assert.equal(fold(), false);
+  assert.deepEqual(errors, []);
+});
+})();
 
 // ─── burst-traffic-and-billing ──────────────────────────────────────────────────────────────────────────────────────
 (() => {
