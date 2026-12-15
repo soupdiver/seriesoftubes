@@ -205,12 +205,118 @@ changes.
 - [ ] 9.15 Run the whole fast tier and the slow tier (`npm test`, `npm test -- --slow`), all green, and hand the turn to
       the user to play in the browser (`npm run dev`)
 
+### Milestone 2, part two: steer, don't wall
+
+Design §27–§30, §33–§35 and the specs `transit-policy`, `tier1-status`, `held-thresholds` and `peering-disputes`
+(the money-first ratio rule). Decided with the user on 2026-12-15; the details follow design.md's recommendations
+28–35, three of which (28, 29, 31) are open for the designer and do not block 9.16. Tests in
+`tests/wholesale-9.test.js` unless a task names another suite; every new path in 9.16–9.20 asks `txOn()` first, except
+the club's hold (every game, as c7c7a35a).
+
+- [ ] 9.16 State (§27–§30, §35): `S.tx.pp.tr`, `S.tx.tw`, `S.tx.t1`, `S.tx.rg`, `sx`/`sd` on `S.tx.m` entries, `tp` on
+      transit ports, the `club` and `t2` keys of `S.peerHeld`, in `txNew()`/`txFix()` and `sanitize()`; verify with
+      tests that a save from before loads with Keep transit, nothing waiting and `t1` at 0 (and at 30 when it has won),
+      that a damaged save (an unknown transit setting, a wait for a city with no POP, negative days held, a negative
+      settlement, `tp` on a port that is gone) loads repaired, and that a classic game's seeded run of a year is
+      identical before and after
+- [ ] 9.17 The transit row and the intern's steps (§27): the row and its preview, `tpDay()` in the transit order (who
+      may step, the step, the watch, the put-back, the wait doubling to a year, the last transit kept while
+      `R.reachNT` needs it, buying back within budget and floor), back to Keep; verify with tests that Go transit-free
+      steps at most two cities a week and each through backup first, that a city on one link or two links in one
+      trench never steps, that a neighbour falling under 97% two days in its watch puts the step back and the second
+      failure waits twice as long, that a city under 90% for three days gets transit back, that the cash floor stops a
+      buy-back with a shift log line naming the city, that nothing moves without an intern, and that Keep restores the
+      ports the policy moved and leaves a hand-set backup port; by hand at 1440 px and 360 px (portrait and landscape)
+- [ ] 9.18 Tier 1 held (§28): `t1Today()`, `t1Day()`, `txTShare()`, the cities left, `isTier1()` and `t1Why()` behind
+      `txOn()`, the broker's path in `checkGoals()`, the Tier 1 card's rows; verify with tests that cancelling every
+      transit port at once with 79% served does not win, that 30 days at 1% over backup ports and 99% served win on
+      the thirtieth day, that five days at 93% after a cut keep the label and report the grace left, that a Tier 1 PNI
+      dark for 20 days drops the label on the fifteenth day and keeps `S.won`, that two missed days on the way only
+      pause the count, that the reason names the cities, share and traffic left, that a won save from before keeps the
+      label, and that a classic game is Tier 1 at once as before
+- [ ] 9.19 The softer ratio rule (§29): `txMyMix()` net of the player's own eyeballs (`TX_ONNET`), settlements (`sx`,
+      priced at each decision, the cost line in `compute()`), the notice past `TX_DRIFT_HARD` or on refusal, the
+      action `txSettle {net, no}`, tolerances per network and `TX_RATIO_GAP`; update milestone 1's drift tests in
+      `tests/market-5.test.js` to the new order (settlement, then notice) rather than deleting them; verify with tests
+      that a network whose broadband users take as much as its content customers send is charged nothing, that a
+      content-only network is, that a settlement is charged every month with sessions and PNIs up, that it ends when
+      the ratio is back within the limit, that 6:1 or a refusal gives notice and paying again withdraws it, that no two
+      ratio steps start within seven days when every restrictive Tier 1 crosses in one month, and that volume notices
+      are unchanged
+- [ ] 9.20 Thresholds with grace (§30): `peerBar()` in the ledger's PNI ask and in `txPeerFits()`, the club's and Tier
+      2's keys in `peerHeldDay()`, `t1Club()` reading the held counts, `txMyRank()` for `txAskSh()` and the reach;
+      verify with tests in `tests/peering-2.test.js` that a club member at 1.4 Tbps served after an outage may still
+      order a bigger Tier 1 PNI, that one at 1.2 Tbps may not, that a network never in the club at 1.4 Tbps is
+      refused, and in `tests/wholesale-9.test.js` that a network once over its PNI minimum still asks at 95% of it, and
+      that under Only on my exchange for the networks the player outranks a day at 14 sessions ends no public session
+- [ ] 9.21 Show it: the transit row (choices, one line each, the intern link when none is hired), the city panel's
+      "needs a second link first", the intern's step and put-back lines, the Tier 1 card's hold and transit rows and
+      `t1Why()`'s new lines, settlements on PNI rows, in the network panel, in Transit Authority's disputes section and
+      in every money view; strings in all eight languages (`scripts/i18n-add.js`, `node scripts/i18n-check.js` clean);
+      CHANGELOG bullets under `## [Unreleased]` (one for the transit setting, one for Tier 1 held, one for the ratio
+      rule); verify by hand at 1440 px and 360 px (portrait and landscape) and through the game server's `panel`,
+      `network`, `status` and `screen` reads
+- [ ] 9.22 The agent facade: `txSettle` classified in `src/agent/20-commands.js`, `tier1` in `status`
+      (`src/agent/40-read.js`), the new state in `30-docs.js`, `49-transit-policy.js` in `docs/ARCHITECTURE.md`;
+      verify `npm test -- tests/tooling.test.js`
+- [ ] 9.23 Measure: `npm run perf -- --base-ref origin/main` on the big-network fixture, and the Wholesale game of 2.3
+      with Go transit-free running against 9.13's build; record both tables in the notes and the summary; anything
+      slower gets a reason or a fix
+- [ ] 9.24 Judge 1–4 by simulation (§33): `scripts/play-smart.js --aim t1 --t1-by policy`, the five v2 games of
+      `simulate-15y-t1.md` for 15 years; write `simulate-15y-t1-policy.md` against that file's tables (tier by year,
+      first Tier 1 and days held, transit's share and cities, steps and put-backs, settlements, notices and disputes
+      and how far apart, cash at years 5, 10 and 15, player actions a year, bankruptcies); it must show Tier 1 reached
+      and held in the Global games without bankruptcy, settlements before any ratio notice, notices spread out, and
+      late-game actions well under the old 340–590 a year; adjust `TP_N`, `T1_TX`, `T1_GRACE`, `TX_SETTLE` or
+      `TX_ONNET` once if clearly off, and record why
+- [ ] 9.25 Run the whole fast tier and the slow tier (`npm test`, `npm test -- --slow`), all green, and hand part two
+      to the user to play in the browser (`npm run dev`)
+
+## 10. Fixes from agent playtests (every game)
+
+Design §31 and §32, the spec `single-points-of-failure`. Each was checked in the code on 2026-12-15 (notes.md); the
+`addCh` dry run is not a bug and has no task. These apply to every game, so each gets its own CHANGELOG bullet under
+`## [Unreleased]`, its strings in all eight languages, and a test in the topic suite it belongs to; a classic game's
+seeded run changes only by 10.4.
+
+- [ ] 10.1 The bulk PNI order keeps the cash floor (§31.1): most traffic first, "order what keeps the floor" by default
+      with the count left out, "order all" beside it, `pniAll`'s `all` argument and its dry run; verify with tests in
+      `tests/peering-2.test.js` that a batch that would take $100k to $6.6k stops above the $50k floor with the
+      biggest PNIs ordered, that "order all" orders everything, that the floor applies with no intern hired, and in
+      `tests/tooling.test.js` that `pniAll` without `all` keeps the floor
+- [ ] 10.2 A refused port names its POP (§31.2): `actions.your_router_can_t_take_a` gains `{city}` at every caller and
+      in every language; verify with a test in `tests/peering-2.test.js` that a bulk PNI batch over two POPs whose one
+      router is too small names that city in its refusal, and `node scripts/i18n-check.js` clean
+- [ ] 10.3 `advance` stops when a POP is cut off (§31.3): the component check in `src/agent/70-time.js`, `stoppedBecause`
+      with the cities and the incident; verify with a test in `tests/tooling.test.js` that a seeded game with a POP on
+      one link, its cut forced, stops on the day of the cut naming the POP, and that a cut with a second path left does
+      not stop it; document the reason in the `advance` doc
+- [ ] 10.4 The intern's router budget fits the next router (§31.4): Auto as the unset budget (`opsCap()`), its amount
+      in the NOC panel; verify with tests in `tests/intern-2.test.js` that a level-7 network whose busiest POP needs a
+      3.2T router gets it within the month with a default intern and cash over the floor, that a budget the player set
+      to $250k still holds it back, and that the floor still stops it
+- [ ] 10.5 Single points of failure shown (§32): `spofOf()` per routing graph (trench-aware), the city panel's line with
+      its buttons, the link panel's line, the one-time log notice for POPs with business customers, the hot spots
+      list and the agent's `hot_spots` `singleLinks`; verify with tests that a POP whose only link is Frankfurt–Amsterdam
+      shows its business customers and revenue, that two links in one trench still warn, that a diverse second link
+      clears it, that a second customer signing logs nothing new, and that a classic game's seeded run is identical; by
+      hand at 1440 px and 360 px (portrait and landscape) in two languages
+- [ ] 10.6 Depeerings at exchanges in the desk's weekly line (§31.6): `S.pdesk.sn`, `pdeskLine()`, one toast a week;
+      verify with a test in `tests/peering-2.test.js` that snubs at several exchanges in one week give one line naming
+      each network once with its exchanges and day, at most one toast, and that a save with a damaged `sn` loads
+      repaired
+- [ ] 10.7 Measure the fixes on the big-network fixture against `main` (`npm run perf -- --base-ref origin/main`,
+      `spofOf()` included) and record the table in the notes; run `npm test`, all green
+
 ## Workflow follow-up
 
 - Done: `v1-transit-customers` is archived and the superseded requirements are MODIFIED deltas of
   `transit-customers` and `peering-policy` (design.md, Migration Plan).
 - Archive this change once the user has played it, milestone 2 included, and the open notes are settled.
-- The separate change for the base game's fixed fees and regional multipliers, and the look at prospect pacing,
-  follow after play.
+- The separate change for the base game's fixed fees and regional multipliers follows after play. Prospect pacing is
+  parked with the user's reasoning (proposal.md): it matters mostly in home-broadband games, whose balance is a
+  base-game item for a later change.
+- Milestone 2, part two (steer, don't wall, and the playtest fixes) was decided with the user on 2026-12-15: 9.16–9.25
+  and group 10. Design.md's questions 28, 29 and 31 are open for the designer.
 - Milestone 2 (charge for peering, and your own exchange as the door) was decided with the user on 2026-12-12 and is
   group 9; its open questions (design.md, 15–27) are settled before 9.1.

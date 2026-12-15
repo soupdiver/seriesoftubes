@@ -16,7 +16,8 @@ peering, always the player.
 
 ## What Changes
 
-All of it only in a Wholesale game (`txOn()`); a classic game and Multimode take no new path.
+All of it only in a Wholesale game (`txOn()`); a classic game and Multimode take no new path, except part two's fixes
+from agent playtests and the Tier 1 club's hold, which apply to every game (below).
 
 - **Every network keeps a ledger.** Once a month each network works out what it pays for transit today, its
   alternatives (the cheapest seller in its city, the player's offer, peering with the player) and how well the player
@@ -67,12 +68,38 @@ All of it only in a Wholesale game (`txOn()`); a classic game and Multimode take
   go straight to their real choice.
 - **Judged by simulation:** the 15-year comparison is run again with a player that turns restrictive mid-game.
 
+**Milestone 2, part two: steer, don't wall** (decided with the user on 2026-12-15, after 15 years of play chasing Tier 1
+in `simulate-15y-t1.md` and agent playtests). In the user's words: "a network is organic, steer it with policies
+instead of hard all-or-nothing rules"; reaching the goal "may cost money, but you should not go bankrupt or migrate
+frantically". In a Wholesale game:
+
+- **A transit policy that steers.** A transit row on the policy card: Keep transit (as today), Transit as backup, or Go
+  transit-free. The NOC intern carries it out gradually: a few cities a week where peering and PNIs carry the traffic
+  and service stays up, a two-week watch, transit put back where service falls; within its budgets and cash floor.
+- **Tier 1 is a state you hold.** Every Tier 1 over a PNI, everyone reached without transit, at most 2% of the traffic
+  over transit and 97% served, held for 30 days; up to 14 days in a row of lapses (a cut, a short dispute) are forgiven.
+  The one-click win (cancel every port, serve 79%) is gone, and the reason not to be Tier 1 says how many cities and how
+  much traffic are left.
+- **A softer ratio rule.** A ratio breach costs money first (a settlement for the excess), and a notice comes only far
+  past the limit or when the player refuses to pay; content the player's own users watch no longer counts as sent to
+  the Tier 1s; each network has its own tolerance and only one starts in any week.
+- **Thresholds with grace.** The fix that stopped peering offers flapping at a network's minimum (c7c7a35a) extends to
+  the networks' own requests, the Tier 1 club (every game) and the player's rank for the policy.
+
+Fixes from agent playtests, in every game (not only Wholesale), each with its own test: the bulk PNI order keeps the
+cash floor, a refused port names its POP, the game server's `advance` stops when a POP is cut off, the intern's router
+budget fits the next router, a warning shows which links alone connect POPs and what hangs on them, and content
+networks' depeerings at exchanges become one line a week.
+
 Not in this slice, noted so they keep their place in the order:
 
 - Rebalancing the base game's fixed fees (IX ports, PNIs, transit port fees) and regional multipliers that the price
   research found off (`openspec/changes/archive/2026-12-12-v1-transit-customers/research-prices.md` §6.2, items
   3–6). A separate change.
-- Prospect pacing (how many prospects, how often): looked at after play.
+- Prospect pacing (how many prospects, how often): parked (the user, 2026-12-15). The market drying up after year 3
+  matters mostly in home-broadband games, where cash floods in, and home broadband is probably overpowered in general:
+  a base-game balance item for a later change. In Cable broker games cash is short early and accepting every transit
+  prospect overwhelms the network quickly, so the pacing is less of a problem there.
 - From the earlier sketch, each a later change: the sales desk's wholesale rules (introductory discount, floor, price
   per region); several doors into the Tier 1 club; a network buying in more than one city; a Tier 1 refusing to peer
   with its own customer; leverage; per-customer "no transit via X". (Paid peering and the player's own exchange as the
@@ -94,6 +121,13 @@ Not in this slice, noted so they keep their place in the order:
   peering income.
 - `own-exchange-market` (milestone 2): the player's exchange next to a public one, members joining and leaving on
   price against value, the member price level and DE-KICKS style, and public exchanges cutting their port price.
+- `transit-policy` (milestone 2, part two): the transit row on the policy card and the NOC intern carrying it out.
+- `tier1-status` (milestone 2, part two): Tier 1 held for a month with grace in a Wholesale game, and how far it is.
+- `held-thresholds` (milestone 2, part two): bars that, once met, hold until the numbers fall 10% under them.
+- `single-points-of-failure` (milestone 2, part two, every game): links that alone connect POPs, and what hangs on
+  them.
+
+`peering-disputes` (new in this change) also gains part two's money-first ratio rule.
 
 ### Modified Capabilities
 
@@ -136,3 +170,12 @@ Not in this slice, noted so they keep their place in the order:
   the player's exchanges by city is checked. Saves: new fields in `S.tx`, on the player's exchanges and on PNIs, with
   defaults that reproduce milestone 1. Tests in one new suite, `tests/wholesale-9.test.js`. `scripts/play-smart.js`
   learns a mid-game turn for the 15-year comparison.
+- **Milestone 2, part two**: one new file `60-features/49-transit-policy.js` (the transit steps, Tier 1 held); hooks in
+  the intern's transit order, `isTier1()`/`t1Why()` and the broker's path behind `txOn()`, `48-peering-disputes.js`
+  (settlements, the mix, tolerances), `peerHeldDay()` and `t1Club()`; the cost line in `compute()`. The playtest fixes
+  touch the bulk PNI sheet, the port messages, the intern's budget, the day tick's snubs and the peering desk's line,
+  the city and link panels (single links) and the agent facade (`status`, `advance`, `hot_spots`, `pniAll`). Saves: new
+  fields in `S.tx`, on transit ports, in `S.peerHeld` and `S.pdesk`, all defaulted and repaired. A classic game changes
+  only by the club's hold and the fixes. New strings in all eight languages; tests in `tests/wholesale-9.test.js` and
+  the topic suites of the fixes; measured as everything else; judged by a 15-year run with the intern going
+  transit-free.

@@ -264,3 +264,19 @@ Fixed (branch `v2-speed`): one network is asked about alone (`txFreeOf()`, `ixSe
 built once a game (`txSellers()`). After, against v1: a day 13.5 ms against 13.8 (−2%, p 0.80), 95th percentile 19.9
 against 20.0; the big-network fixture against `origin/main` unchanged, routing identical. v2 still adds about 0.7 ms a
 day (the ledgers 0.32, request toasts 0.09), which the sellers' table pays back.
+
+## Agent playtest findings, checked in the code (2026-12-15)
+
+Seven problems agents reported while playing through the game server (milestone 2, part two), each read in the code of
+`v2-market` (3a6ccd4d) before it became a task. Five are real and are tasks 10.1–10.4 and 10.6, one is the warning of
+10.5, and one is not a game bug.
+
+| Finding | In the code | Task |
+| --- | --- | --- |
+| `pniAll` ignores the intern's cash floor (cash ~$100k → $6.6k in one call) | Real. `ACT.pniAll` only checks `spend(b.cost)`; the floor (`S.ops.floor`) is only read by the intern's own jobs (`X.can()`), and the intern's PNI order stops at it. A hand order may go under the floor, so the fix is a default that keeps it, not a wall | 10.1 |
+| Adding optics passes the dry run, then fails with "No room on Rainbow lite system" | Not reproduced. The `addCh` quote and the action call the same `chWhy(l, o)`, and the dry run reports the reason in `quote.blocked`. A probe (sandbox, Real optics, a Rainbow-in-a-Box fibre Frankfurt–Amsterdam, dry run then real call each time) blocked the 17th 400ZR+ channel in both with "No room on the Rainbow-in-a-Box DWDM: 0 GHz free". Most likely the agent read `outcome: 'quote'` as a pass, or ran several real calls after one dry run. Suggestion only: a `wouldApply` flag on quotes | none |
+| "No free router ports" does not say which POP | Partly. "No free router ports in {city}" names the city everywhere (`portGate()`, `pniQuote()`, puzzles, LAG splits); routers at a POP share their ports, so there is no "which router". But "Your router can't take a {port} port" (`actions.your_router_can_t_take_a`: `pniQuote()`, `buyTransit`, `buyIx`, NNI ports, the agent's quotes) names no POP, which in the bulk sheet's list is ambiguous | 10.2 |
+| `advance` does not stop when a fibre cut takes the only link to a POP | Real. `apiAdvanceDay()` stops only for `S.lost` and an open window | 10.3 |
+| The intern's router budget default is too low | Real. Default $250k a month (`OPS` routers `cap`); the Absolute Unit 3.2T costs $600k and the Arrrhipster 7800R5 $450k (level 7 and 9), and a swap costs the model's price times the POP's routers, so `X.can('routers', cost)` fails every month at the default | 10.4 |
+| One fibre cut cancels every business customer at a POP, with no warning | Real (no rule change asked). The day tick takes up to about 43 mood points a day from a customer served at 0% (`(0.95 − sf) × 45`), so three days of a cut-off POP cancels them; the only redundancy lines are the link panel's "only link between these cities" and the city panel's one-router note. Nothing says a POP hangs on one link | 10.5 |
+| Many content networks depeering at exchanges is log noise (8 in a year) | Real. `snub()` (big selective networks, 22% per 150-day window per exchange) ends sessions in the day tick with one `toastT1` line per session | 10.6 |

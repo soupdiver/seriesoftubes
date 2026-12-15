@@ -3,7 +3,8 @@
 ## Context
 
 See `proposal.md` for the motivation and the specs for the behaviour. Milestone 2 (charging for peering, and the
-player's own exchange as the door) has its own section after the Migration Plan. What shapes the approach:
+player's own exchange as the door) has its own section after the Migration Plan, and its part two (steering by policy
+instead of all-or-nothing rules, and fixes from agent playtests) one after that. What shapes the approach:
 
 - `v1-transit-customers` is built on the branch: `txOn()`, `S.tx = {cut, bar, no}` with `txNew()`/`txFix()`, the
   street price and quotes (`42-transit-market.js`, design §3 there: `txStreet(c, bw, self)`, `txSize(bw)`,
@@ -41,7 +42,8 @@ player's own exchange as the door) has its own section after the Migration Plan.
   its formula.
 - No network-to-network market: computer networks never switch between computer sellers; only their dealings with
   the player change.
-- No balance pass on fixed fees or regional multipliers (separate change), no prospect pacing (after play).
+- No balance pass on fixed fees or regional multipliers (separate change), no prospect pacing (parked, with the
+  user's reasoning in `proposal.md`).
 
 ## Decisions
 
@@ -456,26 +458,27 @@ gains (member fees, PNI income).
 
 ```
 S.ppol                      'open'|'selective'|'mine'|'closed'   'mine' (Only on my exchange) only when txOn()
-S.tx.pp = { r, pni, pf, mf, ms, pdb }
+S.tx.pp = { r, pni, pf, mf, ms, pdb, tr }
   r    reach of 'mine': 0 under the Selective bar (and buys transit), 1 networks the player outranks, 2 everyone
   pni  'free'|'share'|'paid'|'ix'   terms of a PNI a network asks for ('ix': join my exchange)
   pf   paid level, index into TX_PNIF = [2000, 5000, 10000] $ a month, flat
   mf   member price level, index into TX_IXL = [0.6, 1, 1.6] (cheap, market, premium)
   ms   'list'|'dk'   pricing style of the player's exchanges
   pdb  day the PearingDB listing started, 0 = not listed; TX_PDB = $300 a month while listed
+  tr   'keep'|'backup'|'free'   transit, carried out by the NOC intern (part two, §27)
 ```
 
-`txNew()` adds `pp = {r:0, pni:'share', pf:0, mf:1, ms:'list', pdb:0}`, which is milestone 1's behaviour exactly;
+`txNew()` adds `pp = {r:0, pni:'share', pf:0, mf:1, ms:'list', pdb:0, tr:'keep'}`, which is milestone 1's behaviour exactly;
 `txFix()` clamps the indices and drops unknown values to those defaults; `sanitize()` sets `S.ppol` `'mine'` back to
 `'selective'` when the game is not Wholesale. Every reader of `ppol()` is checked: the route servers (`rsPol()`), the
 desk's ask rate (`PDESK_ASK`) and the offer rate (`ppol()==='closed'?0.6:1`) treat `'mine'` as `'selective'`.
 
-The card (`pdeskCard()`/`ppolPick()`, also in Transit Authority) keeps its folded one-line head and unfolds into four
+The card (`pdeskCard()`/`ppolPick()`, also in Transit Authority) keeps its folded one-line head and unfolds into five
 rows, each a segmented choice with one line of what it does: public exchanges (with the bar row under Selective and
 the reach row under Only on my exchange), PNI requests (with the level row under paid), my exchanges (level and style;
 "you run no exchange" with a link to found one when there is none), PearingDB (listed since, the fee, Subscribe or
-Cancel). Each row is its own fold on a phone, so the card stays short at 360 px. A classic game's card is unchanged.
-One action `txPol {k, v}` sets any of them through the preview (§23); `peerPol` stays for the public-exchange row and
+Cancel), transit (Keep, As backup, Go transit-free, §27). Each row is its own fold on a phone, so the card stays short
+at 360 px. A classic game's card is unchanged. One action `txPol {k, v}` sets any of them through the preview (§23); `peerPol` stays for the public-exchange row and
 the bar.
 
 *Why separate settings:* the user's decision ("the policy is the automation"): each answers one kind of request, and
@@ -717,6 +720,306 @@ only read for their shape.
   founds next to a public exchange and checks the public one's members, sessions and the player's port there.
 - **Hot paths** → one comparison per member in `ixSes()`, sums kept per day; measured as above.
 
+## Milestone 2, part two: steer, don't wall
+
+Decided with the user on 2026-12-15, after the 15-year runs chasing Tier 1 (`simulate-15y-t1.md`, "What looks off")
+and agent playtests through the game server. In the user's words: "a network is organic, steer it with policies
+instead of hard all-or-nothing rules"; "reaching the goal should have a value in itself, it may cost money, but you
+should not go bankrupt or migrate frantically"; and of the rules met in play, "all those strict and harsh
+conditions". Four changes follow, in a Wholesale game (§27–§30), and fixes from the playtests that apply to every game
+(§31, §32). Specs: `transit-policy`, `tier1-status`, `held-thresholds`, `single-points-of-failure`, and the money-first
+ratio rule in `peering-disputes`.
+
+### Context for part two
+
+- **What the runs found** (`simulate-15y-t1.md`): no game reached Tier 1 in 15 years. Every Global game met every
+  condition but "cancel every transit port" by year 2–4 and stalled there, with 16–20% of its traffic over transit in
+  21–40 cities. The scripted player cut transit city by city about 400 times a game and put 85–130 cuts back within two
+  weeks and 250–300 later: a transit-free city lives on its links, a PNI augment takes about 30 days, a cut pushes
+  traffic onto its neighbours, and a new POP starts on transit. Meanwhile cancelling every transit port at once makes
+  `isTier1()` true with 79% of the traffic served, and the win stays. The late game became 340–590 actions a year of
+  cutting, watching and putting back.
+- **Tier 1 today**: `isTier1()` (`70-rules/80-hot-ports-and-rank.js`): a lit PNI with every Tier 1 of `t1Need()`,
+  `S.transit.length === 0` and `reachSolo() > 0.999`. Read by the goal `t1` (`40-progress/20-goals.js`; `checkGoals()`
+  calls `t1Win()`, which sets `S.won`), `tierLabel()` (Tier 1 only with `S.won` or a Hyperscaler), the day tick's "no
+  longer Tier 1" notice (`S.t1Now`), `pieT1()`, the broker's own path in `checkGoals()` (which also asks
+  `!S.transit.length`), local breakout (`80-simulation/60-requirements.js`), the Tier 1 card (`t1Card()`,
+  `94-dashboard/20-meet-a-network.js`) and the agent's `status` (`tier`, `whyNotTier1` from `t1Why()`). `t1Why()` names
+  only the first condition missing, so from year 3 it said "you buy transit again" in every game.
+- **Transit and the intern**: the `transit` standing order (`60-features/95-standing-orders.js`) only grows a POP's
+  transit to `x` (1.5) times its 30-day peak (`t.hist`), at the provider setting, within its budget ($50k a month) and
+  over the cash floor (`S.ops.floor`, $50k, `OPS_FLOORS`); every job passes `X.can()`. A transit port already has an
+  exit preference (`t.pref`, `PREF`: prefer, normal, backup only) that routing reads.
+- **The ratio** (§9): restrictive Tier 1s accept 2:1 (`txCond()`); `txOff()` gives notice past 1.5 times that with at
+  least 1 Gbps sent. `txMyMix()` is one mix for the whole network and counts a classic content customer
+  (`FEDP_CONTENT`) as content in full, so every restrictive Tier 1 sees the same ratio and, deciding once a month each,
+  all of them crossed within one month.
+- **Held bars today** (commit c7c7a35a, every game): `peerNeed()`, `peerBar()` and `peerHeldDay()` in
+  `70-rules/70-sold-out.js`. A selective network, or a non-Tier-1 that peers only over PNIs, that found the traffic big
+  enough at a day's end keeps saying yes until it falls `PEER_HOLD` (10%) under its minimum (`S.peerHeld`, keys
+  `'id:via'`, repaired in `sanitize()`, tested in `tests/peering-2.test.js`).
+
+### 27. A transit policy that steers
+
+The policy card (§13) gains a fifth row, **Transit**, `S.tx.pp.tr`:
+
+| `tr` | What happens |
+| --- | --- |
+| `keep` (default) | as today: the transit order grows transit with traffic; the player buys and cancels |
+| `backup` | where peering and PNIs carry a city's traffic, its transit ports are set to Backup only (`t.pref 'low'`): they carry traffic only when nothing else reaches; the transit order no longer grows them for traffic |
+| `free` | as `backup`, then city by city the backup ports are cancelled |
+
+The NOC intern carries it out as part of its transit order, once a week (`tpDay()`), in steps:
+
+1. **Who may step.** A city with transit (a) served at `TP_SF` (97%) or better, with no incident in it or in a city one
+   link away; (b) linked to at least two other POPs by links that do not share a trench (`srlgsOf()`, the redundancy
+   panel's rule): with one link, the first cut ends it; (c) whose PNIs, exchange ports and the spare on the links
+   leaving it add up to the order's headroom `x` times what its transit carried at its 30-day peak (`t.hist`); (d) not
+   waiting after a failed step. Under `free` a city's last transit goes only while `R.reachNT > 0.999` without it.
+2. **A step**: normal to backup only (every transit port of the city to `low`), or under `free` backup to cancelled (each
+   port cancelled as by hand). At most `TP_N` (2) cities a week, the smallest transit traffic first. Each step is a line
+   in the intern's shift log.
+3. **The watch.** For `TP_WATCH` (14) days the city and every city one link away are watched. Any of them under
+   `TP_SF` two days in a row (one day is an incident, not the step) puts the step back (backup to normal, or a port
+   bought again at the provider setting, sized to the 30-day peak) and the city waits `TP_WAIT` (60) days, doubled after
+   each failure, a year at most.
+4. **Back where service falls.** A city with no transit that carries (none, or backup only and too small) and stays
+   under `TP_LOW` (90%) for `TP_LOW_D` (3) days gets transit back as in 3, and waits. Once Tier 1 is held (§28), a fall
+   that an incident explains (a cut link, a dark PNI) waits for the repair while Tier 1's grace runs: a real Tier 1 with
+   enough exits needs no transit even briefly. A fall with nothing behind it, or one that outlasts the grace, gets
+   transit back.
+5. **Money.** Stepping down costs nothing and saves the port's bill; buying back is a transit order job, within its
+   budget and over the cash floor (`X.can()`): when the floor stops it, the shift log says which city waits for transit.
+   Without a hired intern nothing moves: the row says so and links to the NOC. Back to `keep`, every port the policy set
+   to backup (`t.tp`) is normal again; preferences the player set by hand are left alone. Under `free` the card suggests
+   raising the ports order's headroom to 2×, as the scripted player needed; it does not change it.
+
+The preview (§23) covers the row: the cities that could step now, the transit bill they carry, and for `keep` after
+`free` the ports that would return to normal. State: `S.tx.pp.tr` (`'keep'`); `S.tx.tw = {'<city>': {w, b, f}}` sparse
+(watch ends, may step again from, failures 0..8); `tp: 1` on a transit port the policy set to backup. `txFix()` and
+`sanitize()` repair them (unknown cities and ports dropped, days clamped).
+
+*Why:* the user's decision. The scripted player's loop (`play-smart.js`: two links first, headroom, a two-week watch,
+doubling waits) is what worked in 15 years of play; made a policy, it runs at a pace a network can absorb (two cities a
+week takes an 80-POP network about ten months), and the player sets a direction instead of making 400 cuts.
+*Alternatives:* one click that cancels everywhere (the exploit §28 ends); the policy ordering PNI augments and second
+links too (left to the ports and PNI orders, which already do it).
+
+### 28. Tier 1 is a state you hold
+
+In a Wholesale game (`txOn()`) `isTier1()` reads a held state instead of one day's check. Classic games, Hyperscalers
+and Multimode keep today's rule.
+
+```
+t1Today()  every Tier 1 of t1Need() over a lit PNI that is not dark (§9)
+           && R.reachNT > 0.999                     the whole internet reached without transit
+           && txTShare() <= T1_TX (2%)               transit carries at most 2% of the traffic leaving the network
+           && R.served / R.demand >= T1_SF (97%)     the network serves its users
+S.tx.t1 = {r, m}    r: days it has held (0..T1_HOLD); m: days in a row it has not (0..T1_GRACE + 1)
+isTier1()  = r >= T1_HOLD (30) && m <= T1_GRACE (14)
+```
+
+`t1Day()` runs once at the day's end, after `peerHeldDay()`: a day that holds adds one to `r` (up to `T1_HOLD`) and
+clears `m`; a day that does not adds one to `m`; past `T1_GRACE` days in a row both start again at 0. A fibre cut, a
+week with transit back in one city, a Tier 1's PNI dark for a few days cost nothing; a month without costs the label.
+The win is reaching `T1_HOLD`: the goal `t1` still asks `isTier1()` and `t1Win()` sets `S.won`; losing the label never
+takes the win, as today. The broker's path in `checkGoals()` asks only `isTier1()` in a Wholesale game.
+
+A city is **transit-free** when transit carries at most `T1_CITY` (5%) of what leaves the network there (its ports'
+`R.useT` against the use of all its exits), or under 1 Gbps. It is no condition of its own (the 2% is): it is how the
+game counts and names what is left, and what the transit policy works through.
+
+`t1Why()` in a Wholesale game names every part still missing, with numbers, the first first: no PNI with which Tier 1s;
+the networks only transit reaches; "N cities still send 6% of your traffic (2.1 Tbps) over transit: Mumbai, Chennai,
+Lagos and 9 more"; "your network serves 94%, Tier 1 asks 97%"; "Tier 1 in 12 days: it has held 18 of 30"; and while
+Tier 1, "9 days of grace left" when a day has failed. The Tier 1 card (`t1Card()`) gains a row for the hold (days of
+30) and one for transit's share (of 2%) with the cities left; the agent's `status` gains `tier1: {held, days, need,
+grace, transitShare, citiesLeft}` beside `whyNotTier1`.
+
+Saves: `S.tx.t1` defaults to `{r:0, m:0}`; a Wholesale save that has won (`S.won`) loads with `r = T1_HOLD`, so a
+player who holds Tier 1 keeps the label and can lose it only by the grace rule. `txFix()` clamps both.
+
+*Why:* one reckless click won it and no careful plan could; with the hold the reckless click fails on service, and
+the careful plan gets there with backup ports and the brief lapses any 80-POP network has. *Why no money of its own:*
+the user: the goal has a value in itself and may cost money. It already brings the win, the label, outranking every
+Tier 2 in shared PNIs (§6) and Only on my exchange's reach (§14), local breakout over PNIs and the rocket company.
+*Alternatives:* no transit at all (today's rule, unreachable with 80 POPs); every city transit-free (one new POP on
+transit blocks it, where the 2% share lets new POPs start on transit); no transit only where the network peers with
+the Tier 1s (close, but harder to show and to count); a hold with no grace (a cut on day 29 restarts the month).
+
+### 29. A softer ratio rule: money first
+
+Three changes to §9's ratio dispute, in the order the player meets them. Volume (`'vol'`) keeps §9's rule: being too
+small is not paid off.
+
+1. **Content your own users watch stays home.** `txMyMix()` counts a classic content customer's traffic towards what
+   the player sends its peers only past what the player's own eyeball users take from it: `c_out = max(0, c − e ×
+   TX_ONNET)`, `TX_ONNET` = 0.5. Transit customers count as today (their content transits). A network with as many
+   broadband users as content customers sends the Tier 1s little more than it receives; a network of content alone
+   crosses as before. *Why:* in life, content a network hosts for its own users never crosses a peer; it is why
+   eyeball networks host caches.
+2. **A settlement before a notice.** A ratio past the network's limit times its tolerance no longer gives notice: the
+   network asks for a **settlement**, money for the excess: `sx = round((out − in × maxRatio / 100) Gbps × TX_SETTLE ×
+   its transit price per Gbps in the player's home city, or the street price there when it sells none)` a month,
+   `TX_SETTLE` = 0.5, priced again at each of its decisions and ended when the ratio is back within the limit itself
+   (as a withdrawal is, §9). It is billed as a cost
+   ("ratio settlements", beside paid peering in `compute()`), and shown on its PNI rows, in its panel, in the market
+   window's disputes section and in every money view. A notice (§9: 31 days, then 180 days dark) follows only when the
+   ratio passes `TX_DRIFT_HARD` (3) times the limit (6:1 for a Tier 1 that asks 2:1), or when the player refuses to
+   pay (`txSettle {net, no}`, from the panel or the window); paying again before the notice runs out withdraws it.
+3. **Not all at once.** Each network's tolerance is its own, `1.3 + 0.4 × (txH(id, 'drift') % 1000) / 1000` (1.3 to
+   1.7, average 1.5 as today), and at most one ratio step (a settlement or a notice starting) starts across the game per
+   `TX_RATIO_GAP` (7) days: a network whose day it is waits for its next decision. A growing content share then meets
+   one Tier 1 after another, a month or more apart, each asking for money first.
+
+State: on `S.tx.m[id]`, `sx` ($ a month while a settlement runs) and `sd` (the day it started); `txMSet()` keeps an
+entry that has `sx`; `txFix()` clamps `sx` to 0..1e7 and drops it for a network that is no longer big (`txBigSel()`).
+`S.tx.rg`: the day the last ratio step started (0 = none). Routing is untouched: a settlement is money; `txDark()` is
+unchanged.
+
+*Why:* the user's "money talks" (§4, §22): moods and money move prices, walls only for real outages. A ratio dispute
+in life ends in paid peering more often than in a depeering. *Alternatives:* the old 3:1 limit (moves the cliff, keeps
+it); a fee from the first day of drift and never a notice (drops the threat the user kept for the extreme); counting
+only transit customers in the mix (hides the content the player sells).
+
+### 30. Thresholds with grace
+
+The pattern of commit c7c7a35a (once a network said yes at a day's end, it keeps saying yes until the traffic falls 10%
+under its bar) applied to every all-or-nothing edge found in the code:
+
+| Edge | Today | With grace |
+| --- | --- | --- |
+| A selective network's exchange or PNI minimum; a PNI-only network's 60 Gbps | held (c7c7a35a) | unchanged |
+| A network's own request (Wholesale): the ledger's `pni` (`dem ≥ minPni`) and its peering (`txPeerFits()`, whose `txMiss()` reads `minMbps`) | raw, no hold | both read the held bar (`peerBar()`): a network that once qualified keeps asking from 90% |
+| The Tier 1 club (`t1Club()`: 10 POPs, 3 continents, 1.5 Tbps served, 20 sessions and customers), which gates ordering and augmenting Tier 1 PNIs | checked each time: an outage that drops service under 1.5 Tbps refuses an augment | once in at a day's end (`S.peerHeld.club`), each count may fall 10% under its bar (9 POPs, 1,350 Gbps, 18), continents stay 3; every game, as c7c7a35a |
+| The player's rank for the policy (Wholesale: `txAskSh()`, Only on my exchange's reach 1) from `tierLabel()` and `isTier2()` (5 POPs, 3 exchanges, 15 sessions) | flips with the session count | `txMyRank()`: Tier 2 once held at a day's end (`S.peerHeld.t2`) stays Tier 2 for the policy while the counts stay 10% under the bar; the label and Multimode's `isTier2()` are untouched |
+| Tier 1 itself | one day | §28 |
+| Disputes, ratio and volume | notice past 1.5× or under half the minimum, withdrawal at the bar | already held (hysteresis); §29 spreads the tolerance |
+| A paid network's free level (`paidFree()`) | the customer level | already holds: levels never fall |
+| Transit prospects (service, reach, room) | a monthly decision | unchanged: a decision, not a state; `txFits()` is strict on purpose (§5) |
+| The player's Selective bar | a network's fixed share | nothing to hold |
+
+`peerHeldDay()` writes the two new keys, and `sanitize()` keeps them; older saves have none and the next day fills them
+in, as for c7c7a35a. *Why every game for the club:* the bar lives in `peerOk()`, which c7c7a35a already holds in every
+game, and an augment refused during an outage is the same flap. *Alternative:* a hold in days (yes for 30 days after
+the last pass): a margin in traffic is what peering desks use, and what c7c7a35a did.
+
+### 31. Fixes from agent playtests (every game)
+
+Agents played through the game server and reported seven problems. Each was checked in the code on 2026-12-15
+(notes.md); five are fixed here, one is the warning of §32, and one is not a game bug. These touch every game, so each
+fix gets its own CHANGELOG bullet; a classic game's seeded run changes only where 4 changes what the intern buys.
+
+1. **A bulk PNI order keeps the cash floor.** `pniAll` (the bulk sheet, `pniBatch()`) only checks that cash covers the
+   batch (`spend()`): one call took an agent's cash from about $100k to $6.6k. The intern's own PNI order already stops
+   at the floor. The sheet now orders the most traffic first and, when the batch would take cash under the cash floor
+   (`S.ops.floor`, set in the NOC, $50k by default whether or not an intern is hired), says so and offers two buttons:
+   one that orders what keeps the floor (the default, naming how many PNIs it leaves out) and one that orders all. The
+   `pniAll` command gains `all` (default false) with the same meaning.
+2. **A refused port names its POP.** "No free router ports in {city}" already names it (`portGate()`, `pniQuote()`),
+   but "Your router can't take a {port} port" (`actions.your_router_can_t_take_a`, from `pniQuote()`, `buyTransit`,
+   `buyIx`, NNI ports and the agent's quotes) names none, which in the bulk sheet's list or a two-ended order leaves the
+   player guessing. It gains `{city}` in English and every language.
+3. **`advance` stops when a POP is cut off.** The agent facade's `advance` (`src/agent/70-time.js`) stops early only
+   for a window or bankruptcy. It also stops at the end of a day that leaves one of the player's POPs with no live link
+   to the rest of its network (connected parts over live links, compared with the day before), with `stoppedBecause:
+   'a POP is cut off'` and the cities and incident named. Facade only: the players' page is unchanged.
+4. **The intern's router budget fits the next router.** The default is $250k a month. From level 7 the routers it would
+   buy (Absolute Unit 3.2T $600k, Arrrhipster 7800R5 $450k) and every swap (the model's price times the POP's routers,
+   less the trade-in) cost more, so a default intern never grows a big POP's routers again. A budget the player has not
+   set is now "Auto": the larger of $250k and the dearest single job the order would do this month (one add or one
+   swap), so one job a month always fits; the cash floor still applies. The fixed amounts stay on the list.
+5. **A warning before one cut takes a POP's customers**: §32.
+6. **Depeerings at exchanges are one line a week.** A big content network's snub (`snub()`,
+   `70-rules/50-peering-policy.js`) ends its sessions with one log line per session in the day tick: eight a year in an
+   agent's game. They fold into the peering desk's weekly line (`pdeskLine()`), each network named once with its
+   exchanges and the day it reconsiders; a toast only for the first of a week. `S.pdesk.sn` (at most 8 entries `{net,
+   n, until}`) holds the week's, repaired where `S.pdesk` is.
+7. **Not a bug: adding optics after a dry run.** The dry run and the real `addCh` share `chWhy()`, and the dry run
+   reports "No room on the …" in `quote.blocked`; reproduced on a Rainbow-in-a-Box fibre, the 17th channel is blocked in
+   both. An agent reading only `outcome: 'quote'` misses it. No task (notes.md suggests a `wouldApply` flag for the
+   facade later).
+
+### 32. Single points of failure are shown before they bite
+
+An agent lost 7 business customers in three days after one Frankfurt–Amsterdam cut, with no warning that Amsterdam hung
+on that one link. The rule stays (customers still cancel over outages); the warning is new, in every game:
+
+- `spofOf()`, kept per routing graph (the route cache's graph key, so not per day): the links whose loss alone would cut
+  a part of the network off from home (bridges over live links; links that share a trench count as one, `srlgsOf()`),
+  and for each the POPs behind it with what hangs on them (business customers and their revenue a month, broadband
+  users).
+- **City panel** (the bottom sheet on a phone): a red line under the routers' line for each such POP: "One cut on
+  Frankfurt–Amsterdam cuts Amsterdam off: 7 business customers ($48k a month) and 120k users", with a button to the
+  link and one to add a second link. It wraps at 360 px in every language.
+- **Link panel**: the redundancy section names the POPs this link alone connects.
+- **Log**: one notice (category `inc`, quiet-able in the notification settings) when a POP with business customers
+  first comes to hang on one link (a customer signs there, or a link is removed), not repeated until it is fixed.
+- **NOC hot spots and the agent's `hot_spots` read**: a list of single links with the POPs and money behind each.
+
+Nothing on the map is added (no new layer on a phone). A classic game's seeded run is unchanged: it draws nothing.
+
+### 33. Judged by simulation (part two)
+
+`scripts/play-smart.js --aim t1` gains `--t1-by policy`: instead of its own cut loop (§ "The player" in
+`simulate-15y-t1.md`), once every Tier 1's PNI is up it picks Transit: Go transit-free on the card and leaves the
+cutting to the intern, still building second links, PNIs and exchange ports as it does. The v2 games of
+`simulate-15y-t1.md` (Global backbone in Frankfurt under Selective and Open, in Chicago under Selective, Cable broker
+in Frankfurt and Chicago) are run again for 15 years and written into a new `simulate-15y-t1-policy.md` against the
+old tables: tier by year, first Tier 1 and days held, transit cities and transit's share, steps and put-backs, ratio
+settlements, notices and disputes, cash at years 5, 10 and 15, and player actions a year. What it must show for 1–4:
+Tier 1 reached and held by the Global games, no bankruptcy, settlements before any notice and notices spread out, late
+game actions well under 340–590 a year. Constants are adjusted once if clearly off (`TP_N`, `T1_TX`, `T1_GRACE`,
+`TX_SETTLE`, `TX_ONNET`).
+
+### 34. Where the code goes (part two)
+
+| What | Where |
+| --- | --- |
+| `S.tx.pp.tr`, `S.tx.tw`, `S.tx.t1`, `S.tx.rg`, `sx`/`sd` defaults and repair; `tp` on transit ports | `42-transit-market.js` (`txNew`/`txFix`), `80-simulation/50-sanitize.js` |
+| The transit row, its preview | `70-rules/40-peering-desk.js` (with §13's card) |
+| `tpDay()`: steps, watch, put-back | `60-features/95-standing-orders.js` (the transit order), the policy's rules in a new `60-features/49-transit-policy.js` after the milestone 2 files |
+| `t1Today()`, `t1Day()`, `txTShare()`, the cities left; `isTier1()` and `t1Why()` behind `txOn()` | `49-transit-policy.js`; one-line hooks in `70-rules/80-hot-ports-and-rank.js`, `88-days/20-badges.js` (broker path), `88-days/10-day-tick.js` |
+| The card's hold rows | `94-dashboard/20-meet-a-network.js` (`t1Card()`) |
+| `txMyMix()` net of own eyeballs, settlements, tolerance per network, the gap | `48-peering-disputes.js`; the cost line in `80-simulation/30-compute.js` |
+| `txSettle` action | `90-actions/54-wholesale.js` |
+| Held bars: club, Tier 2, the ledger's asks | `70-rules/70-sold-out.js` (`peerHeldDay()`), `70-rules/20-exchanges.js` (`t1Club()`), `45-net-ledger.js`, `48-peering-disputes.js` (`txPeerFits()`) |
+| Bulk PNI floor; port messages | `70-rules/35-pni-orders.js`, `90-actions/40-sites-peering-caches.js`, the bulk sheet; `src/i18n` |
+| Router budget Auto | `95-standing-orders.js` (`opsCap()`), `93-ui/57-ops-panel.js` |
+| Snubs in the desk's line | `88-days/10-day-tick.js`, `70-rules/40-peering-desk.js` |
+| `spofOf()` and its lines | `60-features/39-diverse-why.js` (beside the diverse-path walk), `93-ui/50-city-panel.js`, `93-ui/70-link-panels.js`, the hot-spots view |
+| Agent: `tier1` in `status`, `advance`'s new stop, `pniAll`'s `all`, `txSettle`, `singleLinks` in `hot_spots`, new state | `src/agent/40-read.js`, `70-time.js`, `20-commands.js`, `30-docs.js` |
+
+No file under `60-features/8*-fed*`, `89-fedplay-*` or `relay/` changes.
+
+### 35. Seeded, saved, cheap (part two)
+
+- No `Math.random` in any new path: the policy's steps follow city order and days, tolerances and waits are `hstr()`.
+  A classic game's seeded run changes only by §30's club hold (as c7c7a35a did) and §31.4's router budget.
+- **State**, every field defaulted and repaired: `S.tx.pp.tr`, `S.tx.tw`, `S.tx.t1`, `S.tx.rg`, `sx` and `sd` on
+  `S.tx.m` entries, `tp` on transit ports, the `club` and `t2` keys of `S.peerHeld`, `S.pdesk.sn`, and the router
+  budget's Auto (an unset budget, as today). An older build opening such a save drops them and loads.
+- **Per day**: `t1Day()` reads totals routing already has (`R.egT`, `R.served`, `R.reachNT`) and the Tier 1 PNIs; the
+  cities left are worked out only when a panel or the agent asks. `tpDay()` runs once a week over the POPs with
+  transit. Settlements are summed once per compute over the few entries that have one. `spofOf()` is a bridge search
+  over the POPs and links, once per routing graph. Measured on the big-network fixture against `main` and on the
+  Wholesale game of 2.3 with Go transit-free running.
+
+### Risks / trade-offs (part two)
+
+- **"Tier 1" with transit still bought** → 2% is the game's exaggeration of "transit-free"; backup ports carry next to
+  nothing until something breaks. If the designer wants none at all, `T1_TX` = 0 still works with the hold and the
+  grace; Tier 1 only comes later.
+- **The intern cuts too eagerly, or not at all** → two cities a week, two links, headroom, a watch and doubling waits,
+  as the scripted player needed; `TP_N` and `TP_WATCH` are tuned by §33.
+- **Settlements so cheap that disputes never come** → the hard bar (3× the limit) still gives notice, and refusing is
+  the player's choice; `TX_SETTLE` is tuned by §33.
+- **On-net content makes ratio disputes rare** → only for networks with their own users; a content-only network still
+  meets them.
+- **The single-link warning becomes noise** → only POPs with business customers log, once until fixed; the rest is in
+  panels.
+- **Fixes in every game** → each with its own test and CHANGELOG bullet; the classic run changes only as §35 says.
+
 ## Open Questions
 
 Settled with the user on 2026-12-12: every recommendation below is taken. Two gaps found while reading were settled the
@@ -797,3 +1100,29 @@ chose 20, 21, 17 and 16 explicitly), so the specs and sections above stand as wr
     price is the cheapest seller's.
 27. **A transit customer on the player's exchange.** Recommend it stays a member and pays (it peers with the other
     members), its worth counting only the other members, since a customer does not peer with the player.
+
+### Milestone 2, part two: settled and open
+
+Settled with the user on 2026-12-15: the four directions (a transit policy the intern carries out, Tier 1 as a state
+held with grace, money before a ratio depeering, thresholds with grace) and the playtest fixes. The details below were
+filled in while writing them down; the text follows each recommendation. Those marked *open* need the designer.
+
+28. **Wholesale only?** Recommend §27–§29 only in a Wholesale game, as everything in this change, though the base game
+    has the same Tier 1 problem (`simulate-15y-t1.md`: the main games never reached it either). *Open:* bring the held
+    Tier 1 and the transit row to classic games in a later change once played here? It changes the base game's win.
+29. **What counts as transit-free.** Recommend transit at most 2% of the traffic leaving the network, with a city
+    counted transit-free at 5% (§28), so backup ports and a new POP's first transit do not block it. *Open:* should a
+    Tier 1 hold no transit port at all in the end (`T1_TX` = 0, Tier 1 later)?
+30. **Hold and grace.** Recommend 30 days held at 97% served, 14 days in a row of grace, and a save that has won
+    keeping the label (§28).
+31. **A value of its own.** Recommend no new money for Tier 1 (§28: it is the goal; it already outranks, unlocks and
+    wins). *Open:* should Tier 1 also carry a market perk, for example networks preferring to buy from a Tier 1?
+32. **Settlement price and who settles.** Recommend half the Tier 1's transit price per excess Gbps (`TX_SETTLE` 0.5),
+    for every big network with a ratio limit (restrictive Tier 1s 2:1, large selective carriers 4:1), a notice only past
+    3 times the limit or on refusal (§29).
+33. **On-net content.** Recommend half of the player's own eyeball traffic as the most its content customers can serve
+    at home (`TX_ONNET` 0.5, §29).
+34. **The pace of the policy.** Recommend two cities a week, a 14-day watch, waits of 60 days doubling to a year, and
+    the club hold in every game as c7c7a35a (§27, §30).
+35. **The bulk PNI order.** Recommend ordering what keeps the cash floor by default, with "order all" one click away
+    (§31.1): the floor is the player's own setting, and a hand order may still go under it on purpose.
