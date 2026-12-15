@@ -39,7 +39,7 @@ function salesShape(n0){const p=slP();if(!p)return;for(let i=S.offers.length-1;i
   if(p==='eng'&&salesBig(o.type))continue;
   if(p==='shark'&&SALES_NERDS.includes(o.type)){S.offers.splice(i,1);continue;}
   o.by=p;
-  if(p==='shark'&&!T.event&&!T.cap){const up=(T.opts||[]).find(x=>x>o.bw);if(up&&!T.fiber)o.bw=up;o.rate=Math.round(o.rate*1.25);
+  if(p==='shark'&&!T.event&&!T.cap){if(isBurst(o))obShark(o);else{const up=(T.opts||[]).find(x=>x>o.bw);if(up&&!T.fiber)o.bw=up;}o.rate=Math.round(o.rate*1.25);
     if(slR('over|'+slKey(o))<0.5){const k=salesPromise(o);if(k)o.reqs=(o.reqs||[]).concat(k);}}}}
 // A promise nobody checked: a requirement this deal can have, that the network does not meet today.
 function salesPromise(o){const T=BIZ_T[o.type],pool=Object.keys(REQS).filter(k=>!(o.reqs||[]).includes(k)&&!REQS[k].only&&(!REQS[k].l2||T.l2)&&(!REQS[k].ip||!T.l2)&&reqCan(k,o)).sort();

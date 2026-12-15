@@ -12,6 +12,8 @@ Object.assign(ACT,{
  salesAuto:()=>{if(!slP())return;const A=S.slAuto||(S.slAuto=slAutoNew());A.on=!A.on;sfx('click');after();salesModal();},
  salesRen:()=>{if(!slP())return;const A=S.slAuto||(S.slAuto=slAutoNew());if(A.ren)delete A.ren;else A.ren=true;sfx('click');after();salesModal();},
  salesMin:()=>{if(!slP())return;const A=S.slAuto||(S.slAuto=slAutoNew());A.min=opsCycle(SL_MINS,A.min);sfx('click');after();salesModal();},
+ // How far the desk may overbook burstable deals (36-burst-overbook.js): the salesperson's own limit, or one of yours.
+ salesOb:()=>{if(!slP()||!burstOn())return;const A=S.slAuto||(S.slAuto=slAutoNew()),v=opsCycle(OB_STEPS,A.ob||0);if(v)A.ob=v;else delete A.ob;sfx('click');after();salesModal();},
  // Which kinds of deal the desk may sign (#497): All or Custom, a whole category, one kind, and a category's fold.
  salesKinds:({m})=>{if(!slP())return;if(m==='all'){if(S.slAuto)delete S.slAuto.no;UI.slCust=null;UI.slCat=null;}else if(m==='custom')UI.slCust=S;else return;sfx('click');after();salesModal();},
  salesCat:({c})=>{if(!slP()||!SL_CATS.includes(c))return;const A=S.slAuto||(S.slAuto=slAutoNew()),ks=Object.keys(BIZ_T).filter(t=>slCat(t)===c),vis=slKinds().filter(t=>slCat(t)===c);

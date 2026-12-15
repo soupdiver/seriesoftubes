@@ -354,6 +354,8 @@ const API_CMD={
   doc:'Switch whether the sales desk answers renewal haggles for you, 3 days after each opens (only while someone runs sales). The engineer gives business customers their discount and keeps nerdy ones at the market price; the shark holds the old price (sometimes with a new promise, billing a month of the saving) but some walk; the CEO gives 10% more off for a double term, says yes, or picks a fight and loses them.'},
  salesMin:{args:[],watch:['slAuto'],
   doc:'Step the minimum monthly value under which the sales desk declines offers: never, 2k, 5k, 10k, 25k, 50k. With the CEO, about one decline in three is signed anyway.'},
+ salesOb:{args:[],watch:['slAuto'],
+  doc:'Step the overbooking limit for burstable deals (Burst challenge option, while someone runs sales): the salesperson\'s own (engineer 1x, shark 2.5x, CEO 5x), then 1x, 1.5x, 2x, 3x, 5x and back. Overbooking at a POP is the burst room sold there (port minus commit, added up) over its free room out tonight (backbone links, transit, exchange and PNI ports). Auto-signing leaves a burstable offer that would go over it for you.'},
  renewMatch:{args:[['id','entityId']],watch:['biz.#id'],
   doc:'Answer a renewal haggle (a customer with hag): renew at the price they asked. Unanswered, this happens on its own when the term ends.'},
  renewMeet:{args:[['id','entityId']],watch:['biz.#id'],
