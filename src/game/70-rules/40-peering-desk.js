@@ -6,13 +6,13 @@ const PPOL=['open','selective','closed'],ppol=()=>(S&&PPOL.includes(S.ppol))?S.p
 const PPOL_N={open:N_('peering_desk.open_to_all'),selective:N_('common.selective'),closed:N_('common.closed')};
 const PPOL_D={open:N_('peering_desk.open_desc'),selective:N_('peering_desk.selective_desc'),closed:N_('peering_desk.closed_desc')};
 // How often someone asks, against Open: a selective or closed network gets fewer requests.
-const PDESK_ASK={open:1,selective:0.7,closed:0.5},PDESK_IX=12;
+const PDESK_ASK={open:1,selective:0.7,closed:0.5},PDESK_IX=12,PDESK_SN=8,PDESK_SN_IX=4;
 const pdeskNew=w=>({w,a:0,d:0,ix:[]});
 // Who is worth it: a real small network on the exchange, or a newcomer whose PeeringDB is up to date.
 const pdeskWant=(p,net,fresh)=>p==='open'||(p==='selective'&&(!!net||fresh));
 function peeringDeskDay(d){const w=Math.floor(d/7);let D=S.pdesk;
   // A new week: last week's tally becomes one line in the NOC log.
-  if(!D||D.w!==w){if(D&&D.w<w&&(D.a||D.d)){S.pdeskRep={...D,p:ppol()};logNote(esc(pdeskLine(S.pdeskRep)),'',[],{a:'tab',v:'nets'});}D=S.pdesk=pdeskNew(w);}
+  if(!D||D.w!==w){if(D&&D.w<w&&(D.a||D.d||D.sn&&D.sn.length)){S.pdeskRep={...D,p:ppol()};logNote(esc(pdeskLine(S.pdeskRep)),'',[],{a:'tab',v:'nets'});}D=S.pdesk=pdeskNew(w);}
   const ixs=Object.keys(S.ixp),p=ppol();
   if(!ixs.length||Math.random()>=Math.min(0.9,0.15*ixs.length)*PDESK_ASK[p])return;
   const c=pick(ixs),real=ixMembers(c).filter(id=>{const n=NET[id];return !S.peers[id+'@'+c]&&!merged(id)&&n.type!=='t1'&&n.type!=='cdn'&&n.pol!=='paid'&&n.share<=0.006;});
@@ -22,16 +22,24 @@ function peeringDeskDay(d){const w=Math.floor(d/7);let D=S.pdesk;
   // Wholesale: a network the policy refuses (a customer, or one under the bar that buys transit) is declined.
   if(!pdeskWant(p,net,fresh)||net&&txRefuses(net)){D.d++;return;}
   if(net)S.peers[net+'@'+c]=true;D.a++;if(!D.ix.includes(c)&&D.ix.length<PDESK_IX)D.ix.push(c);}
-// "Peering desk: 7 new sessions at DE-KICKS and LINX, 3 declined (Selective)."
-function pdeskLine(x){const pol=tr(PPOL_N[x.p]||PPOL_N.open);if(!x.a)return trn('peering_desk.n_requests_declined',x.d,{pol});
+/* A big network's snub (snub(), 50-peering-policy.js) ends its sessions at an exchange: the first of a week pops up, and
+   every one of the week is folded into the desk's line, each network once with its exchanges and the day it
+   reconsiders (sn: at most PDESK_SN networks, PDESK_SN_IX exchanges each; absent while there is none). Says whether
+   this was the week's first. */
+function pdeskSnub(net,ix,until){const D=S.pdesk;if(!D)return true;const L=D.sn||(D.sn=[]),first=!L.length;let e=L.find(x=>x.net===net);
+  if(!e){if(L.length>=PDESK_SN)return first;L.push(e={net,ix:[],until});}if(!e.ix.includes(ix)&&e.ix.length<PDESK_SN_IX)e.ix.push(ix);e.until=Math.max(e.until,until);return first;}
+const pdeskList=nm=>{try{return new Intl.ListFormat(LANG,{type:'conjunction'}).format(nm);}catch(e){return nm.join(', ');}};
+// "Peering desk: 7 new sessions at DE-KICKS and LINX, 3 declined (Selective). De-peered you: Goggle at LINX (back to talking on …)."
+function pdeskLine(x){const pol=tr(PPOL_N[x.p]||PPOL_N.open),sn=x.sn&&x.sn.length?' '+tr('peering_desk.depeered_you_list',{list:x.sn.map(e=>tr('peering_desk.net_at_ix_until',{net:NET[e.net].name,ix:pdeskList(e.ix.map(ixName)),date:dateStr(e.until)})).join('; ')}):'';
+  if(!x.a&&!x.d)return sn.trim();if(!x.a)return trn('peering_desk.n_requests_declined',x.d,{pol})+sn;
   const nm=x.ix.slice(0,x.ix.length>4?3:4).map(ixName);if(x.ix.length>4)nm.push(trn('peering_desk.n_more_exchanges',x.ix.length-3));
-  let ix;try{ix=new Intl.ListFormat(LANG,{type:'conjunction'}).format(nm);}catch(e){ix=nm.join(', ');}
-  return x.d?trn('peering_desk.n_new_sessions_at_ix_declined',x.a,{ix,d:x.d,pol}):trn('peering_desk.n_new_sessions_at_ix',x.a,{ix,pol});}
+  const ix=pdeskList(nm);
+  return (x.d?trn('peering_desk.n_new_sessions_at_ix_declined',x.a,{ix,d:x.d,pol}):trn('peering_desk.n_new_sessions_at_ix',x.a,{ix,pol}))+sn;}
 // The policy picker, in the Networks tab: one line that says the policy (and last week's news); Change unfolds the
 // three choices and what the chosen one does.
 // In a Wholesale game Selective has a bar (its row only there) and the choices say who they leave free to buy transit.
 function pdeskCard(){const p=ppol(),r=S.pdeskRep,open=leftFolded('ppol'),tx=txOn();
-  return `<div class="row ppolr"><div class="grow"><div class="nm">🤝 ${tr('common.peering_policy')}: ${tr(PPOL_N[p])}${tx&&p==='selective'?` · ${txBarL(S.tx.bar)}`:''}</div>${r&&r.w>=Math.floor(S.day/7)-1&&(r.a||r.d)?`<div class="meta">${esc(pdeskLine(r))}</div>`:''}</div>${foldB(tr('connections.change'),'leftFold',{k:'ppol'},open,'ghost sm',tr('common.change_name',{name:tr('common.peering_policy')}))}</div>${open?ppolPick():''}`;}
+  return `<div class="row ppolr"><div class="grow"><div class="nm">🤝 ${tr('common.peering_policy')}: ${tr(PPOL_N[p])}${tx&&p==='selective'?` · ${txBarL(S.tx.bar)}`:''}</div>${r&&r.w>=Math.floor(S.day/7)-1&&(r.a||r.d||r.sn&&r.sn.length)?`<div class="meta">${esc(pdeskLine(r))}</div>`:''}</div>${foldB(tr('connections.change'),'leftFold',{k:'ppol'},open,'ghost sm',tr('common.change_name',{name:tr('common.peering_policy')}))}</div>${open?ppolPick():''}`;}
 // The three choices, the bar and what the chosen one does; also in Transit Authority (ta: its buttons come back to it).
 function ppolPick(ta){const p=ppol(),tx=txOn(),a=x=>ta?{...x,ta:1}:x;
   return `<div class="ppolx"><div class="seg">${PPOL.map(x=>btn(tr(PPOL_N[x]),'peerPol',a({p:x}),p===x?'sm':'ghost sm')).join('')}</div>

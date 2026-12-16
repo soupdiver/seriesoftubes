@@ -304,6 +304,39 @@ test('a peer at a rival exchange can de-peer you without stopping the game', () 
 });
 })();
 
+// ─── peering-desk-snubs ─────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// A big network that ends its sessions at several exchanges in a week is one line in the peering desk's weekly report,
+// not a notice per session: each network once with its exchanges and the day it reconsiders, one pop-up a week.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('snubs at several exchanges fold into one weekly line, with one pop-up; a damaged list loads repaired', () => {
+  const { dom, ev, errors } = load();
+  ev("ACT.start({});S.cash=1e8;for(const g of GOALS)S.done[g.id]=0;S.nextFail=S.nextEvent=1e9;for(const c of ['ams','lon'])ACT.buildPop({city:c});" +
+    "for(const x of ['fra','ams','lon'])S.ixp[x]=1;for(const n of ['ggl','nfx'])for(const x of ['fra','ams','lon'])S.peers[n+'@'+x]=true;compute()");
+  // Goggle drops its three sessions on the first day of a week, NetChill its two outside London the day after.
+  ev("while(S.day%7!==6)dayTick();window.SNUB={ggl:['fra','ams','lon']};snub=(id,c)=>(SNUB[id]||[]).includes(c)?{all:false,why:'Port full.',until:S.day+40}:null;dayTick()");
+  const until = ev('S.day+40');
+  ev("SNUB={nfx:['fra','ams']};dayTick()");
+  assert.equal(ev("S.log.filter(e=>/de-peered you/.test(e.t)).reduce((a,e)=>a+(e.n||1),0)"), 1, 'one pop-up for the week');
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(Object.keys(S.peers).filter(k=>/^(ggl|nfx)@/.test(k)))")), ['nfx@lon'], 'the sessions are gone all the same');
+  ev("SNUB={};while(S.day%7!==0)dayTick();dayTick()");
+  const line = ev('pdeskLine(S.pdeskRep)');
+  assert.equal(line.match(/Goggle/g).length, 1);
+  assert.equal(line.match(/NetChill/g).length, 1);
+  assert.match(line, new RegExp(`Goggle at ${ev("pdeskList(['fra','ams','lon'].map(ixName))")} \\(reconsiders on ${ev(`dateStr(${until})`)}\\)`));
+  assert.ok(ev("S.log.some(e=>e.t===pdeskLine(S.pdeskRep))"), 'the line is in the NOC log');
+  // A damaged list in a save is repaired: unknown networks and exchanges go, one entry per network.
+  ev("const o=JSON.parse(JSON.stringify(S));o.pdesk.sn=[{net:'nope',ix:['fra']},{net:'ggl',ix:['nowhere','ams','ams'],until:'x'},{net:'ggl',ix:['lon']},5,{net:'nfx',ix:[]}];o.pdeskRep.sn='bad';sanitize(o);window.__o=o");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(__o.pdesk.sn)')), [{ net: 'ggl', ix: ['ams'], until: 0 }]);
+  assert.equal(ev("'sn' in __o.pdeskRep"), false);
+  assert.deepEqual(errors, []);
+  dom.window.close();
+});
+})();
+
 // ─── peering-manager ───────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 // The peering manager in Utilities (55-peering-manager.js): every network you peer with or could, the most traffic over
