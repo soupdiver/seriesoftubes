@@ -666,6 +666,7 @@ test('the card, the PNI row, the network panel and Transit Authority show the se
   ev('closeModal()');
   const st = J(ev, "TUBES.call('status',{})");
   assert.equal((st.result || st).monthly.revenueBy.pf, ev('TX_PNIF[0]'), 'the agent sees the fee as revenue');
+  assert.ok(ev('dashRev()').includes(ev("tr('paid_peering.ta_income')")), "and the dashboard's income list");
   // A classic game: three choices, no rows, and no Only on my exchange.
   ev("beginGame('C','fra',{mode:'normal',preset:'oncall'});if(UI.pendGame)ACT.pitchSkip();closeModal();ACT.peerPol({p:'mine'})");
   const c = ev('ppolPick()');

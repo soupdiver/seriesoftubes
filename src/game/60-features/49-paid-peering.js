@@ -246,5 +246,7 @@ function txPpSees(n,L){if(!txOn())return '';const id=n.id,out=[],ps=S.pni.filter
 // The networks the policy declined in the last 30 days, newest first, with Let in (Transit Authority).
 function txDeclined(){return S.tx.dl.filter(e=>NET[e.net]&&e.d>S.day-TX_DL_D).slice().reverse();}
 // What your PNIs earn: the fees paid in use (a dark or unused PNI earns nothing).
+// The dashboard's income list (dashRev(), 49-own-exchange-market.js) shows them as their own line.
+DASH_REV.pf=N_('paid_peering.ta_income');
 const txPfMo=()=>txOn()?S.pni.reduce((a,p)=>a+(p.fee&&pniOn(p)&&txPniUse(p)?p.fee:0),0):0;
 const txPdbMo=()=>txListed()?TX_PDB:0;
