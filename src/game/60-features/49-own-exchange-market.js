@@ -84,6 +84,13 @@ function ixWouldLeave(x,mf=S.tx.pp.mf,ms=S.tx.pp.ms){if(!txOn()||!S.myIx[x]||!R)
   try{return S.myIx[x].members.filter(id=>{const n=NET[id],L=n&&txLedger(n),g=L&&txIxGain(n,x,L);return !!g&&txIxGo(g,id);});}
   finally{[P.mf,P.ms]=w;myIxBust();}}
 
+// The preview's members line (§23) at level mf and style ms over every exchange of yours: networks that would join, members
+// that would leave, and the month's member income now (mo0) and at those settings for the members that stay (mo1).
+function ixPrevMembers(mf=S.tx.pp.mf,ms=S.tx.pp.ms){if(!txOn()||!R||!Object.keys(S.myIx).length)return null;const X=Object.keys(S.myIx),P=S.tx.pp,mo0=myIxIncome();
+  let won=0,lost=0,mo1=0;for(const x of X){won+=ixWouldJoin(x,mf).length;const l=ixWouldLeave(x,mf,ms);lost+=l.length;
+    const w=[P.mf,P.ms];P.mf=mf;P.ms=ms;myIxBust();try{const b=myIxBills(x);for(const id in b.v)if(!l.includes(id))mo1+=b.v[id];}finally{[P.mf,P.ms]=w;myIxBust();}}
+  return {won,lost,mo0,mo1};}
+
 /* ---------- the month: joins and leaves at each network's own day (§17) ---------- */
 // Every network that could ever join, by its day of the month (txCands()'s slot), once per game and salt.
 let MYIXL=null;
@@ -98,7 +105,8 @@ function myIxMonth(n,d){const id=n.id;if(merged(id))return;const X=Object.keys(S
   if(!mem.length&&!X.some(x=>txIxCan(n,x)))return;const L=txLedger(n);if(!L)return;const free=txIxFree(id);
   for(const x of mem){const M=S.myIx[x],k=M.dk;if(S.tx.pp.ms==='dk'&&k&&k.add.length)txMood(id,'dk',k.add.length);
     if(d-((M.j&&M.j[id])??d)<TX_IXSTAY)continue;const o=txIxGain(n,x,L,free);if(o&&txIxGo(o,id))myIxLeave(n,x,o,d);}
-  if(txAskOf(id)||S.offers.some(o=>o.net===id))return;const o=txIxBest(n,L);if(o&&txIxIn(o,id))myIxJoin(n,o.x,d);}
+  // One that joined an exchange of yours today (txChoose() may take ix as its best option) joins no second one.
+  if(txAskOf(id)||S.offers.some(o=>o.net===id)||X.some(x=>S.myIx[x].j&&S.myIx[x].j[id]===d))return;const o=txIxBest(n,L);if(o&&txIxIn(o,id))myIxJoin(n,o.x,d);}
 function myIxJoin(n,x,d){const M=S.myIx[x],id=n.id;txIxLoss(x,id,d);M.members.push(id);(M.j||(M.j={}))[id]=d;if(M.lv)delete M.lv[id];myIxBust();
   ntc('peer',tr('own_ix_market.joined',{net:esc(n.name),ix:esc(M.name),price:fmt$(myIxBills(x).v[id]||0)}),'good',[{l:tr('common.show_me'),act:'focusCity',args:{city:ixCity(x)}}]);}
 /* A member leaves, saying why: nothing it does not meet elsewhere, the DE-KICKS bill (at the list price it would have
