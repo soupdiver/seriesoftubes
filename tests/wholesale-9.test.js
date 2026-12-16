@@ -616,7 +616,7 @@ test('the preview of turning to paid names the PNI income, who would stop or giv
   assert.equal(ev('S.tx.pp.pni'), 'share', 'nothing changes before you confirm');
   const m = ev("$('modalCard').innerHTML"), v = J(ev, "txPolPrev({k:'pni',v:'paid'})"), kv = Object.fromEntries(v.kv);
   const L = k => ev(`tr('paid_peering.${k}')`);
-  assert.deepEqual([kv[L('pnis_repriced')], kv[L('would_pay')], kv[L('would_stop')]], [3, 1, 1]);
+  assert.deepEqual([kv[L('nets_asked')], kv[L('nets_pay')], kv[L('nets_stop')]], [`3 · ${ev("trn('paid_peering.n_pnis',3)")}`, ev("tr('city_panel.a_of_b',{a:1,b:3})"), ev("tr('city_panel.a_of_b',{a:1,b:3})")]);
   assert.ok(kv[L('notice_from')].includes(ev('esc(NET.lvl.name)')) && L('dark_transit') in kv, 'the Tier 1 by name, and its transit cost dark');
   assert.ok(kv[L('pni_income')].endsWith(ev("tr('common.price_mo',{price:fmt$(TX_PNIF[0])})")), 'the income it expects');
   assert.ok(m.includes(ev('esc(NET.lvl.name)')) && m.includes('&quot;ok&quot;:1'), 'the window asks for a yes');
@@ -649,6 +649,24 @@ test('the preview of Only on my exchange counts the networks it sends to your ex
   assert.deepEqual(errors, []);
 });
 
+test("Transit Authority's peering fees are one row per network with its PNIs and monthly total, most first, the first few shown", t => {
+  const { ev, errors } = game(t);
+  // bgs: two paying PNIs and one it stopped using; pst: one paying; and more networks than the block shows.
+  ev("S.tx.pp.pni='paid';const f=TX_PNIF[0],P=(net,i,x)=>S.pni.push({id:net+i,city:'fra',net,tier:1,site:'a',ready:0,sh:1,...x});" +
+    "P('bgs',1,{fee:f});P('bgs',2,{fee:f});P('bgs',3,{q:S.day-1});P('pst',1,{fee:2000});" +
+    "NETS.filter(n=>!n.fed&&n.id!=='bgs'&&n.id!=='pst').slice(0,TA_PF).forEach((n,i)=>P(n.id,0,{fee:100+i}));compute()");
+  const rows = J(ev, 'taPfNets()');
+  assert.equal(rows.length, ev('TA_PF') + 2, 'one entry per network');
+  assert.deepEqual([rows[0].net, rows[0].n, rows[0].mo, rows[0].q], ['bgs', 3, 2 * ev('TX_PNIF[0]'), 1], 'its PNIs, what the ones in use pay, and the one it stopped using');
+  assert.deepEqual([rows[1].net, rows[1].mo], ['pst', 2000]);
+  assert.ok(rows.every((r, i) => !i || rows[i - 1].mo >= r.mo), 'most money first');
+  ev('ACT.taOpen({})');
+  const blk = ev("document.querySelector('#modalCard .ta-pf').innerHTML");
+  assert.equal((blk.match(/class="row ta-c"/g) || []).length, ev('TA_PF'), 'the first few');
+  assert.ok(blk.includes(ev("trn('pm.n_more',2)")), 'and how many more');
+  assert.deepEqual(errors, []);
+});
+
 test('the card, the PNI row, the network panel and Transit Authority show the settings, fees and declines on a phone; a classic card is unchanged', t => {
   const { ev, dom, errors } = game(t, { agent: true });
   dom.window.innerWidth = 360;
@@ -660,13 +678,14 @@ test('the card, the PNI row, the network panel and Transit Authority show the se
   assert.ok(ev('netsTab()').includes('data-act="txPol"'), 'one row open');
   // A paying PNI and a declined network.
   pni(ev, 'bgs'); ev("S.tx.pp.pni='paid';S.pni[0].fee=TX_PNIF[0];S.pni[0].sh=1;S.tx.dl=[{net:'pst',k:'peer',d:S.day}];S.ppol='selective';S.tx.bar=2;compute()");
-  const fee = ev("tr('paid_peering.pays_fee',{net:esc(NET.bgs.name),price:tr('common.price_mo',{price:fmt$(TX_PNIF[0])})})");
+  const fee = ev("tr('paid_peering.paid_line',{net:esc(NET.bgs.name),price:tr('common.price_mo',{price:fmt$(TX_PNIF[0])})})");
   assert.ok(ev("pniListHtml('fra')").includes(fee), 'the PNI row');
   ev("ACT.netFocus({id:'bgs'})");
   assert.ok(ev('netsTab()').includes(fee), "the network's panel");
   ev('ACT.taOpen({})');
   const ta = ev("$('modalCard').innerHTML");
-  assert.ok(ta.includes(fee) && ta.includes('data-act="txLetIn"') && ta.includes(ev('esc(NET.pst.name)')), 'Transit Authority: fees and the declined list with Let in');
+  assert.ok(ta.includes(ev('esc(NET.bgs.name)')) && ta.includes('data-act="txLetIn"') && ta.includes(ev('esc(NET.pst.name)')), 'Transit Authority: fees and the declined list with Let in');
+  assert.equal(ev("pniListHtml('fra')").includes(ev("tr('pni_list.shared_all',{net:esc(NET.bgs.name)})")), false, 'a paid PNI is not called shared');
   ev('closeModal()');
   const st = J(ev, "TUBES.call('status',{})");
   assert.equal((st.result || st).monthly.revenueBy.pf, ev('TX_PNIF[0]'), 'the agent sees the fee as revenue');
