@@ -31,7 +31,7 @@ function txAskAdd(n,k,x,d){const A=S.tx.ask;if(A.length>=TX_ASK)return false;
    (txAutoNo(), 49-paid-peering.js), and it weighs the rest at its next decision; listed on PearingDB it asks only
    where the policy admits it and goes on to its real choice. A PNI replaces a session it already has, so loyalty has
    no say there; it asks on the terms of your PNI setting (txPniT()) when it takes them. Then the best of what is left
-   (§20): joining your exchange (ix, the exchange market's L.g.ix), a PNI on your terms (pp: where you charge or the
+   (§20): joining your exchange (ix, the exchange market's L.g.ix and L.ix.x, myIxJoin()), a PNI on your terms (pp: where you charge or the
    policy turns it away), buying transit from you (tx); each must save more than thrIn(), peering first on a tie, and
    doing nothing (going around) is the rest. One you depeered yourself (ovr 'cut') asks for neither session nor PNI,
    but may buy. While a request or an offer of its own waits for your answer it does nothing else. */
@@ -46,11 +46,11 @@ function txChoose(n,L,d){const id=n.id;if(txAskOf(id)||S.offers.some(o=>o.net===
     if(t==='free'||t==='share'||P&&P.g>0){if(x)txAskAdd(n,'pni',x,d);return;}
     if(!ls){txAutoNo(n,'pni',d);return;}}
   const th=Math.max(0,thrIn(id)),c=[];
-  if(!cut&&L.g.ix!=null&&L.ix)c.push(['ix',L.g.ix]);
+  if(!cut&&L.g.ix!=null&&L.ix&&L.ix.x)c.push(['ix',L.g.ix]);
   if(!cut&&!quiet&&!txNotice(id)&&txPpOpen(n)&&txPpCan(n,L)){const P=txPpG(n,L);if(P)c.push(['pp',P.g]);}
   if(txBuys(n,L)&&txCan(n))c.push(['tx',L.g.tx]);
   let b=null;for(const x of c)if(x[1]>th&&(!b||x[1]>b[1]))b=x;if(!b)return;
-  if(b[0]==='ix')ixJoin(n,L.ix,d);else if(b[0]==='pp')txAskAdd(n,'pni',txPpX(n,L),d);else txOffer(n,L,d);}
+  if(b[0]==='ix')myIxJoin(n,L.ix.x,d);else if(b[0]==='pp')txAskAdd(n,'pni',txPpX(n,L),d);else txOffer(n,L,d);}
 /* A request nobody needs any more: the network is gone, buys from you, is in a dispute with you or was depeered
    (txDark()), gave notice, the exchange port or the POP is gone, or the session or PNI it asked for is there. */
 function txAskMoot(a){const id=a.net,c=ixCity(a.city);
