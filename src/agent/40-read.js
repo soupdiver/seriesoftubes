@@ -73,6 +73,8 @@ const apiNetOf=q=>NET[q]||apiBest(NETS,q,n=>[n.id,n.name,'as'+n.asn,String(n.asn
 const apiCityOf=q=>CITY[q]||apiBest(CITIES,q,c=>[c.id,c.name])||apiFail(`No city matches "${q}". Try find.`);
 function apiAllIx(){const o=[];for(const c of CITIES)for(const x of ixStatic(c.id))o.push(x);for(const c of Object.keys(S.myIx||{}))if(!o.includes(c))o.push(c);return o;}
 const apiCityName=c=>CITY[c]?CITY[c].name:c;
+// Your own exchange by its key in S.myIx or by its city (a Wholesale game keys one next to a public exchange city~me).
+const apiMyIx=c=>(S&&myIxAt(c))||c;
 const apiIncText=i=>apiText(i.msg||incTitle(i),400);
 const apiMyPops=()=>Object.keys(S.pops).map(apiCityName).join(', ');
 
@@ -102,11 +104,14 @@ function apiTier1(){const t=S.tx.t1,held=isTier1(),o=S.offers.find(t1bIs);
     citiesLeft:t1Cities().map(x=>({city:apiCityName(x.c),gbps:apiR1(x.g)})),
     tenders:{signed:S.biz.filter(t1bIs).map(b=>({name:b.name,city:apiCityName(b.city),gbps:b.bw,monthly:Math.round(bizMo(b))})),max:T1B_MAX,
       offer:o?{id:o.id,name:o.name,city:apiCityName(o.city),gbps:o.bw,expires:dateStr(o.exp)}:null,cureEnds:t1Cure()?dateStr(t.l+T1B_CURE):null}};}
+// Wholesale: what a PNI's network pays you on it (its share, your fee) or the day it stops using it (49-paid-peering.js).
+const apiPniTerms=p=>!txOn()?{}:{sharedByThem:p.sh||undefined,feePerMonth:p.fee||undefined,...('q' in p?{[p.q<=S.day?'unusedSince':'stopsUsingOn']:dateStr(p.q)}:{})};
 // Wholesale: how the network sees you, as its panel says it (txSees()).
 function apiTxSees(n){const id=n.id,P=txPers(id),g=txGrudge(id),L=n.up&&n.up.length&&!txCust(id)?txLedger(n):null,a=txAskOf(id);
   const nt=txNotice(id),o=S.tx.ovr[id];
   return {personality:tr(P.l),mood:txMd(id),grudge:g?{until:dateStr(g.gu),why:g.gw}:undefined,
     request:a?{id:a.id,kind:a.k,exchange:ixName(a.city),gbps:a.g,expires:dateStr(a.exp)}:undefined,// answer with txAsk
+    yourTerms:(t=>t.length?t:undefined)(txPpSees(n,L).split('<br>').map(x=>apiText(x)).filter(Boolean)),canLetIn:txLetCan(n)||undefined,
     notice:nt?{depeersOn:dateStr(nt.ga),why:nt.gw,wants:txWant(n,nt.gw).replace(/<[^>]*>/g,'')}:undefined,exception:o?{kind:o.k,since:dateStr(o.d)}:undefined,dark:txDark(id)||undefined,canDepeer:txDepCan(n)||undefined,
     ledger:L?{city:apiCityName(L.c),gbps:L.bw,seller:L.up&&NET[L.up]?NET[L.up].name:null,paysPerGbps:txC(L.pay),yourQuote:L.mine!=null?txC(L.mine):null,noRoom:L.fit?undefined:true,
       buysUnderPerGbps:txKind(n)?txC(L.pay*(1-Math.max(0,thrIn(id)))):null,peeringSavesPerMonth:apiR1(L.peer)}:undefined};}
@@ -124,7 +129,7 @@ function apiNetwork(q){
     you:{
       reachable:!!(R.reachable&&R.reachable[id]),demandGbps:apiR1((R.demTo&&R.demTo[id])||0),
       egressGbps:eg?Object.fromEntries(Object.entries(eg).map(([k,v])=>[k,apiR1(v)])):null,
-      pnis:S.pni.filter(p=>p.net===id).map(p=>({id:p.id,city:apiCityName(p.city),port:pniPN(p),count:p.n||1,ready:pniOn(p)})),
+      pnis:S.pni.filter(p=>p.net===id).map(p=>({id:p.id,city:apiCityName(p.city),port:pniPN(p),count:p.n||1,ready:pniOn(p),...apiPniTerms(p)})),
       exchangeSessions:Object.keys(S.ixp).filter(x=>ixSessions(x).has(id)).map(ixName),
       howToPeer:apiText(offTransitHint(id,S.home)),
       transitCustomer:(b=>b?{since:dateStr(b.since||0),city:apiCityName(b.city),gbps:b.bw,pricePerGbps:b.rate,perMonth:apiR1(b.bw*b.rate)}:undefined)(txCust(id)),
@@ -139,11 +144,11 @@ function apiCity(q){
   return {
     id:c,name:C.name,country:C.cc,region:C.reg,about:C.note?apiText(C.note):undefined,dataCenter:C.dc,
     canBeHome:homeOk(c),
-    exchanges:ixIdsIn(c).map(x=>({id:x,name:ixName(x),members:ixMembers(x).length,yourPort:S.ixp[x]!==undefined})),
+    exchanges:ixIdsIn(c).map(x=>({id:x,name:ixName(x),members:ixMembers(x).length,yourPort:S.ixp[x]!==undefined,yours:!!S.myIx[x]||undefined})),
     transit:NETS.filter(n=>sellsAt(n,c)).map(n=>({id:n.id,name:n.name,type:TYPE_L[n.type],perGbps:apiR1(transitPerG(n,c,false)*S.priceMul)})).sort((a,b)=>a.perGbps-b.perGbps),
     networksHere:here.length,biggestNetworksHere:here.slice(0,15).map(n=>n.name),cables:cab,
     you:P?{demandGbps:apiR1((R.cityDem||{})[c]||0),servedGbps:apiR1((R.citySrv||{})[c]||0),routers:P.routers,down:P.down>S.day?dateStr(P.down):false,
-      broadband:!!P.bb,links:S.links.filter(l=>l.a===c||l.b===c).length}:null,
+      broadband:!!P.bb,links:S.links.filter(l=>l.a===c||l.b===c).length,transitPolicy:txOn()&&apiText(tpCityLine(c))||undefined}:null,
   };}
 
 function apiFind(q,kind){
@@ -180,8 +185,9 @@ function apiHotSpots(limit=10){
   const top=a=>a.sort((x,y)=>y.util-x.util).slice(0,limit),pct=(u,c)=>c>0?apiR1((u/c)*100):null;
   const links=S.links.map(l=>{const cap=capOf(l),u=(R.load||{})[l.id]||0;return {id:l.id,between:apiCityName(l.a)+' – '+apiCityName(l.b),kind:l.kind,capacity:capName(l),usedGbps:apiR1(u),util:pct(u,cap),down:linkDown(l)};});
   const transit=S.transit.map(t=>{const cap=lagCap(PORT[t.tier].g,t.n),u=(R.useT||{})[t.id]||0,q=(R.p95&&R.p95[t.id])||u;
-    return {id:t.id,city:apiCityName(t.city),carrier:NET[t.net].name,port:lagName(t.tier,t.n),usedGbps:apiR1(u),util:pct(u,cap),billPerMonth:Math.round(transitMo(t,q))};});
-  const pnis=S.pni.filter(pniOn).map(p=>{const cap=pniG(p)*(p.n||1),u=(R.usePni||{})[p.id]||0;return {id:p.id,network:NET[p.net].name,city:apiCityName(p.city),port:pniPN(p),usedGbps:apiR1(u),util:pct(u,cap)};});
+    return {id:t.id,city:apiCityName(t.city),carrier:NET[t.net].name,port:lagName(t.tier,t.n),usedGbps:apiR1(u),util:pct(u,cap),billPerMonth:Math.round(transitMo(t,q)),
+      backupOnly:t.pref==='low'||undefined,byTransitPolicy:t.tp?true:undefined};});
+  const pnis=S.pni.filter(pniOn).map(p=>{const cap=pniG(p)*(p.n||1),u=(R.usePni||{})[p.id]||0;return {id:p.id,network:NET[p.net].name,city:apiCityName(p.city),port:pniPN(p),usedGbps:apiR1(u),util:pct(u,cap),...apiPniTerms(p)};});
   const viaTransit=NETS.filter(n=>R.netEg&&R.netEg[n.id]&&R.netEg[n.id].t>0.05).sort((a,b)=>R.netEg[b.id].t-R.netEg[a.id].t).slice(0,limit)
     .map(n=>({id:n.id,network:n.name,overTransitGbps:apiR1(R.netEg[n.id].t),howToPeer:apiText(offTransitHint(n.id,S.home))}));
   const bill={};for(const t of transit)bill[t.carrier]=(bill[t.carrier]||0)+t.billPerMonth;

@@ -95,6 +95,8 @@ const API_DOMAINS={
   cityIdArray:{kind:'array',of:'cityId'},
   // Anything a panel can reach: an exchange city, a rival exchange id, one of your own exchanges.
   ixId:{kind:'fn',ok:v=>isIx(v)},
+  // One of your own exchanges: its key in state myIx (a city, or city~me next to a public one), or the city it is in.
+  myIxId:{kind:'fn',ok:v=>isCity(v)||isIx(v)&&!!S&&!!S.myIx[v]},
   // A PNI also takes tier:-1, the 1G courtesy port a network may offer (ACT.pni).
   pniTier:{kind:'fn',ok:v=>v===-1||(Number.isInteger(v)&&v>=0&&v<PORT.length)},
   // Keys are built at render time by confKey(), so they can only be resolved against the calendar.

@@ -637,6 +637,29 @@ test('reads the world and the network: networks, cities, search, traceroute, pee
   assert.deepEqual(s.errors(), []);
 });
 
+test('a Wholesale game: founded next to a public exchange, it is upgraded and renamed by its key or its city', () => {
+  const s = createSession(), T = tools(s), ev = (x) => s.game.ev(x);
+  assert.deepEqual(TOOLS.find((t) => t.name === 'new_game').inputSchema.properties.mods.items.enum, JSON.parse(ev('JSON.stringify(GAME_MODS)')));
+  assert.throws(() => T('new_game', { preset: 'sandbox', mods: ['wholesale'] }), /not of the sandbox/);
+  assert.throws(() => T('new_game', { mods: ['nope'] }), /mods is a list of/);
+  T('new_game', { city: 'fra', seed: 7, mods: ['wholesale'] });
+  assert.equal(ev('txOn()'), true);
+  ev('S.cash=1e7;S.lvl=3');
+  const f = T('act', { action: 'foundIx', args: { city: 'fra' } });
+  assert.equal(f.outcome, 'applied');
+  assert.deepEqual(Object.keys(T('state', { path: 'myIx' })), ['fra~me'], 'next to DE-KICKS, keyed fra~me');
+  assert.equal(T('city', { city: 'fra' }).exchanges.find((x) => x.yours).id, 'fra~me', 'the city read names it');
+  assert.equal(T('act', { action: 'myIxUp', args: { city: 'fra' }, dryRun: true }).quote.setup, 60000, 'its city names it');
+  assert.equal(T('act', { action: 'myIxUp', args: { city: 'fra~me' } }).outcome, 'applied', 'and so does its key');
+  assert.equal(T('state', { path: 'myIx.fra~me.fab' }), 1);
+  assert.equal(T('act', { action: 'ixRenameGo', args: { city: 'fra', name: 'Tubes Exchange' } }).outcome, 'applied');
+  assert.equal(T('state', { path: 'myIx.fra~me.name' }), 'Tubes Exchange');
+  assert.equal(T('state', { path: 'myIx.fra' }), null, 'nothing under the bare city');
+  assert.throws(() => T('act', { action: 'myIxUp', args: { city: 'ams~me' } }), /not a myIxId/, 'an exchange you do not run');
+  assert.ok(T('status').tier1, 'status has the Tier 1 block in a Wholesale game');
+  assert.deepEqual(s.errors(), []);
+});
+
 test('saves go out and come back, and a bug report save loads as the game loads it', () => {
   const s = createSession(), T = tools(s);
   T('act', { action: 'launchBB', args: { city: 'fra' } });
@@ -904,7 +927,7 @@ test('a dry run prices every command that has a price, and changes nothing', () 
     hsLaunch: { cc: 'DE' }, hsRegion: { city: 'fra' }, hsEdge: { city: 'fra' }, hsfNpcEdge: { city: 'fra', net: 'dtk' }, hsJobTake: { id: 'none' }, hsTrain: { city: 'fra', k: 0 }, hsDrill: { city: 'fra' }, hsPrecool: { city: 'fra' }, pieRd: { k: 'reuse' }, pieAnt: { id: 'none' }, pieTower: { city: 'sin' },
     hsUtil: { city: 'fra' }, hsFund: { city: 'fra' }, hsHeat: { city: 'fra' }, hsGen: { city: 'fra', k: 'sol' },
     hsZone: { city: 'fra' }, hsColo: { city: 'ams' }, hsColoOut: { city: 'ams' },
-    hsRvMatch: { on: 1 }, hsrTake: { id: 'none' }, hsEgress: { v: 'cut' }, peerPol: { p: 'closed' }, txPol: { k: 'pni', v: 'paid' }, txDepeer: { net: 'gsl' },
+    hsRvMatch: { on: 1 }, hsrTake: { id: 'none' }, hsEgress: { v: 'cut' }, peerPol: { p: 'closed' }, txPol: { k: 'pni', v: 'paid' }, txPdb: { on: true }, txDepeer: { net: 'gsl' },
   };
   const missing = quoted.filter((n) => !sample[n] && T('schema', { section: 'commands' })[n].args.some((a) => a.required));
   assert.deepEqual(missing, [], 'every priced command with arguments has a sample here');
