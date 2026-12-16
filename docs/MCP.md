@@ -172,7 +172,7 @@ Every session has one of two clocks, and `schema` (section `mode`) says which:
 | `network`, `city`, `find` | The world: policies and what a network asks for, its PoPs, cone and price; a city's exchanges, transit sellers, cables; search by name, id or ASN |
 | `traceroute` | The looking glass: which exit wins to a network and why, with the AS path |
 | `peering_check` | Would this network peer with you over a PNI or at an exchange, and the game's reason if not |
-| `hot_spots` | The fullest links, transit ports and PNIs, the transit bill by carrier, and the biggest traffic still on transit with the way off it |
+| `hot_spots` | The fullest links, transit ports and PNIs, the transit bill by carrier, the biggest traffic still on transit with the way off it, and the single links whose one cut would take POPs and their customers off the network |
 | `schema` | The typed contract: the session (`mode`: headless or browser, the clock, what is held back), every action with its arguments, their domains and what it does; what is not available and why; a field-by-field reference of `state` and `results` |
 | `catalog` | The reference tables the arguments point at (cities, networks, ports, optics, interns…), plus the conference calendar with its keys and the RouteScript recipes with their scripts |
 | `state`, `results`, `ui` | The saved game itself (`S`), the last traffic computation (`R`) and the view state, as JSON, whole or by path (`pops.fra`, `loanOffers`, `links.<id>`) |

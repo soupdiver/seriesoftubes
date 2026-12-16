@@ -201,7 +201,7 @@ const TOOLS = [
   },
   {
     name: 'hot_spots', modes: BOTH,
-    description: 'Where it hurts: the fullest links, transit ports and PNIs, the transit bill by carrier, and the networks with the most traffic still over transit, each with the cheapest way to peer with it.',
+    description: 'Where it hurts: the fullest links, transit ports and PNIs, the transit bill by carrier, and the networks with the most traffic still over transit, each with the cheapest way to peer with it, and the single links (singleLinks): each link or trench whose one cut alone would cut POPs off from home, with the business customers, their revenue a month and the broadband behind it.',
     inputSchema: obj({ limit: num('How many of each, default 10.') }),
     run: page('hot_spots'),
   },
