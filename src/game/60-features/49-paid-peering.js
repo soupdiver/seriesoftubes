@@ -164,17 +164,19 @@ const txPrevJoins=(ids,mf)=>{const j=new Set(Object.keys(S.myIx).flatMap(x=>ixWo
 const txPrevMembers=(mf,ms)=>ixPrevMembers(mf,ms);
 function txPrevMy(V,s0){const m=txPrevMembers(S.tx.pp.mf,S.tx.pp.ms);if(!m)return;
   V.kv.push([tr('paid_peering.members_won'),m.won],[tr('paid_peering.members_lost'),m.lost],[tr('paid_peering.member_income'),`${fmt$(m.mo0)} → ${fmt$(m.mo1)}`]);if(m.lost)V.conf=true;}
-/* The PNI setting: the PNIs it re-prices and how many of their networks would pay, stop using them or give notice (named),
+/* The PNI setting: the networks it asks to pay (and their PNIs) and how many of them would pay, stop using them or give
+   notice (named), each line saying whether it counts networks or PNIs,
    the month's PNI income before and after, and what the networks giving notice would add to the transit bill dark. */
 function txPrevPni(V,s0){const lv=TX_PNIF[S.tx.pp.pf],paid=S.tx.pp.pni==='paid',by=new Map();
   for(const p of S.pni)if(pniOn(p)&&!txDark(p.net)&&NET[p.net]){if(!by.has(p.net))by.set(p.net,[]);by.get(p.net).push(p);}
-  let mo0=0,mo1=0,re=0,pay=0,stop=0;const nt=[];
+  let mo0=0,mo1=0,re=0,na=0,pay=0,stop=0;const nt=[];
   for(const [id,ps] of by){const n=NET[id],asked=paid&&txPpAsked(n);for(const p of ps)if(txPniUse(p))mo0+=p.fee||0;
     const due=asked?ps.filter(p=>!(p.fee>=lv)):[];
     if(!due.length){for(const p of ps)if(txPniUse(p)&&asked)mo1+=Math.min(p.fee||0,lv);continue;}
-    re+=due.length;const L=txLedger(n),P=L?txPpG(n,L,due[0]):null;
+    re+=due.length;na++;const L=txLedger(n),P=L?txPpG(n,L,due[0]):null;
     if(P&&P.g>0){pay++;mo1+=lv*ps.length;}else if(txBigPp(n))nt.push(id);else stop++;}
-  if(re){V.kv.push([tr('paid_peering.pnis_repriced'),re],[tr('paid_peering.would_pay'),pay]);if(stop)V.kv.push([tr('paid_peering.would_stop'),stop]);}
+  const of=n=>tr('city_panel.a_of_b',{a:n,b:na});
+  if(na){V.kv.push([tr('paid_peering.nets_asked'),`${na} · ${trn('paid_peering.n_pnis',re)}`],[tr('paid_peering.nets_pay'),of(pay)]);if(stop)V.kv.push([tr('paid_peering.nets_stop'),of(stop)]);}
   if(nt.length){V.kv.push([tr('paid_peering.notice_from'),txNames(nt)]);const O=S.tx.ovr,had=nt.map(id=>O[id]);
     const w=txPrev(()=>{for(const id of nt)O[id]={k:'cut',d:S.day};},()=>{nt.forEach((id,i)=>{if(had[i])O[id]=had[i];else delete O[id];});});
     if(w.mo!==null)V.kv.push([tr('paid_peering.dark_transit'),'+'+tr('common.price_mo',{price:fmt$(w.mo)})]);}
@@ -233,7 +235,7 @@ function txLetGo(n){const id=n.id,e=S.tx.m[id];S.tx.ovr[id]={k:'peer',d:S.day};f
 // A PNI's row: the fee its network pays you, or the day it stops or stopped using it.
 function txPniFeeL(n,p){if(!txOn()||!p)return '';const v={net:esc(n.name)};
   if('q' in p)return `<div class="meta"><b>${p.q<=S.day?tr('paid_peering.unused_since',{...v,date:dateStr(p.q)}):tr('paid_peering.stops_on',{...v,date:dateStr(p.q)})}</b></div>`;
-  return p.fee?`<div class="meta">${tr('paid_peering.pays_fee',{...v,price:tr('common.price_mo',{price:fmt$(p.fee)})})}</div>`:'';}
+  return p.fee?`<div class="meta">${tr('paid_peering.paid_line',{...v,price:tr('common.price_mo',{price:fmt$(p.fee)})})}</div>`:'';}
 /* In a network's panel, under how it sees you: its PNIs' fee or stop, and its options under your terms: what Only on my
    exchange does to it, and whether a PNI on your terms is worth it to it. */
 function txPpSees(n,L){if(!txOn())return '';const id=n.id,out=[],ps=S.pni.filter(p=>p.net===id);
