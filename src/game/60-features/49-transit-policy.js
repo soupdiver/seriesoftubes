@@ -86,22 +86,24 @@ function tpDay(X){if(!txOn())return;const v=S.tx.pp.tr,d=S.day,W=S.tx.tw;
 // watches end, the waits and failures stay with their cities.
 function tpKeep(){for(const t of S.transit)if(t.tp){t.pref='normal';delete t.tp;}const W=S.tx.tw;
   for(const c in W){const x=W[c];x.w=0;delete x.u;delete x.g;if(!(x.b>S.day)&&!x.f)delete W[c];}}
-// The setting itself, for the policy card's action (txPol {k:'tr', v}).
-function tpSet(v){if(!txOn()||!TX_TR.includes(v))return false;S.tx.pp.tr=v;if(v==='keep')tpKeep();return true;}
-// The card's transit row (§13, §27): the three choices with one line each, the line under them and the preview.
+/* The card's transit row (§13, §27), one entry in the policy card's registry (TX_POL, 49-paid-peering.js): the three
+   choices with one line each, who carries it out, and the preview: the cities that could step now and the transit bill
+   they carry, or the ports Keep puts back. The setting changes only S.tx.pp.tr; Keep then restores the ports (fx). */
 const TP_L={keep:[N_('transit_policy.keep'),N_('transit_policy.keep_d')],backup:[N_('transit_policy.backup'),N_('transit_policy.backup_d')],free:[N_('transit_policy.free'),N_('transit_policy.free_d')]};
-const tpOpts=()=>TX_TR.map(v=>({v,l:tr(TP_L[v][0]),d:tr(TP_L[v][1])}));
-function tpNote(){if(!txOn())return '';const v=S.tx.pp.tr;
+function tpNote(){const v=S.tx.pp.tr;
   if(!opsHired())return `<p class="why">${tr('transit_policy.no_intern')}</p><div class="btns">${btn(tr('ops.ops'),'opsOpen',{},'ghost sm')}</div>`;
   let h=`<p class="meta">${S.ops.on.transit?tr('transit_policy.by_intern',{name:esc(opsName()),n:TP_N}):tr('transit_policy.order_off')}</p>`;
   if(v==='free'&&opsP('ports','x')<2)h+=`<p class="meta">${tr('transit_policy.headroom_tip')}</p>`;return h;}
-// What a setting would do now: the cities that could step and the transit bill they carry, or the ports Keep puts back.
-function tpPrev(v){if(!txOn()||!R||!R.useT)return '';
-  if(v==='keep'){const n=S.transit.filter(t=>t.tp).length;return n?`<p class="meta">${trn('transit_policy.prev_keep',n)}</p>`:'';}
+function tpPrev(V){const v=S.tx.pp.tr;if(!R||!R.useT)return;
+  if(v==='keep'){const n=S.transit.filter(t=>t.tp).length;if(n)V.note.push(trn('transit_policy.prev_keep',n));return;}
   const L=tpCands(v,Object.keys(S.pops),tpAdj(),tpIncs());
-  if(!L.length)return `<p class="meta">${v==='free'&&!(R.reachNT>0.999)&&S.transit.length&&S.transit.every(t=>t.pref==='low')?tr('transit_policy.prev_reach'):tr('transit_policy.prev_none',{p:pct(TP_SF)})}</p>`;
-  const mo=L.reduce((a,[,ts])=>a+ts.reduce((s,t)=>s+transitMo(t,Math.max(0,...(t.hist||[]))),0),0);
-  return `<p class="meta">${trn('transit_policy.prev_step',L.length,{mo:fmt$(mo),list:esc(L.slice(0,3).map(x=>CITY[x[0]].name).join(', '))})}</p>`;}
+  if(!L.length)V.note.push(v==='free'&&!(R.reachNT>0.999)&&S.transit.length&&S.transit.every(t=>t.pref==='low')?tr('transit_policy.prev_reach'):tr('transit_policy.prev_none',{p:pct(TP_SF)}));
+  else{const mo=L.reduce((a,[,ts])=>a+ts.reduce((s,t)=>s+transitMo(t,Math.max(0,...(t.hist||[]))),0),0);
+    V.note.push(trn('transit_policy.prev_step',L.length,{mo:fmt$(mo),list:esc(L.slice(0,3).map(x=>CITY[x[0]].name).join(', '))}));}
+  if(!opsHired())V.note.push(tr('transit_policy.no_intern'));}
+TX_POL.tr={o:50,t:N_('transit_policy.row'),vals:TX_TR,nm:v=>tr(TP_L[v][0]),
+  row:ta=>{if(!txOn())return null;const v=S.tx.pp.tr;return {s:tr(TP_L[v][0]),h:txSeg('tr',TX_TR,x=>tr(TP_L[x][0]),ta)+`<p class="meta">${tr(TP_L[v][1])}</p>`+tpNote()};},
+  prev:V=>tpPrev(V),fx:()=>{if(S.tx.pp.tr==='keep')tpKeep();}};
 // The city panel's line: what the policy does with this city's transit, and what it waits for.
 function tpCityLine(c){if(!txOn()||S.tx.pp.tr==='keep'||!S.pops[c]||!R||!R.useT)return '';const x=S.tx.tw[c],d=S.day,ts=S.transit.filter(t=>t.city===c);let t;
   if(x&&x.w>d)t=tr('transit_policy.city_watch',{date:dateStr(x.w)});else if(x&&x.b>d)t=tr('transit_policy.city_wait',{date:dateStr(x.b)});

@@ -17,8 +17,19 @@ Object.assign(ACT,{
    closeModal();txDepGo(n);after();taRefresh();},
  // clear: take an exception back (either kind); otherwise let in a network your policy turns away.
  txExcept:({net,clear})=>{const n=NET[net];if(!txOn()||!n)return;if(clear){if(!S.tx.ovr[net])return;txExceptOff(net);}
-   else{if(!txLetCan(n))return;S.tx.ovr[net]={k:'peer',d:S.day};toast(tr('peering_disputes.let_in_done',{net:esc(n.name)}),'good');}
+   else{if(!txLetCan(n))return;txLetGo(n);}
    after();taRefresh();},
+ // Let in (design §21): an exception from every restrictive setting, from the network's panel or the declined list.
+ txLetIn:({net})=>{const n=NET[net];if(!txLetCan(n))return;txLetGo(n);after();taRefresh();},
+});
+/* ---------- The policy card's settings (60-features/49-paid-peering.js) ---------- */
+Object.assign(ACT,{
+ // Any setting of S.tx.pp (TX_POL): at once when it ends nothing, else its preview first and then ok.
+ txPol:({k,v,ok,ta})=>{if(!txOn()||typeof k!=='string'||!own(TX_POL,k))return;const x=txPolV(k,v);if(x===undefined||x===txPolCur(k))return;txPolGo({k,v:x},ok,ta);},
+ // PearingDB: subscribe (on) or cancel.
+ txPdb:({on,ta})=>ACT.txPol({k:'pdb',v:on?1:0,ta}),
+ // A row of the card, folded or open on a phone.
+ ppFold:({k})=>{if(typeof k!=='string'||!own(TX_POL,k))return;UI.fold=UI.fold||{};UI.fold['pp_'+k]=!UI.fold['pp_'+k];renderLeft();taRefresh();},
 });
 /* ---------- Requests: a network asks to peer or for a PNI (60-features/46-net-asks.js) ---------- */
 Object.assign(ACT,{

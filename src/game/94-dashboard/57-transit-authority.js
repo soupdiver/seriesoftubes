@@ -29,8 +29,10 @@ function taHome(cs){const mo=cs.reduce((a,b)=>a+bizMo(b),0),g=cs.reduce((a,b)=>a
     +`<div class="bz-pres ta-cut">${TX_CUT.map((_,i)=>`<button class="bz-pre${c===i?' on':''}" data-act="txCut" data-args='{"i":${i}}' aria-pressed="${c===i}"><b>${taCutL(i)}</b><small>${taQuote(i)}</small></button>`).join('')}</div></div>`;
   // The peering policy: the same picker as the Networks tab, always open here.
   h+=taCuts();// sellers cutting their price against you (47-price-cuts.js)
+  h+=taIx();// your exchanges and public ones cutting against them (49-own-exchange-market.js)
   h+=`<div class="panel2 ta-pol"><h3>🤝 ${tr('common.peering_policy')}: ${tr(PPOL_N[p])}${p==='selective'?` · ${txBarL(S.tx.bar)}`:''}</h3>${ppolPick(true)}</div>`;
   h+=taDisputes();// 94-dashboard/57-ta-disputes.js
+  h+=taPeering();// what peering earns, and who the policy declined (57-ta-peering.js)
   h+=taTier1();// 94-dashboard/57-ta-tier1.js
   return h;}
 // ---------- Customers ----------

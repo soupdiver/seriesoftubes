@@ -6,6 +6,9 @@
    own). You may depeer one network yourself, and take any exception back. Everything asks txOn() first. */
 // A notice runs past the network's next decision (TX_SLOT), so it can still be withdrawn; Multimode's hysteresis.
 const TX_NOTICE=31,TX_DRIFT=1.5;
+// The grudges that are disputes: a notice, then sessions and PNIs dark for TX_DISPUTE days (over the ratio, the volume,
+// your PNI fee or Only on my exchange: 49-paid-peering.js).
+const txDisW=w=>w==='ratio'||w==='vol'||w==='fee'||w==='push';
 // The content share (per mille) of what a network sends you, by type, as Multimode's mix[0]. A transit network's own
 // content is not what it sends you (at 400 the drift could never fire); at 50 restrictive Tier 1s complain from about
 // 350 of yours, selective ones only past 800, so a content-heavy player is not depeered by every Tier 2 at once.
@@ -44,7 +47,7 @@ const txPeerFits=n=>!txDark(n.id)&&(n.pol==='open'||n.pol==='selective'&&!txMiss
 /* ---------- drift: notice, withdrawal, dispute (design §9) ---------- */
 // Dark to you: in a dispute in effect (it depeered you) or depeered by you: sessions are really down. Any other grudge
 // only raises your price (thrIn()). One flag check in a classic game.
-const txDark=id=>{if(!txOn())return false;const e=S.tx.m[id],o=S.tx.ovr[id];return !!(o&&o.k==='cut'||e&&(e.gw==='ratio'||e.gw==='vol')&&e.gu>S.day&&!(e.ga>S.day));};
+const txDark=id=>{if(!txOn())return false;const e=S.tx.m[id],o=S.tx.ovr[id];return !!(o&&o.k==='cut'||e&&txDisW(e.gw)&&e.gu>S.day&&!(e.ga>S.day));};
 // Big enough to depeer you: restrictive, or selective with at least TX_BIG of the traffic.
 const txBigSel=n=>n.pol==='restrictive'||n.pol==='selective'&&n.share>=TX_BIG;
 const txPniLit=id=>S.pni.some(p=>p.net===id&&pniOn(p));
@@ -57,14 +60,14 @@ function txDrift(n,L,d){const id=n.id;if(!txBigSel(n)||txDark(id)||txCust(id)||!
   if(!txGrudgeStart(id,w,d+TX_NOTICE))return;
   toast(tr('peering_disputes.notice',{net:esc(n.name),date:dateStr(d+TX_NOTICE),want:txWant(n,w)}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id}}]);}
 // Step 2: a notice running and the traffic fits again: it is withdrawn.
-function txWithdraw(n,L,d){const e=S.tx.m[n.id];if(!e||!['ratio','vol'].includes(e.gw)||txOff(n,true))return;
+function txWithdraw(n,L,d){const e=S.tx.m[n.id];if(e&&(e.gw==='fee'||e.gw==='push'))return txPpBack(n,L,e,d);if(!e||!['ratio','vol'].includes(e.gw)||txOff(n,true))return;
   txGrudgeEnd(n.id);toast(tr('peering_disputes.withdrawn',{net:esc(n.name)}),'good');}
 // What it wants, for the notice: the ratio (out:in) under its limit, or the traffic over its minimum.
-function txWant(n,w){const c=txCond(n,txPniLit(n.id)),p=txPair(n);
+function txWant(n,w){if(w==='fee'||w==='push')return w==='fee'?tr('paid_peering.want_fee'):tr('paid_peering.want_push');const c=txCond(n,txPniLit(n.id)),p=txPair(n);
   return w==='ratio'?tr('peering_disputes.want_ratio',{r:txRat(c.maxRatio),now:txRat(p.snd)}):tr('peering_disputes.want_vol',{g:fmtG(c.minMbps/1000),now:fmtG(p.in/1000)});}
 // From txDay(): a dispute that starts or ends today says so (they fall between decision days, so nothing else has
 // touched the entry yet). Sparse: only networks with an entry.
-function txDisputeDay(d){for(const id in S.tx.m){const e=S.tx.m[id],n=NET[id];if(!n||!['ratio','vol'].includes(e.gw))continue;
+function txDisputeDay(d){for(const id in S.tx.m){const e=S.tx.m[id],n=NET[id];if(!n||!txDisW(e.gw))continue;
   if(e.ga===d)toast(tr('peering_disputes.depeered_you',{net:esc(n.name),date:dateStr(e.gu)}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id}}]);
   else if(e.gu===d&&!txDark(id))toast(tr('peering_disputes.peace',{net:esc(n.name)}),'good');}}
 
@@ -97,7 +100,7 @@ function txExceptOff(id){const o=S.tx.ovr[id];if(!o)return;delete S.tx.ovr[id];c
   if(o.k==='peer'){txMood(id,'back');toast(tr('peering_disputes.let_in_back',{net:nm}),'');}else toast(tr('peering_disputes.cut_back',{net:nm}),'good');}
 // Letting one network in that your policy turns away (requests do it when you say yes; the panel does it by hand, and
 // not while its request to peer waits there with the same answer).
-const txLetCan=n=>{if(!txOn()||!n||n.fed||txCust(n.id)||txDark(n.id)||S.tx.ovr[n.id]||!txRefuses(n.id))return false;const a=txAskOf(n.id);return !(a&&a.k==='peer');};
+const txLetCan=n=>{if(!txOn()||!n||n.fed||txCust(n.id)||txDark(n.id)||S.tx.ovr[n.id]||!txLetNeed(n))return false;const a=txAskOf(n.id);return !(a&&a.k==='peer');};
 
 /* ---------- what the panels show ---------- */
 // The notice line in its panel (txSees()).

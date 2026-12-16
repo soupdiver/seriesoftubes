@@ -13,11 +13,11 @@ function txSince(id){const b=txCust(id);return b?`<p class="meta">🤝 <b>${tr('
    transit, what it pays and to whom and what would win it (a price under its loyalty, never above what it pays, as
    txBuys() has it; or peering). */
 const TX_MW=[[50,N_('net_ledger.m_fond')],[15,N_('net_ledger.m_warm')],[-14,N_('net_ledger.m_neutral')],[-49,N_('net_ledger.m_cool')],[-100,N_('net_ledger.m_hostile')]];
-const TX_GWL={dep:N_('net_ledger.g_dep'),hike:N_('net_ledger.g_hike'),ratio:N_('net_ledger.g_ratio'),vol:N_('net_ledger.g_vol')};
+const TX_GWL={dep:N_('net_ledger.g_dep'),hike:N_('net_ledger.g_hike'),ratio:N_('net_ledger.g_ratio'),vol:N_('net_ledger.g_vol'),fee:N_('net_ledger.g_fee'),push:N_('net_ledger.g_push')};
 function txSees(n){if(!txOn()||!R||n.fed)return '';const id=n.id,P=txPers(id),md=txMd(id),g=txGrudge(id);
   let h=`<b>${tr(P.l)}</b>: ${tr(P.h)}<br>${tr('net_ledger.mood_line',{mood:tr(TX_MW.find(x=>md>=x[0])[1]),n:(md>0?'+':'')+md})}`;
   if(g)h+=`<br>${tr('net_ledger.grudge_until',{date:dateStr(g.gu),why:tr(TX_GWL[g.gw])})}`;h+=txNoticeL(n);
-  const L=n.up&&n.up.length&&!txCust(id)?txLedger(n):null;
+  const L=n.up&&n.up.length&&!txCust(id)?txLedger(n):null;h+=txPpSees(n,L||(!txCust(id)&&n.minPni>0?txLedger(n):null));// your terms (49-paid-peering.js)
   if(L){const u=L.up&&NET[L.up],v={price:txFmt(L.pay),bw:fmtG(L.bw)};h+=`<br>${u?tr('net_ledger.pays_to',{...v,net:esc(u.name)}):tr('net_ledger.pays_far',v)}`;
     if(L.g.peer!=null&&L.g.peer>thrIn(id))h+=`<br>${tr('net_ledger.would_peer',{v:fmt$(L.peer)})}`;
     else if(txKind(n)){const w=L.pay*(1-Math.max(0,thrIn(id)));h+=`<br>${L.mine!=null?tr('net_ledger.would_buy_quote',{price:txFmt(w),mine:txFmt(L.mine)}):tr('net_ledger.would_buy',{price:txFmt(w)})}${L.fit?'':`<br>${tr('net_ledger.no_room',{city:CITY[L.c].name,bw:fmtG(L.bw)})}`}`;}}

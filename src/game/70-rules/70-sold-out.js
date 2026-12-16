@@ -32,7 +32,7 @@ function peerOk(id,via,city){
   if(via==='ix'&&city&&isRemote(city)&&noRemote(id))return {ok:false,remote:true,why:REMOTE_WHY[hstr(id)%REMOTE_WHY.length]};
   if(txDark(id))return {ok:false,why:txDarkWhy(id)};// Wholesale: a dispute, or your depeer (48-peering-disputes.js)
   // Wholesale: a customer buys rather than peers; the rest the policy refuses are turned away at exchanges only.
-  if(txOn()&&(via==='pni'?txCust(id):txRefuses(id)))return {ok:false,why:txCust(id)?tr('sold_out.they_buy_transit_from_you'):tr('sold_out.your_peering_policy_turns_them_away')};
+  if(txOn()&&(via==='pni'?txCust(id):txRefuses(id,city)))return {ok:false,why:txCust(id)?tr('sold_out.they_buy_transit_from_you'):tr('sold_out.your_peering_policy_turns_them_away')};
   if(n.pol==='open')return {ok:true};
   if(n.pol==='selective'){const need=peerNeed(id,via);return dem>=peerBar(id,via,need)?{ok:true}:{ok:false,why:tr('sold_out.wants_need_gbps_of_traffic_from',{need,dem:dem.toFixed(1)})};}
   if(n.pol==='paid'&&paidFree(n))return via==='pni'?{ok:true,free:true}:{ok:false,why:tr('sold_out.peers_with_you_for_free_now')};
