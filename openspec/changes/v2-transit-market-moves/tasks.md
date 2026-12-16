@@ -192,7 +192,7 @@ changes.
       strings in all eight languages (`scripts/i18n-add.js`, `node scripts/i18n-check.js` clean); CHANGELOG bullets under
       `## [Unreleased]`; verify by hand at 1440 px and 360 px (portrait and landscape) and through the game server's
       `panel`, `network` and `screen` reads
-- [ ] 9.12 The agent facade: `txPol`, `txPdb`, `txLetIn` classified in `src/agent/20-commands.js`, the new state in
+- [x] 9.12 The agent facade: `txPol`, `txPdb`, `txLetIn` classified in `src/agent/20-commands.js`, the new state in
       `30-docs.js`; the two new files in `docs/ARCHITECTURE.md`; verify `npm test -- tests/tooling.test.js`
 - [ ] 9.13 Measure: `npm run perf -- --base-ref origin/main` on the big-network fixture, and the Wholesale game of 2.3
       with three exchanges of the player's and the paid setting against this change's milestone 1; record both tables
