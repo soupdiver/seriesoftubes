@@ -186,7 +186,7 @@ changes.
 - [x] 9.10 The preview (§23) for every setting; verify with tests that turning to paid names the PNI income, the
       networks that would stop or give notice and the transit cost of a Tier 1 going dark, that Only on my exchange
       counts the networks that would join at its price, and that settings that end nothing take effect at once
-- [ ] 9.11 Show it: the exchange's panel (members, ports, bills, join dates, who finds it too dear, a public exchange's
+- [x] 9.11 Show it: the exchange's panel (members, ports, bills, join dates, who finds it too dear, a public exchange's
       cut), the PNI row (fee, unused since), the network panel (its options under the player's terms, Let in),
       Transit Authority (member and PNI income, the declined list, exchange cuts), and peering fees in every money view;
       strings in all eight languages (`scripts/i18n-add.js`, `node scripts/i18n-check.js` clean); CHANGELOG bullets under
