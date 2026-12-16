@@ -746,6 +746,37 @@ test('Go transit-free steps at most two cities a week, each through backup first
   assert.deepEqual(errors, []);
 });
 
+test('a city is not ready while a city next door is under 97% or a network with a PNI there has given notice', () => {
+  const { ev, errors } = load();
+  net(ev);
+  ev("window.__sf={};const sf0=sfOf;sfOf=(r,c)=>__sf[c]??sf0(r,c)");
+  const why = c => ev(`tpWhy('${c}',S.transit.filter(t=>t.city==='${c}'),tpAdj(),tpIncs(),false,opsP('transit','x'))`);
+  assert.equal(why('ams'), '');
+  ev("__sf={par:0.95}");
+  assert.equal(why('ams'), 'nb', 'the watch would count Paris at once: Amsterdam waits');
+  ev("S.tx.pp.tr='free'");
+  assert.match(ev("tpCityLine('ams')"), /cities next door/);
+  ev("__sf={};S.tx.m.lvl={md:0,gu:S.day+200,gw:'ratio',ga:S.day+20}");
+  assert.equal(why('fra'), 'notice', "Level Tree's PNI in Frankfurt goes dark soon");
+  assert.match(ev("tpCityLine('fra')"), /given notice/);
+  assert.equal(why('ams'), '', 'a city without that PNI may step');
+  assert.deepEqual(errors, []);
+});
+
+test("a Wholesale game's Tier 1 goal describes the held state, for the player and the agent; a classic one is unchanged", () => {
+  const goal = mods => {
+    const { ev, errors } = load({ agent: true });
+    ev(`beginGame('G','fra',{mode:'normal',preset:'oncall',rules:{mods:${mods}}});if(UI.pendGame)ACT.pitchSkip();closeModal();for(const g of GOALS)if(g.id!=='t1')S.done[g.id]=0;delete S.done.t1;UI.left='goals';renderAll()`);
+    const st = J(ev, "TUBES.call('status',{})");
+    const r = { what: (st.result || st).goal.what, list: ev("document.querySelector('.goal.cur .gd').textContent") };
+    assert.deepEqual(errors, []);
+    return r;
+  };
+  const w = goal("['wholesale']"), c = goal('[]');
+  for (const t of [w.what, w.list]) assert.match(t, /Hold Tier 1 for 30 days.*at most 2% of your traffic over transit and at least 97% served/);
+  for (const t of [c.what, c.list]) assert.match(t, /cancel every transit port/);
+});
+
 test('the watch puts a step back and waits, twice as long the second time; a city under 90% gets transit back within budget', () => {
   const { ev, errors } = load();
   net(ev); hire(ev);
