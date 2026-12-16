@@ -24,7 +24,7 @@ const TX_PNI=['free','share','paid','ix'],TX_MS=['list','dk'],TX_TR=['keep','bac
 const TX_DL=20,TX_DL_D=30,TX_DKH_MAX=2,T1_HOLD=30,T1_GRACE=14;
 const txPpNew=()=>({r:0,pni:'share',pf:0,mf:1,ms:'list',pdb:0,tr:'keep',rr:0});
 /* Sparse state of milestone 2: ixw public exchanges' cuts against your exchange ({'<exchange>': {n, d, p}}, as war);
-   dl the networks the policy declined ({net, k, d}); tw the transit policy's watch and waits by city ({w, b, f});
+   dl the networks the policy declined ({net, k, d}); tw the transit policy's watch and waits by city ({w, b, f, u, g}: 49-transit-policy.js);
    t1 Tier 1 held (r days held, m days in a row missed, l the day it was lost); rg and ro the days the last ratio step
    started (yours to pay, yours to ask); tb the day the next Tier 1 tender may come (0 none yet). */
 const txNew=()=>({cut:0,bar:0,no:{},m:{},war:{},ask:[],ovr:{},pp:txPpNew(),ixw:{},dl:[],tw:{},t1:{r:0,m:0,l:0},rg:0,ro:0,tb:0});
@@ -67,7 +67,9 @@ function txFix2(s,o,n,day,ws,ok){const p=txObj(o.pp),P=n.pp;
   if(Array.isArray(o.dl))for(const e of o.dl.slice(-TX_DL))if(e&&typeof e==='object'&&ok(e.net)&&TX_ASK_K.includes(e.k)&&Number.isFinite(e.d)&&e.d>day-TX_DL_D&&e.d<=day)n.dl.push({net:e.net,k:e.k,d:Math.round(e.d)});
   // The transit policy waits only where you have a POP; a watch and a wait last a year at most.
   for(const [c,e] of Object.entries(txObj(o.tw))){if(!isCity(c)||!s.pops[c]||!e||typeof e!=='object')continue;
-    const x={w:int(e.w,0,day+365,0),b:int(e.b,0,day+365,0),f:int(e.f,0,8,0)};if(x.w>day||x.b>day||x.f)n.tw[c]=x;}
+    const x={w:int(e.w,0,day+365,0),b:int(e.b,0,day+365,0),f:int(e.f,0,8,0)},u=int(e.u,0,9,0),g=Math.round(clamp(num(e.g),0,1e6));
+    // u: days in a row under the bar (the watch's or the fall's), g: the transit peak (Gbps) the policy cancelled there.
+    if(u)x.u=u;if(g>0)x.g=g;if(x.w>day||x.b>day||x.f||x.u||x.g)n.tw[c]=x;}
   // Tier 1 held: a save from before that has won holds it already, and can lose it only by the grace rule.
   const t=o.t1&&typeof o.t1==='object'&&!Array.isArray(o.t1)?o.t1:null;
   n.t1={r:t?int(t.r,0,T1_HOLD,0):ws&&s.won===true?T1_HOLD:0,m:t?int(t.m,0,T1_GRACE+1,0):0,l:t&&t.l>0&&t.l<=day?Math.round(t.l):0};
@@ -147,5 +149,5 @@ const txCust=id=>txOn()?txcMap().m.get(id):undefined;
 const txLoyal=id=>(hstr(S.asn+'|'+id)%31-5)/100;
 // The day's market step, after the day's events: today's street prices, the weekly housekeeping of prospects
 // (43-transit-prospects.js), the networks whose day of the month it is (45-net-ledger.js), requests that expire (46),
-// price cuts that ease (47), disputes that start or end (48).
-function txDay(d){txPx(true);txRound(d);txLedgerDay(d);txAskDay(d);txWarDay(d);txDisputeDay(d);}
+// price cuts that ease (47), disputes that start or end (48), Tier 1 tenders (49).
+function txDay(d){txPx(true);txRound(d);txLedgerDay(d);txAskDay(d);txWarDay(d);txDisputeDay(d);t1bDay(d);}

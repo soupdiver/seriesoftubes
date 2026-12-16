@@ -83,6 +83,7 @@ function apiStatus(){
     name:S.name,asn:S.asn,home:apiCityName(S.home),mode:S.mode,rules:S.rules&&S.rules.preset,
     day:S.day,date:dateStr(S.day),cash:Math.round(S.cash),level:S.lvl||0,
     tier:tierLabel(),whyNotTier1:t1?null:apiText(t1Why()),
+    tier1:txOn()?apiTier1():undefined,
     goal:goal?{title:apiText(goal.t),what:apiText(goal.d)}:null,
     monthly:{revenue:Math.round(R.revMo),cost:Math.round(R.costMo),profit:Math.round(R.revMo-R.costMo),revenueBy:k(R.rev),costBy:k(R.cost)},
     traffic:{demandGbps:apiR1(R.demand),servedGbps:apiR1(R.served),reach:apiR1((R.reach||0)*100)+'%',peeringSessions:R.sessions},
@@ -93,6 +94,14 @@ function apiStatus(){
     lost:!!S.lost,won:!!S.won,
   };}
 
+// Wholesale: Tier 1 held (49-transit-policy.js): days held of the month, the grace left, transit's share and the cities
+// still over transit, and the tenders only a Tier 1 may sign (signed, the open offer, the day the cure ends).
+function apiTier1(){const t=S.tx.t1,held=isTier1(),o=S.offers.find(t1bIs);
+  return {held,days:t.r,need:T1_HOLD,grace:held?T1_GRACE-t.m:null,missedInARow:t.m,holdsToday:t1Today(),why:held&&!t.m?null:apiText(t1Why()),
+    transitShare:apiR1(txTShare()*100)+'%',transitShareMax:T1_TX*100+'%',served:apiR1(t1Sf()*100)+'%',servedNeed:T1_SF*100+'%',
+    citiesLeft:t1Cities().map(x=>({city:apiCityName(x.c),gbps:apiR1(x.g)})),
+    tenders:{signed:S.biz.filter(t1bIs).map(b=>({name:b.name,city:apiCityName(b.city),gbps:b.bw,monthly:Math.round(bizMo(b))})),max:T1B_MAX,
+      offer:o?{id:o.id,name:o.name,city:apiCityName(o.city),gbps:o.bw,expires:dateStr(o.exp)}:null,cureEnds:t1Cure()?dateStr(t.l+T1B_CURE):null}};}
 // Wholesale: how the network sees you, as its panel says it (txSees()).
 function apiTxSees(n){const id=n.id,P=txPers(id),g=txGrudge(id),L=n.up&&n.up.length&&!txCust(id)?txLedger(n):null,a=txAskOf(id);
   const nt=txNotice(id),o=S.tx.ovr[id];

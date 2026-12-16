@@ -69,7 +69,7 @@ function cityPanel(c){pnState(); // another city or tab starts with short lists 
     h+=pnMore('biz',bz0.length,n=>trn('customers.n_more_customer',n),5)+`</section>`+pieLandHere(c)+(p.bb?'':offersHere(c));}
   }else if(UI.tab==='up'){
     h+=netFilterHtml()+portNote(c)+latNote(c)+txCitySec(c,p);
-    h+=`<section>${pnHead('up',tr('common.ip_transit'),`<p class="lead">${tr('city_panel.pay_a_bigger_network_per_gbps')}</p>`)}`;
+    h+=`<section>${pnHead('up',tr('common.ip_transit'),`<p class="lead">${tr('city_panel.pay_a_bigger_network_per_gbps')}</p>`)}${tpCityLine(c)}`;
     // The ports you have come first, all of them; the sellers you could still buy from follow, cheapest first, a short page at a time.
     const has=n=>S.transit.some(x=>x.city===c&&x.net===n.id),prov0=NETS.filter(n=>sellsAt(n,c)).sort((a,b)=>a.price-b.price),provK=prov0.filter(n=>netKeep(n,has(n))),provH=provK.filter(has),provO=provK.filter(n=>!has(n)),up1=provH.length?2:4,prov=provH.concat(provO.slice(0,pnN('up',provO.length,up1)));
     if(!prov0.length)h+=`<p class="empty">${tr('city_panel.nobody_sells_transit_here_haul_your')}</p>`;else if(!prov.length)h+=netNone();
