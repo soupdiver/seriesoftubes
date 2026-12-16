@@ -745,3 +745,44 @@ test('without Real optics the order is not offered and never runs', t => {
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── intern-router-budget ──────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// The router order's budget is Auto until the player picks an amount: $250k, or the dearest single job the order would
+// do, so from level 7 (a 3.2T swap costs millions) the intern still grows a busy POP. The cash floor still holds.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// Frankfurt on four Absolute Unit 1.6T at level 7, busy every day: its next step is the swap to the 3.2T.
+const game = (t, more = '') => {
+  const h = load();
+  t.after(() => h.dom.window.close());
+  h.ev("ACT.start({});S.cash=1e8;for(const g of GOALS)S.done[g.id]=0;S.lvl=7;S.nextFail=S.nextEvent=1e9;UI.speed=0;S.rules=makeRules('freeze');" +
+    "ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});S.pops.fra.rgen=mainRG(3);S.pops.fra.routers=4;compute();" +
+    "ACT.opsHire({id:'kevin'});closeModal();S.ops.on.routers=true;" + more);
+  return h;
+};
+const month = ev => ev("for(let i=0;i<30&&S.pops.fra.rgen===mainRG(3);i++){S.day++;compute();R.nodeLoad.fra=R.nodeCap.fra*0.95;opsDay(S.day);}");
+
+test('a default intern swaps a busy level-7 POP to the 3.2T within the month; a $250k budget or the floor holds it back', t => {
+  const { ev, errors } = game(t);
+  assert.equal(ev('S.ops.floor'), 50000);
+  assert.equal(ev("S.ops.cap.routers"), undefined, 'no budget picked: Auto');
+  const cost = ev('compute();R.nodeLoad.fra=R.nodeCap.fra*0.95;swapCost("fra",mainRG(4))');
+  assert.ok(cost > 1e6);
+  assert.equal(ev("opsCap('routers')"), cost, 'Auto fits the swap');
+  month(ev);
+  assert.equal(ev('RG[S.pops.fra.rgen].n'), 'Absolute Unit 3.2T');
+  assert.deepEqual(errors, []);
+  // A budget the player set stays what it says.
+  const b = game(t, 'S.ops.cap.routers=250000;');
+  month(b.ev);
+  assert.equal(b.ev('S.pops.fra.rgen'), b.ev('mainRG(3)'));
+  // And Auto never spends under the floor.
+  const f = game(t, `S.cash=50000+${cost}-1;`);
+  month(f.ev);
+  assert.equal(f.ev('S.pops.fra.rgen'), f.ev('mainRG(3)'));
+  assert.deepEqual([...b.errors, ...f.errors], []);
+});
+})();

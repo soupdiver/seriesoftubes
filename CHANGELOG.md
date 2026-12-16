@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The intern's router budget now starts on Auto, which always leaves room for the next router. From level 7 a single swap to the bigger routers costs more than the old $250k default, so a busy POP never grew again unless you raised the budget; Auto shows its amount in the standing orders, and the fixed amounts are still there to pick.
 - When an AI client plays through the game server, running days forward now stops on the day a cut leaves one of your POPs with no link to the rest of your network, naming the POP and the incident, so it can react before customers there cancel.
 - The game now warns you before one fibre cut can take a POP's customers. A city's Infra tab names any link whose single cut would cut it off, with the business customers and broadband that hang on it and a button to add a second link; the link's own panel, the NOC's new list of single points of failure and one notice in the log say it too. Links that share a trench count as one.
 - When a router is too small for a port, the message now names the city it is in, so a refusal in a list of many POPs says which one to upgrade.

@@ -5572,6 +5572,7 @@
 "ops.anycast_annie":"エニーキャストのアニー",
 "ops.at_least_port":"{port}以上",
 "ops.budget":"予算",
+"ops.budget_auto":"自動（{price}/月）",
 "ops.budget_running":"月額追加の上限",
 "ops.caches_rent":"ラックへの設置は無料ですが、1台ごとにスペースと電力で{price}/月かかります。400G以上のルーターポートの裏に置く400Gの機器なら{big}/月です。",
 "ops.cheapest":"最安",

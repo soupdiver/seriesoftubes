@@ -5570,6 +5570,7 @@
 "ops.anycast_annie":"Anycast Annie",
 "ops.at_least_port":"at least {port}",
 "ops.budget":"Budget",
+"ops.budget_auto":"Auto ({price}/mo)",
 "ops.budget_running":"Adds at most",
 "ops.caches_rent":"Free to rack, but each box costs {price}/mo in space and power, or {big}/mo for a 400G box behind 400G or faster router ports.",
 "ops.cheapest":"Cheapest",

@@ -5569,6 +5569,7 @@
 "ops.anycast_annie":"Annie Anycast",
 "ops.at_least_port":"al menos {port}",
 "ops.budget":"Presupuesto",
+"ops.budget_auto":"Auto ({price}/mes)",
 "ops.budget_running":"Añade como máximo",
 "ops.caches_rent":"Instalarlo es gratis, pero cada caja cuesta {price}/mes en espacio y energía, o {big}/mes por una caja de 400G tras puertos de router de 400G o más.",
 "ops.cheapest":"El más barato",

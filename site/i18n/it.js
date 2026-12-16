@@ -5569,6 +5569,7 @@
 "ops.anycast_annie":"Annie Anycast",
 "ops.at_least_port":"almeno {port}",
 "ops.budget":"Budget",
+"ops.budget_auto":"Auto ({price}/mese)",
 "ops.budget_running":"Aggiunge al massimo",
 "ops.caches_rent":"Gratis da montare, ma ogni box costa {price}/mese di spazio ed energia, o {big}/mese per un box da 400G dietro porte router da 400G o più.",
 "ops.cheapest":"Il più economico",

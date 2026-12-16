@@ -5571,6 +5571,7 @@
 "ops.anycast_annie":"애니캐스트 애니",
 "ops.at_least_port":"최소 {port}",
 "ops.budget":"예산",
+"ops.budget_auto":"자동({price}/월)",
 "ops.budget_running":"최대 추가액",
 "ops.caches_rent":"랙에 넣는 건 무료지만, 박스마다 공간과 전력 비용으로 {price}/월, 400G 이상 라우터 포트 뒤의 400G 박스는 {big}/월이 들어요.",
 "ops.cheapest":"최저가",

@@ -5571,6 +5571,7 @@
 "ops.anycast_annie":"Anycast-Annie",
 "ops.at_least_port":"mindestens {port}",
 "ops.budget":"Budget",
+"ops.budget_auto":"Auto ({price}/Monat)",
 "ops.budget_running":"Höchstens dazu",
 "ops.caches_rent":"Einbauen ist gratis, aber jede Box kostet {price}/Monat für Platz und Strom, oder {big}/Monat für eine 400G-Box hinter Routerports ab 400G.",
 "ops.cheapest":"Günstigster",

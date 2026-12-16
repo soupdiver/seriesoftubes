@@ -20,7 +20,8 @@ const OPS_AHEAD=1.1,opsIs=id=>!!S&&!!S.ops&&S.ops.intern===id,opsAhead=()=>OPS_W
 const OPS=[
  {k:'transit',i:'📈',pop:1,cap:50000,t:N_('ops.o_transit'),d:N_('ops.o_transit_d'),p:{x:{d:1.5,v:[1.25,1.5,2,3],l:N_('ops.p_x'),f:v=>v+'×'},prov:{d:'cheap',ok:v=>v==='cheap'||v==='have'||(isNet(v)&&!!NET[v].price),l:N_('ops.p_prov')}}},
  {k:'ports',i:'🔌',pop:1,cap:50000,t:N_('ops.o_ports'),d:N_('ops.o_ports_d'),p:{x:{d:1.5,v:[1.25,1.5,2,3],l:N_('ops.p_x'),f:v=>v+'×'}}},
- {k:'routers',i:'🧠',pop:1,cap:250000,t:N_('ops.o_routers'),d:N_('ops.o_routers_desc'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},how:{d:'auto',v:['auto','add','swap'],l:N_('ops.p_how'),f:v=>tr({auto:N_('ops.how_auto'),add:N_('ops.how_add'),swap:N_('ops.how_swap')}[v])},
+ // auto: an unset budget is Auto, which always fits the dearest single job the order would do (rtrDear()).
+ {k:'routers',i:'🧠',pop:1,cap:250000,auto:()=>Math.max(250000,rtrDear()),t:N_('ops.o_routers'),d:N_('ops.o_routers_desc'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},how:{d:'auto',v:['auto','add','swap'],l:N_('ops.p_how'),f:v=>tr({auto:N_('ops.how_auto'),add:N_('ops.how_add'),swap:N_('ops.how_swap')}[v])},
    // A model to standardize on: every POP on a smaller one is swapped to it, busiest first, within the budget.
    model:{d:'next',ok:v=>v==='next'||(Number.isInteger(v)&&!!RG[v]),l:N_('ops.p_model'),f:v=>v==='next'?tr('ops.model_next'):RG[v].n}}},
  {k:'caches',i:'📦',pop:1,cap:5000,mo:1,t:N_('ops.o_caches'),d:N_('ops.o_caches_d'),p:{g:{d:5,v:[1,5,10,25,50],l:N_('ops.p_g'),f:v=>fmtG(v)},
@@ -82,8 +83,10 @@ const opsCaps=k=>OPSK[k].caps||(OPSK[k].mo?OPS_CAPS_MO:OPS_CAPS);
 // now, Infinity for any, "no limit" included). A saved budget over it is held at the ceiling until the level allows it.
 const opsCapOk=(k,c)=>{const m=OPSK[k].capMax?OPSK[k].capMax():Infinity;return m===Infinity||c>0&&c<=m;};
 const opsCapsNow=k=>opsCaps(k).filter(c=>opsCapOk(k,c));
-function opsCap(k){const c=S.ops.cap[k],want=opsCaps(k).includes(c)?c:OPSK[k].cap||0;if(opsCapOk(k,want))return want;
+function opsCap(k){const c=S.ops.cap[k],want=opsCaps(k).includes(c)?c:c===undefined&&OPSK[k].auto?OPSK[k].auto():OPSK[k].cap||0;if(opsCapOk(k,want))return want;
   const L=opsCapsNow(k);return L.filter(x=>x<=(want||Infinity)).at(-1)??L[0]??want;}
+// The budget list the sheet shows: Auto first for an order that has one (a budget the player never set), then the amounts.
+const opsCapList=k=>OPSK[k].auto?['auto',...opsCapsNow(k)]:opsCapsNow(k),opsCapCur=k=>OPSK[k].auto&&S.ops.cap[k]===undefined?'auto':opsCap(k);
 const opsHere=(k,c)=>!(S.ops.skip[c]||[]).includes(k);
 // Lifeline (#556): the intern spends nothing at a POP cut off from home.
 const opsPops=k=>Object.keys(S.pops).filter(c=>opsHere(k,c)&&!homeCut(c));
@@ -189,6 +192,17 @@ function rtrNext(c){const p=S.pops[c],rt=p.routers||1,nx=mainRG(RG[p.rgen||0].cl
 // How busy the intern finds a POP: forwarding load with its look-ahead, or the share of router ports in use (u, from
 // portsAt()), whichever is higher. It works on POPs at or over its "at" setting.
 const rtrLoad=(c,u)=>Math.max((R.nodeLoad[c]||0)*opsAhead()/(R.nodeCap[c]||nodeCap(c)||1),u/Math.max(1,portsMax(c)));
+/* The dearest single job the router order would do now (one swap or one add), with the order's own settings and the
+   same choices as its shift: from level 7 a swap costs more than any fixed budget below $1M, so Auto makes room for it.
+   Worked out once per day and routing (the shift asks for it before every job). */
+let RTR_DEAR=null;
+function rtrDear(){if(!S||!R||!R.nodeLoad)return 0;const key=[S,S.day,RW.gen];if(RTR_DEAR&&key.every((x,i)=>x===RTR_DEAR.k[i]))return RTR_DEAR.v;
+  const at=opsP('routers','at')/100,how=opsP('routers','how'),m=opsP('routers','model'),fix=m!=='next',cs=opsPops('routers'),pu=portsAt(cs);let v=0;
+  for(const c of cs){const p=S.pops[c],g=p.rgen||0,rt=p.routers||1;
+    if(fix&&rgOpen(m)&&g!==m&&RG[m].cap>RG[g].cap&&!modelFits(c,m)&&(rt>1||popIdle(c)))v=Math.max(v,swapCost(c,m));
+    if(rtrLoad(c,pu.get(c))<at)continue;const nr=rtrNext(c),swap=!fix&&nr.swap,doSwap=how==='swap'?swap:how==='add'?false:swap&&(rt>=4||!nr.add);
+    if(!doSwap&&(how==='swap'||!nr.add))continue;v=Math.max(v,doSwap?swapCost(c,nr.nx):routerCost(g,rt));}
+  RTR_DEAR={k:key,v};return v;}
 // The orders. Each takes the shift and does its jobs through the player's own actions. Most are generators: a yield
 // after a job is only a place where a long shift may let a frame through (opsRun()), nothing changes there.
 const OPS_RUN={

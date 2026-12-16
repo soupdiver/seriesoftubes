@@ -5569,6 +5569,7 @@
 "ops.anycast_annie":"Annie Anycast",
 "ops.at_least_port":"au moins {port}",
 "ops.budget":"Budget",
+"ops.budget_auto":"Auto ({price}/mois)",
 "ops.budget_running":"Ajoute au plus",
 "ops.caches_rent":"Gratuit à installer, mais chaque boîtier coûte {price}/mois d'espace et d'énergie, ou {big}/mois pour un boîtier 400G derrière des ports routeur de 400G ou plus.",
 "ops.cheapest":"Le moins cher",
