@@ -221,7 +221,7 @@ part two with them included.
       that a damaged save (an unknown transit setting, a wait for a city with no POP, negative days held, a negative
       settlement, `tp` on a port that is gone) loads repaired, and that a classic game's seeded run of a year is
       identical before and after
-- [ ] 9.17 The transit row and the intern's steps (§27): the row and its preview, `tpDay()` in the transit order (who
+- [x] 9.17 The transit row and the intern's steps (§27): the row and its preview, `tpDay()` in the transit order (who
       may step, the step, the watch, the put-back, the wait doubling to a year, the last transit kept while
       `R.reachNT` needs it, buying back within budget and floor), back to Keep; verify with tests that Go transit-free
       steps at most two cities a week and each through backup first, that a city on one link or two links in one
@@ -229,7 +229,7 @@ part two with them included.
       failure waits twice as long, that a city under 90% for three days gets transit back, that the cash floor stops a
       buy-back with a shift log line naming the city, that nothing moves without an intern, and that Keep restores the
       ports the policy moved and leaves a hand-set backup port; by hand at 1440 px and 360 px (portrait and landscape)
-- [ ] 9.18 Tier 1 held (§28): `t1Today()`, `t1Day()`, `txTShare()`, the cities left, `isTier1()` and `t1Why()` behind
+- [x] 9.18 Tier 1 held (§28): `t1Today()`, `t1Day()`, `txTShare()`, the cities left, `isTier1()` and `t1Why()` behind
       `txOn()`, the broker's path in `checkGoals()`, the Tier 1 card's rows; verify with tests that cancelling every
       transit port at once with 79% served does not win, that 30 days at 1% over backup ports and 99% served win on
       the thirtieth day, that five days at 93% after a cut keep the label and report the grace left, that a Tier 1 PNI
@@ -288,7 +288,7 @@ part two with them included.
       save (a ratio index out of range, a negative settlement received, one on a Tier 1 or a paid-policy network, a lost
       day in the future, a tender customer or offer in a classic save, a tender offer while Tier 1 is not held) loads
       repaired, and that a classic game's seeded run of a year is identical before and after
-- [ ] 9.27 Tenders (§36.1): `BIZ_T.tender` with pun names checked by N2's blocklist, `REQS.tier1` (`only`, `ip`)
+- [x] 9.27 Tenders (§36.1): `BIZ_T.tender` with pun names checked by N2's blocklist, `REQS.tier1` (`only`, `ip`)
       reading `t1Holds()`, `t1bDay()` (the first 7–30 days after Tier 1 is first held, then every 45–90 days by hash,
       one open, at most `T1B_MAX` signed, the size the city has room for, the second requirement by hash, the trading
       cities for banks and exchanges), kept out of `spawnOffer()`, the sales desk and its automation and specialist
@@ -326,7 +326,7 @@ part two with them included.
       accepted with `accept`), `tier1.tenders` (signed, open offer, cure ends) and `settlementsIn` in `status`
       (`src/agent/40-read.js`), the settlement received on the `network` read, the new state and the `tender` kind in
       `30-docs.js`; verify `npm test -- tests/tooling.test.js`
-- [ ] 9.31 Gameplay rule M18 in `.claude/skills/gameplay-rules/SKILL.md` ("A Tier 1 tender is offered only in a
+- [x] 9.31 Gameplay rule M18 in `.claude/skills/gameplay-rules/SKILL.md` ("A Tier 1 tender is offered only in a
       Wholesale game while the player holds Tier 1, carries the Tier 1 requirement, and its customer leaves only after
       the cure period once Tier 1 is lost"), enforced in `tests/gameplay-rules.test.js` on a seeded Wholesale game;
       verify `npm test -- tests/gameplay-rules.test.js`
