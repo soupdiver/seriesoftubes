@@ -338,33 +338,33 @@ Design §31 and §32, the spec `single-points-of-failure`. Each was checked in t
 `## [Unreleased]`, its strings in all eight languages, and a test in the topic suite it belongs to; a classic game's
 seeded run changes only by 10.4.
 
-- [ ] 10.1 The bulk PNI order keeps the cash floor (§31.1): most traffic first, "order what keeps the floor" by default
+- [x] 10.1 The bulk PNI order keeps the cash floor (§31.1): most traffic first, "order what keeps the floor" by default
       with the count left out, "order all" beside it, `pniAll`'s `all` argument and its dry run; verify with tests in
       `tests/peering-2.test.js` that a batch that would take $100k to $6.6k stops above the $50k floor with the
       biggest PNIs ordered, that "order all" orders everything, that the floor applies with no intern hired, and in
       `tests/tooling.test.js` that `pniAll` without `all` keeps the floor
-- [ ] 10.2 A refused port names its POP (§31.2): `actions.your_router_can_t_take_a` gains `{city}` at every caller and
+- [x] 10.2 A refused port names its POP (§31.2): `actions.your_router_can_t_take_a` gains `{city}` at every caller and
       in every language; verify with a test in `tests/peering-2.test.js` that a bulk PNI batch over two POPs whose one
       router is too small names that city in its refusal, and `node scripts/i18n-check.js` clean
-- [ ] 10.3 `advance` stops when a POP is cut off (§31.3): the component check in `src/agent/70-time.js`, `stoppedBecause`
+- [x] 10.3 `advance` stops when a POP is cut off (§31.3): the component check in `src/agent/70-time.js`, `stoppedBecause`
       with the cities and the incident; verify with a test in `tests/tooling.test.js` that a seeded game with a POP on
       one link, its cut forced, stops on the day of the cut naming the POP, and that a cut with a second path left does
       not stop it; document the reason in the `advance` doc
-- [ ] 10.4 The intern's router budget fits the next router (§31.4): Auto as the unset budget (`opsCap()`), its amount
+- [x] 10.4 The intern's router budget fits the next router (§31.4): Auto as the unset budget (`opsCap()`), its amount
       in the NOC panel; verify with tests in `tests/intern-2.test.js` that a level-7 network whose busiest POP needs a
       3.2T router gets it within the month with a default intern and cash over the floor, that a budget the player set
       to $250k still holds it back, and that the floor still stops it
-- [ ] 10.5 Single points of failure shown (§32): `spofOf()` per routing graph (trench-aware), the city panel's line with
+- [x] 10.5 Single points of failure shown (§32): `spofOf()` per routing graph (trench-aware), the city panel's line with
       its buttons, the link panel's line, the one-time log notice for POPs with business customers, the hot spots
       list and the agent's `hot_spots` `singleLinks`; verify with tests that a POP whose only link is Frankfurt–Amsterdam
       shows its business customers and revenue, that two links in one trench still warn, that a diverse second link
       clears it, that a second customer signing logs nothing new, and that a classic game's seeded run is identical; by
       hand at 1440 px and 360 px (portrait and landscape) in two languages
-- [ ] 10.6 Depeerings at exchanges in the desk's weekly line (§31.6): `S.pdesk.sn`, `pdeskLine()`, one toast a week;
+- [x] 10.6 Depeerings at exchanges in the desk's weekly line (§31.6): `S.pdesk.sn`, `pdeskLine()`, one toast a week;
       verify with a test in `tests/peering-2.test.js` that snubs at several exchanges in one week give one line naming
       each network once with its exchanges and day, at most one toast, and that a save with a damaged `sn` loads
       repaired
-- [ ] 10.7 Measure the fixes on the big-network fixture against `main` (`npm run perf -- --base-ref origin/main`,
+- [x] 10.7 Measure the fixes on the big-network fixture against `main` (`npm run perf -- --base-ref origin/main`,
       `spofOf()` included) and record the table in the notes; run `npm test`, all green
 
 ## Workflow follow-up
