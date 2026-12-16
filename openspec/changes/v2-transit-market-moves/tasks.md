@@ -142,7 +142,7 @@ Design §13–§26 and the specs `paid-peering`, `own-exchange-market` and miles
 before any balance constant changes. Every new path asks `txOn()` first and draws no `Math.random`; no Multimode file
 changes.
 
-- [ ] 9.1 State (design §13, §25): `S.tx.pp`, `S.tx.ixw`, `S.tx.dl` in `txNew()`/`txFix()`, `S.ppol 'mine'`, `fee`
+- [x] 9.1 State (design §13, §25): `S.tx.pp`, `S.tx.ixw`, `S.tx.dl` in `txNew()`/`txFix()`, `S.ppol 'mine'`, `fee`
       and `q` on PNIs, `j` and `dk` on the player's exchanges, `c~me` in `isIx()`, all repaired in `sanitize()`; verify
       with tests that a milestone 1 save loads with defaults that play as milestone 1, that a damaged save (an unknown
       PNI setting, a negative fee, a harmonisation over its cap, a cut for an exchange that does not exist, `'mine'` in
@@ -215,7 +215,7 @@ suite; every new path in 9.16–9.20 and 9.26–9.31 asks `txOn()` first, except
 c7c7a35a). 9.26–9.31 (only a Tier 1 can do this) are built before 9.23–9.25, which measure, simulate and hand over
 part two with them included.
 
-- [ ] 9.16 State (§27–§30, §35): `S.tx.pp.tr`, `S.tx.tw`, `S.tx.t1`, `S.tx.rg`, `sx`/`sd` on `S.tx.m` entries, `tp` on
+- [x] 9.16 State (§27–§30, §35): `S.tx.pp.tr`, `S.tx.tw`, `S.tx.t1`, `S.tx.rg`, `sx`/`sd` on `S.tx.m` entries, `tp` on
       transit ports, the `club` and `t2` keys of `S.peerHeld`, in `txNew()`/`txFix()` and `sanitize()`; verify with
       tests that a save from before loads with Keep transit, nothing waiting and `t1` at 0 (and at 30 when it has won),
       that a damaged save (an unknown transit setting, a wait for a city with no POP, negative days held, a negative
@@ -282,7 +282,7 @@ part two with them included.
 
 #### Only a Tier 1 can do this (design §36)
 
-- [ ] 9.26 State (§36): `S.tx.pp.rr`, `S.tx.ro`, `S.tx.tb`, `S.tx.t1.l`, `rs`/`rd` on `S.tx.m` entries and `'rcv'` among
+- [x] 9.26 State (§36): `S.tx.pp.rr`, `S.tx.ro`, `S.tx.tb`, `S.tx.t1.l`, `rs`/`rd` on `S.tx.m` entries and `'rcv'` among
       the grudge reasons, in `txNew()`/`txFix()` and `sanitize()`; `bizKindOn()` keeping `tender` to Wholesale games;
       verify with tests that a save from before loads with Ratio None, no tender day and nothing lost, that a damaged
       save (a ratio index out of range, a negative settlement received, one on a Tier 1 or a paid-policy network, a lost
