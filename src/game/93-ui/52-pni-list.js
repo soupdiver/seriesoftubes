@@ -11,8 +11,8 @@ function pniValLine(n,c,v){
   const val=(v.val>0?'+':'')+tr('common.price_mo',{price:fmt$(Math.round(v.val))});
   return `<div class="meta pval" title="${esc(tr('pni_list.saves_minus_cost',{saved:fmt$(Math.round(v.saved)),cost:fmt$(Math.round(v.cost))}))}">${tr('pni_list.n_here',{g:fmtG(v.want)})}: ${via} → ${tr('pni_list.with_port',{port:PORT[v.tier].n,val})}</div>`;}
 // Wholesale: a PNI a network asked for, which pays its share of it (46-net-asks.js), and the fee it pays you or the day
-// it stops using it (49-paid-peering.js).
-const pniShLine=(n,pn)=>(pn&&pn.sh&&txOn()?`<div class="meta">${pn.sh<1?tr('pni_list.shared_half',{net:esc(n.name)}):tr('pni_list.shared_all',{net:esc(n.name)})}</div>`:'')+txPniFeeL(n,pn);
+// it stops using it (49-paid-peering.js); a paid PNI says that in one line instead.
+const pniShLine=(n,pn)=>(pn&&pn.sh&&!pn.fee&&txOn()?`<div class="meta">${pn.sh<1?tr('pni_list.shared_half',{net:esc(n.name)}):tr('pni_list.shared_all',{net:esc(n.name)})}</div>`:'')+txPniFeeL(n,pn);
 // fold: a POP with many PNIs shows each one as its load, with its controls behind "Change".
 function pniRow(c,n,pn,v,chk,fold){const shut=fold&&pn&&pniOn(pn)&&!pnOpen('p:'+pn.id);
   if(shut)return `<div class="row prow crow">${logo(n)}<div class="grow"><div class="nm">${esc(n.name)} <small>${(pn.n||1)>1?pn.n+'×':''}${pniPN(pn)}</small>${txPniTag(n.id)}</div>${pniShLine(n,pn)}${pnUse(R.usePni[pn.id]||0,lagCap(pniG(pn),pn.n))}${pn.up?`<div class="meta">${tr('city_panel.augment_on_order_port_about_n',{port:(pn.up.n>1?pn.up.n+'×':'')+(pn.up.g1?'1G':PORT[pn.up.tier].n),n:Math.max(0,pn.up.ready-S.day)})}</div>`:''}</div>${pnChg('p:'+pn.id,false,n.name)}</div>`;
