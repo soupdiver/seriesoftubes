@@ -27,13 +27,20 @@ function myIxFoundHtml(c){const C=CITY[c];if(!txOn()||!C||C.cn||myIxAt(c)||!ixSt
    exchange, the port ladder (a 100G port is MYIX_FEE). */
 function goRate(c,t){const l=ixStatic(c);if(!l.length)return PORT[t].ix;let v=Infinity;
   for(const x of l){const X=XIXM[x];v=Math.min(v,X&&t<=(X.freeTo??-1)?0:Math.round(PORT[t].ix*ixMul(x)));}return v;}
-// A member's port: the smallest that takes what it needs today, at least 10G.
-function txIxPort(n){const g=txBwAt(n);let t=0;while(t+1<PORT.length&&PORT[t].g<g)t++;return t;}
+/* A member's port in city c for g Gbps, the traffic it exchanges there (txIxG()): the cheapest at the going rate of
+   one port size, or a LAG of up to LAG_MAX of them, that takes it (at least one 10G port). [tier, ports, $ a month]:
+   without LAGs a little more traffic than a port would jump to the next size and its whole price. */
+function txIxPort(c,g){let b=null;for(let t=0;t<PORT.length;t++){const k=Math.max(1,Math.ceil(g/PORT[t].g-1e-9));if(k>LAG_MAX)continue;
+  const v=k*goRate(c,t);if(!b||v<b[2])b=[t,k,v];}return b||[PORT.length-1,LAG_MAX,LAG_MAX*goRate(c,PORT.length-1)];}
+const txIxPortN=([t,k])=>(k>1?k+'×':'')+PORT[t].n;
 // DE-KICKS style's personal quote: the bigger the member, the more it pays.
 const dkq=n=>0.95+0.45*Math.min(1,(n.share||0)/0.03);
 /* What network id pays a month at x, or would pay to join: the level times the going rate for its port. DE-KICKS style
    adds the harmonisation and its quote (never under the list bill) and every add-on. */
-function txIxBill(id,x){const n=NET[id],M=S.myIx[x],P=S.tx.pp;if(!n||!M)return 0;const g=goRate(ixCity(x),txIxPort(n)),l=Math.round(TX_IXL[P.mf]*g);
+/* An older save's member keeps the flat MYIX_FEE and stays, as in a classic game, until you first move the price off
+   market at the list (f on the exchange, set when the save is first loaded; a member without a join day is one too). */
+const myIxFlat=(M,id)=>S.tx.pp.mf===1&&S.tx.pp.ms==='list'&&M.members.includes(id)&&(!(M.j&&id in M.j)||!!M.f&&M.f.includes(id));
+function txIxBill(id,x,G){const n=NET[id],M=S.myIx[x],P=S.tx.pp;if(!n||!M)return 0;if(myIxFlat(M,id))return MYIX_FEE;const g=txIxPort(ixCity(x),G??txIxG(n,x))[2],l=Math.round(TX_IXL[P.mf]*g);
   if(P.ms!=='dk')return l;const k=M.dk||{h:1,add:[]};return Math.max(l,Math.round(TX_IXL[P.mf]*g*k.h*dkq(n)))+k.add.reduce((a,b)=>a+b.mo,0);}
 /* Every exchange's members' bills, once a day and setting; a join, a leave, a cut or a DE-KICKS change starts over
    (myIxBust()). v: each member's bill, t: their sum. */
@@ -60,11 +67,14 @@ function txIxSh(n,x){const pub=ixStatic(ixCity(x)).filter(p=>ixMember(p,n.id)),k
   return !pub.length&&ixMember(x,n.id)?Math.max(0,v-(NSH[n.id]||0)):v;}
 // Where it reaches you for free today: a PNI in use ('pni') and every exchange with a session.
 function txIxFree(id){const o=[];if(S.pni.some(p=>p.net===id&&pniOn(p)&&!(p.q<=S.day)))o.push('pni');for(const k in S.ixp)if(ixSesHas(k,id))o.push(k);return o;}
-/* What x is worth to n a month and its gain, (worth − bill) over what its traffic costs it (L its ledger, free
-   txIxFree()). Your traffic counts when you would peer with it at x and it reaches you nowhere else for free. */
-function txIxGain(n,x,L,free){if(!L||!(L.pay>0)||!(L.bw>0))return null;const id=n.id;free=free||txIxFree(id);
-  const me=(n.pol==='open'||n.pol==='selective')&&!txRefuses(id,x)&&free.every(k=>k===x)?R.demTo[id]||0:0,
-    V=L.pay*TX_PEERV*Math.min(L.bw,me+L.bw*txIxSh(n,x)),bill=txIxBill(id,x),pb=L.pay*L.bw;
+/* The Gbps n would exchange at x: with you, when you would peer with it there and it reaches you nowhere else for free
+   (free: txIxFree()), and with the members it meets only there; never more than it needs. Its port is sized by it: a
+   member buys a port for what it exchanges, not for its whole transit. */
+function txIxG(n,x,free){const id=n.id,bw=txBwAt(n);free=free||txIxFree(id);
+  const me=(n.pol==='open'||n.pol==='selective')&&!txRefuses(id,x)&&free.every(k=>k===x)?(R&&R.demTo[id])||0:0;
+  return Math.min(bw,me+bw*txIxSh(n,x));}
+// What x is worth to n a month and its gain, (worth − bill) over what its traffic costs it (L its ledger).
+function txIxGain(n,x,L,free){if(!L||!(L.pay>0)||!(L.bw>0))return null;const g=txIxG(n,x,free),V=L.pay*TX_PEERV*g,bill=txIxBill(n.id,x,g),pb=L.pay*L.bw;
   return {x,V,bill,pb,g:(V-bill)/pb};}
 // The ledger's ix: the best exchange of yours with room that it could join, or null.
 function txIxBest(n,L){if(!txOn()||!R)return null;let b=null,free=null;
@@ -81,7 +91,7 @@ function ixWouldJoin(x,mf=S.tx.pp.mf){if(!txOn()||!S.myIx[x]||!R)return [];const
   finally{P.mf=was;myIxBust();}}
 // The members of x that find it too dear at level mf and style ms: they leave at their next decision once their stay is over.
 function ixWouldLeave(x,mf=S.tx.pp.mf,ms=S.tx.pp.ms){if(!txOn()||!S.myIx[x]||!R)return [];const P=S.tx.pp,w=[P.mf,P.ms];P.mf=mf;P.ms=ms;myIxBust();
-  try{return S.myIx[x].members.filter(id=>{const n=NET[id],L=n&&txLedger(n),g=L&&txIxGain(n,x,L);return !!g&&txIxGo(g,id);});}
+  try{const M=S.myIx[x];return M.members.filter(id=>{const n=NET[id],L=n&&!myIxFlat(M,id)&&txLedger(n),g=L&&txIxGain(n,x,L);return !!g&&txIxGo(g,id);});}
   finally{[P.mf,P.ms]=w;myIxBust();}}
 
 // The preview's members line (§23) at level mf and style ms over every exchange of yours: networks that would join, members
@@ -98,13 +108,14 @@ function myIxSlots(){const k=txSalt();if(MYIXL&&MYIXL.s===S&&MYIXL.k===k)return 
   for(const n of NETS)if(!n.fed&&n.type!=='t1')b[(TX_SLOT-txH(n.id,'slot')%TX_SLOT)%TX_SLOT].push(n);MYIXL={s:S,k,b};return b;}
 // From txDay(), after the networks' own decisions: public exchanges' cuts ease, DE-KICKS style's extras, the day's networks.
 function myIxDay(d){if(!txOn())return;txIxwDay(d);const X=Object.keys(S.myIx);if(!X.length)return;
+  if(S.tx.pp.mf!==1||S.tx.pp.ms!=='list')for(const x of X){const M=S.myIx[x];if(M.f){delete M.f;myIxBust();}}
   for(const x of X)myIxDk(x,d);for(const n of myIxSlots()[d%TX_SLOT])myIxMonth(n,d);}
 // One network's month: as a member it may leave (after its stay), and it may join the best exchange of yours with room.
 // While a request or an offer of its own waits for your answer it joins nothing.
 function myIxMonth(n,d){const id=n.id;if(merged(id))return;const X=Object.keys(S.myIx),mem=X.filter(x=>S.myIx[x].members.includes(id));
   if(!mem.length&&!X.some(x=>txIxCan(n,x)))return;const L=txLedger(n);if(!L)return;const free=txIxFree(id);
   for(const x of mem){const M=S.myIx[x],k=M.dk;if(S.tx.pp.ms==='dk'&&k&&k.add.length)txMood(id,'dk',k.add.length);
-    if(d-((M.j&&M.j[id])??d)<TX_IXSTAY)continue;const o=txIxGain(n,x,L,free);if(o&&txIxGo(o,id))myIxLeave(n,x,o,d);}
+    if(d-((M.j&&M.j[id])??d)<TX_IXSTAY||myIxFlat(M,id))continue;const o=txIxGain(n,x,L,free);if(o&&txIxGo(o,id))myIxLeave(n,x,o,d);}
   // One that joined an exchange of yours today (txChoose() may take ix as its best option) joins no second one.
   if(txAskOf(id)||S.offers.some(o=>o.net===id)||X.some(x=>S.myIx[x].j&&S.myIx[x].j[id]===d))return;const o=txIxBest(n,L);if(o&&txIxIn(o,id))myIxJoin(n,o.x,d);}
 function myIxJoin(n,x,d){const M=S.myIx[x],id=n.id;txIxLoss(x,id,d);M.members.push(id);(M.j||(M.j={}))[id]=d;if(M.lv)delete M.lv[id];myIxBust();
@@ -112,7 +123,7 @@ function myIxJoin(n,x,d){const M=S.myIx[x],id=n.id;txIxLoss(x,id,d);M.members.pu
 /* A member leaves, saying why: nothing it does not meet elsewhere, the DE-KICKS bill (at the list price it would have
    stayed), or too dear. Its leaving day is kept a year (a quick return is no loss for the public exchange). */
 function myIxLeave(n,x,o,d){const M=S.myIx[x],id=n.id,P=S.tx.pp;M.members=M.members.filter(y=>y!==id);if(M.j){delete M.j[id];if(!M.members.length)delete M.j;}(M.lv||(M.lv={}))[id]=d;myIxBust();
-  const list=Math.round(TX_IXL[P.mf]*goRate(ixCity(x),txIxPort(n))),why=!(o.V>0)?'none':P.ms==='dk'&&!txIxGo({g:(o.V-list)/o.pb},id)?'dk':'dear',
+  const list=Math.round(TX_IXL[P.mf]*txIxPort(ixCity(x),txIxG(n,x))[2]),why=!(o.V>0)?'none':P.ms==='dk'&&!txIxGo({g:(o.V-list)/o.pb},id)?'dk':'dear',
     v={net:esc(n.name),ix:esc(M.name),price:fmt$(o.bill)};
   toast(why==='none'?tr('own_ix_market.left_none',v):why==='dk'?tr('own_ix_market.left_dk',v):tr('own_ix_market.left_dear',v),'warn',[{l:tr('common.show_me'),act:'focusCity',args:{city:ixCity(x)}}]);}
 
@@ -155,8 +166,8 @@ function myIxPanel(x){const M=S.myIx[x],P=S.tx.pp,c=ixCity(x),k=P.ms==='dk'&&M.d
   if(!myIxRoom(x))h+=`<p class="why">${tr('own_ix_market.full')}</p>`;
   return h+`<div class="btns">${btn(tr('own_ix_market.set_price'),'taOpen',{},'ghost sm')}</div>`;}
 // A member's row in that panel: its port, its bill and since when, and whether it finds the exchange too dear.
-function myIxRowMeta(x,id){if(!txOn()||!S.myIx[x])return '';const n=NET[id],M=S.myIx[x],j=M.j&&M.j[id],L=n&&txLedger(n),g=L&&txIxGain(n,x,L);
-  return `<div class="meta">${tr('own_ix_market.member_row',{port:PORT[txIxPort(n)].n,price:fmt$(myIxBills(x).v[id]||0),date:dateStr(j??S.day)})}${g&&txIxGo(g,id)?` <span class="tag restrictive">${tr('own_ix_market.too_dear')}</span>`:''}</div>`;}
+function myIxRowMeta(x,id){if(!txOn()||!S.myIx[x])return '';const n=NET[id],M=S.myIx[x],j=M.j&&M.j[id],L=n&&!myIxFlat(M,id)&&txLedger(n),g=L&&txIxGain(n,x,L);
+  return `<div class="meta">${tr('own_ix_market.member_row',{port:txIxPortN(txIxPort(ixCity(x),txIxG(n,x))),price:fmt$(myIxBills(x).v[id]||0),date:dateStr(j??S.day)})}${g&&txIxGo(g,id)?` <span class="tag restrictive">${tr('own_ix_market.too_dear')}</span>`:''}</div>`;}
 // Transit Authority: your exchanges with their members and income, and the public exchanges cutting against them.
 function taIx(){const X=Object.keys(S.myIx),W=Object.keys(S.tx.ixw).filter(k=>S.tx.ixw[k].p>0&&txPubIx(k));if(!X.length&&!W.length)return '';
   let h=`<div class="panel2 ta-ix"><h3>🔀 ${tr('own_ix_market.ta_t')}</h3>`;

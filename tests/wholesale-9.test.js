@@ -18,7 +18,7 @@ const build = ev => ev("S.day=120;S.myIx.nte={name:'Mine',members:['ets','sgt'],
 // Every field milestone 2 adds, as a save from milestone 1 lacks them.
 const strip = s => {
   for (const k of ['pp', 'ixw', 'dl', 'tw', 't1', 'rg', 'ro', 'tb']) delete s.tx[k];
-  for (const m of Object.values(s.myIx)) { delete m.j; delete m.lv; delete m.dk; }
+  for (const m of Object.values(s.myIx)) { delete m.j; delete m.f; delete m.lv; delete m.dk; }
   for (const x of s.pni) { delete x.fee; delete x.q; }
   for (const t of s.transit) delete t.tp;
   for (const k of ['club', 't2']) delete s.peerHeld[k];
@@ -79,6 +79,7 @@ test('a damaged save loads repaired: settings, cuts, declines, exchanges, PNIs, 
   s.myIx['fra~me'].dk = { h: 5, add: [{ n: addon, mo: 99999, d: day }, { n: addon, mo: 500, d: day }, { n: 'Free Lunch', mo: 500, d: day }] };
   s.myIx['fra~me'].j = { ets: -3, sgt: day + 99, gone: 5 };
   s.myIx['fra~me'].lv = { lvl: day - 10, ets: day - 5, ctc: day - 400, gone: day, cog: day + 3 };
+  s.myIx['fra~me'].f = ['ets'];
   s.myIx['oos~me'] = { name: 'Nope', members: [], next: day, fab: 0 }; s.ixp['oos~me'] = 1;
   s.pni[0].fee = -50; s.pni[0].q = 'soon';
   s.pni.push({ ...s.pni[0], id: 'p2', fee: 5000.6, q: day + 31 });
@@ -103,6 +104,7 @@ test('a damaged save loads repaired: settings, cuts, declines, exchanges, PNIs, 
   assert.deepEqual(mine.dk, { h: ev('TX_DKH_MAX'), add: [{ n: addon, mo: 1500, d: day }] }, 'a harmonisation over its cap, known add-ons once each');
   assert.deepEqual(mine.j, { ets: 0, sgt: day }, 'join days only for members, none in the future');
   assert.deepEqual(mine.lv, { lvl: day - 10 }, 'leaving days of the last year, only for known networks that are not members');
+  assert.equal(mine.f, undefined, 'no flat fee once the price is off market at the list');
   assert.equal(ev("'fra~me' in S.ixp&&isIx('fra~me')"), true, 'your exchange next to a public one stays with its port');
   assert.equal(ev("'oos~me' in S.myIx||'oos~me' in S.ixp"), false, 'one where the city has no public exchange is dropped with its port');
   assert.deepEqual(J(ev, "S.pni.map(x=>[x.id,x.fee,x.q])"), [['p1', null, null], ['p2', 5001, day + 31]], 'a negative fee and a day that is no day dropped');
@@ -118,7 +120,7 @@ test('a damaged save loads repaired: settings, cuts, declines, exchanges, PNIs, 
   assert.equal(ev('S.ppol'), 'selective');
   assert.equal(ev("S.offers.some(o=>o.type==='tender')||S.biz.some(b=>b.type==='tender')"), false, 'no tender in a classic save');
   assert.equal(ev("'fra~me' in S.myIx||'fra~me' in S.ixp||isIx('fra~me')"), false, 'nor an exchange next to a public one');
-  assert.equal(ev("S.pni.some(x=>'fee' in x||'q' in x)||S.transit.some(t=>'tp' in t)||Object.values(S.myIx).some(m=>m.j||m.lv||m.dk)"), false);
+  assert.equal(ev("S.pni.some(x=>'fee' in x||'q' in x)||S.transit.some(t=>'tp' in t)||Object.values(S.myIx).some(m=>m.j||m.f||m.lv||m.dk)"), false);
   assert.equal(ev("bizKindOn('tender')"), false, 'the kind is only for Wholesale games');
   delete s.myIx['fra~me']; delete s.myIx['oos~me'];
   reload(ev, s);
@@ -208,8 +210,10 @@ test('a busier exchange draws a network a quiet one does not, at the same price'
   const { ev, errors } = load();
   start(ev);
   const busy = mine(ev, 'nte', BIG), quiet = mine(ev, 'bio', ['tail0']);
+  ev(`ACT.myIxUp({city:'${busy}'});ACT.myIxUp({city:'${busy}'})`);// room for everyone it draws
   // A network both are open to that would pay the busy one's price and not the quiet one's.
-  const n = ev(`(NETS.find(n=>txIxCan(n,'${busy}')&&txIxCan(n,'${quiet}')&&!S.myIx['${busy}'].members.includes(n.id)&&!txAskOf(n.id)&&!S.offers.some(o=>o.net===n.id)&&(L=>txIxIn(txIxGain(n,'${busy}',L),n.id)&&!txIxIn(txIxGain(n,'${quiet}',L),n.id))(txLedger(n)))||{}).id`);
+  // The most eager of them: others joining first may grow what it would exchange there past its port size.
+  const n = ev(`(NETS.filter(n=>txIxCan(n,'${busy}')&&txIxCan(n,'${quiet}')&&!S.myIx['${busy}'].members.includes(n.id)&&!txAskOf(n.id)&&!S.offers.some(o=>o.net===n.id)&&(L=>txIxIn(txIxGain(n,'${busy}',L),n.id)&&!txIxIn(txIxGain(n,'${quiet}',L),n.id))(txLedger(n))).map(n=>[n.id,txIxGain(n,'${busy}',txLedger(n)).g-thrIn(n.id)]).sort((a,b)=>b[1]-a[1])[0]||[])[0]`);
   assert.ok(n, 'such a network');
   const g = J(ev, `(L=>[txIxGain(NET['${n}'],'${busy}',L),txIxGain(NET['${n}'],'${quiet}',L)])(txLedger(NET['${n}']))`);
   assert.ok(g[0].V > g[1].V, 'the busier one is worth more to it');
@@ -240,15 +244,12 @@ test('a network that meets every member on the public exchange, and you there, d
   assert.deepEqual(errors, []);
 });
 
-test('premium raises the bill, and members it is not worth it to leave once their first months (from an older save\'s load) are over', () => {
+test('premium raises the bill, and members it is not worth it to leave once their first months are over', () => {
   const { ev, errors } = load();
   start(ev);
   const x = mine(ev, 'nte', [...BIG, 'ets', 'sgt'], 0);
-  // An older save: no join days. Each member gets the day it is first loaded.
-  const s = J(ev, 'packSave(S)'); for (const m of Object.values(s.myIx)) delete m.j;
-  reload(ev, s);
-  const d0 = ev('S.day'), list = J(ev, `myIxBills('${x}').v`);
-  assert.deepEqual(J(ev, `S.myIx['${x}'].j`), Object.fromEntries(Object.keys(list).map(id => [id, d0])));
+  ev(`for(const id of S.myIx['${x}'].members)S.myIx['${x}'].j[id]=S.day;myIxBust()`);
+  const list = J(ev, `myIxBills('${x}').v`);
   ev('S.tx.pp.mf=2;compute()');
   const prem = J(ev, `myIxBills('${x}').v`);
   for (const id of Object.keys(list)) assert.ok(prem[id] > list[id], `${id} pays more at premium`);
@@ -258,12 +259,36 @@ test('premium raises the bill, and members it is not worth it to leave once thei
   assert.equal(pv.lost, J(ev, `ixWouldLeave('${x}',1,'list')`).length, 'the preview counts the same members');
   assert.ok(pv.mo1 <= ev('myIxIncome()'), 'and the income of those that stay');
   days(ev, ev('TX_IXSTAY') - 1);
-  assert.equal(ev(`S.myIx['${x}'].members.length`), Object.keys(list).length, 'nobody leaves in the first months');
-  days(ev, 31);
-  const left = Object.keys(list).filter(id => !ev(`S.myIx['${x}'].members.includes('${id}')`));
+  assert.ok(ev(`${JSON.stringify(Object.keys(list))}.every(id=>S.myIx['${x}'].members.includes(id))`), 'nobody leaves in the first months');
+  // Then each leaves on its day if, that day, it finds it too dear (who else is there moves what it is worth).
+  const left = [];
+  for (let i = 0; i < 31; i++) {
+    const w = J(ev, `ixWouldLeave('${x}')`), was = J(ev, `S.myIx['${x}'].members`);
+    days(ev, 1);
+    for (const id of was.filter(id => !ev(`S.myIx['${x}'].members.includes('${id}')`))) { assert.ok(w.includes(id), `${id} found it too dear`); left.push(id); }
+  }
   assert.ok(left.length > 0, 'then they leave');
-  for (const id of left) assert.ok(dear.includes(id), `${id} found it too dear`);
   assert.ok(ev(`${JSON.stringify(left)}.every(id=>S.log.some(l=>l.t.includes(NET[id].name)))`), 'each with a line in the log');
+  assert.deepEqual(errors, []);
+});
+
+test('the update starts no exodus: an older save\'s members pay the flat fee and stay until the price is first changed', () => {
+  const { ev, errors } = load();
+  start(ev);
+  const x = mine(ev, 'nte', [...BIG, 'ets', 'sgt'], 0);
+  const s = J(ev, 'packSave(S)'); for (const m of Object.values(s.myIx)) delete m.j;
+  reload(ev, s);
+  const ids = J(ev, `S.myIx['${x}'].members`);
+  assert.deepEqual(J(ev, `S.myIx['${x}'].f`), ids, 'every member of the older save keeps the flat fee');
+  assert.equal(ev('R.rev.ix'), ids.length * ev('MYIX_FEE'), 'and pays what it paid before');
+  days(ev, 200);
+  assert.deepEqual(J(ev, `S.myIx['${x}'].members.slice(0,${ids.length})`), ids, 'two hundred days on, every one is still a member');
+  reload(ev, J(ev, 'packSave(S)'));
+  assert.deepEqual(J(ev, `S.myIx['${x}'].f`), ids, 'saved and loaded, they keep it');
+  ev('S.tx.pp.mf=0'); days(ev, 1);
+  assert.equal(J(ev, `S.myIx['${x}'].f||null`), null, 'the first price change ends it');
+  ev('S.tx.pp.mf=1;compute()');
+  assert.notEqual(ev('R.rev.ix'), ev(`S.myIx['${x}'].members.length*MYIX_FEE`), 'for good: back at market they pay the going rate');
   assert.deepEqual(errors, []);
 });
 
@@ -308,7 +333,7 @@ test('DE-KICKS style: every bill at least the list bill, the bigger member\'s qu
   ev('S.tx.pp.ms="dk";compute()');
   const dk = J(ev, `myIxBills('${x}').v`);
   for (const id of Object.keys(list)) assert.ok(dk[id] >= list[id], `${id} pays at least the list bill`);
-  const q = id => ev(`txIxBill('${id}','${x}')/Math.round(TX_IXL[1]*goRate('nte',txIxPort(NET['${id}'])))`);
+  const q = id => ev(`txIxBill('${id}','${x}')/Math.round(TX_IXL[1]*txIxPort('nte',txIxG(NET['${id}'],'${x}'))[2])`);
   assert.ok(q('nfx') > q('tail0'), 'the bigger member is quoted more over the list');
   // The exchange's harmonisation day and its first add-on day, from the hashes alone.
   const hd = ev(`(()=>{const k=txH('${x}','dkh')%365;let d=S.day+1;while(d%365!==k)d++;return d;})()`);
@@ -329,7 +354,7 @@ test('DE-KICKS style: every bill at least the list bill, the bigger member\'s qu
   ev('S.tx.pp.ms="list"');
   days(ev, 1);
   assert.equal(J(ev, `S.myIx['${x}'].dk||null`), null, 'back to the list: the extras are gone');
-  assert.deepEqual(J(ev, `myIxBills('${x}').v`), J(ev, `Object.fromEntries(S.myIx['${x}'].members.map(id=>[id,Math.round(TX_IXL[1]*goRate('nte',txIxPort(NET[id])))]))`));
+  assert.deepEqual(J(ev, `myIxBills('${x}').v`), J(ev, `Object.fromEntries(S.myIx['${x}'].members.map(id=>[id,Math.round(TX_IXL[1]*txIxPort('nte',txIxG(NET[id],'${x}'))[2])]))`));
   assert.deepEqual(errors, []);
 });
 
