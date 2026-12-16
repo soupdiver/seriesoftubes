@@ -152,7 +152,9 @@ results without it are unchanged. Only the agent facade adds this. The page play
 Every session has one of two clocks, and `schema` (section `mode`) says which:
 
 - **The agent's clock**: nothing happens between calls. `advance {days}` runs the days, one `dayTick()` each, as the
-  game loop runs them, and stops early when a window asks a question or the network goes bankrupt. Headless, this is
+  game loop runs them, and stops early when a window asks a question, the network goes bankrupt, or a day leaves one
+  of your POPs with no live link to the rest of your network (`stoppedBecause: 'a POP is cut off'`, with `cutOff`
+  naming the POPs and that day's incidents). Headless, this is
   the default. In the browser the player picks it in Settings ("The agent moves it"), and the days run on screen.
 - **A running clock**: one simulated day passes every so often whatever the agent does, and nothing can stop it, not
   even an open window. The agent decides while it runs, and `wait {days}` returns once that many days have passed (or
