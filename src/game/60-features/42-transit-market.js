@@ -75,9 +75,12 @@ function txFix2(s,o,n,day,ws,ok){const p=txObj(o.pp),P=n.pp;
   // A tender is offered only while Tier 1 is held (its customers stay through the cure, 49-transit-policy.js).
   if(!(n.t1.r>=T1_HOLD&&n.t1.m<=T1_GRACE))s.offers=s.offers.filter(b=>!(BIZ_T[b.type]&&BIZ_T[b.type].t1));
   // On your exchanges: members' join days (an older save's members joined today, so none leaves in its first 90 days),
-  // the days networks left it (kept a year, not for members) and DE-KICKS style (only while it is the style).
-  for(const m of Object.values(s.myIx)){if(!ws){delete m.j;delete m.lv;delete m.dk;continue;}
-    const J=txObj(m.j),j={};for(const id of m.members)j[id]=int(J[id],0,day,day);if(m.members.length)m.j=j;else delete m.j;
+  // the members that keep the flat MYIX_FEE (f: an older save's, while the price is still market at the list, so the
+  // update starts no exodus), the days networks left it (kept a year, not for members) and DE-KICKS style (only while
+  // it is the style).
+  for(const m of Object.values(s.myIx)){if(!ws){delete m.j;delete m.f;delete m.lv;delete m.dk;continue;}
+    const J=txObj(m.j),j={},F=Array.isArray(m.f)?m.f:[],f=P.mf===1&&P.ms==='list'?m.members.filter(id=>!(id in J)||F.includes(id)):[];
+    for(const id of m.members)j[id]=int(J[id],0,day,day);if(m.members.length)m.j=j;else delete m.j;if(f.length)m.f=f;else delete m.f;
     const V=txObj(m.lv),lv={};for(const [id,v] of Object.entries(V))if(isNet(id)&&!m.members.includes(id)&&Number.isFinite(v)&&v<=day&&day-v<TX_WAR_HOLD)lv[id]=Math.round(v);if(Object.keys(lv).length)m.lv=lv;else delete m.lv;
     const k=m.dk;if(P.ms!=='dk'||!k||typeof k!=='object'){delete m.dk;continue;}const add=[];
     if(Array.isArray(k.add))for(const a of k.add)if(add.length<3&&a&&DK_ADDONS.some(d=>d[0]===a.n)&&!add.some(b=>b.n===a.n))add.push({n:a.n,mo:int(a.mo,300,1500,300),d:int(a.d,0,day,day)});
