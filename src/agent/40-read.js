@@ -86,7 +86,7 @@ function apiStatus(){
     day:S.day,date:dateStr(S.day),cash:Math.round(S.cash),level:S.lvl||0,
     tier:tierLabel(),whyNotTier1:t1?null:apiText(t1Why()),
     tier1:txOn()?apiTier1():undefined,
-    goal:goal?{title:apiText(goal.t),what:apiText(goal.d)}:null,
+    goal:goal?{title:apiText(goal.t),what:apiText(goalD(goal))}:null,
     monthly:{revenue:Math.round(R.revMo),cost:Math.round(R.costMo),profit:Math.round(R.revMo-R.costMo),revenueBy:k(R.rev),costBy:k(R.cost)},
     traffic:{demandGbps:apiR1(R.demand),servedGbps:apiR1(R.served),reach:apiR1((R.reach||0)*100)+'%',peeringSessions:R.sessions},
     counts:{pops:Object.keys(S.pops).length,links:S.links.length,transitPorts:S.transit.length,exchangePorts:Object.keys(S.ixp).length,

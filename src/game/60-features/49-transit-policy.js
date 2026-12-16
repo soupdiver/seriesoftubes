@@ -41,11 +41,15 @@ function tpRoom(c){const d=S.day,sp=(cap,u)=>Math.max(0,cap-(u||0));let x=0;
 const tpPeak=(ts,n=30)=>ts.reduce((a,t)=>a+Math.max(0,...(t.hist||[]).slice(-n)),0);
 const tpUse=ts=>ts.reduce((a,t)=>a+(R.useT[t.id]||0),0);
 const tpCarry=ts=>ts.some(t=>t.pref!=='low'&&!(t.down>S.day));
-/* Why a city may not step now ('' when it may): watched or waiting, served under TP_SF, an incident near, one link or
-   two in one trench, or too little room for the order's headroom times its transit peak (for the cancel step, the
-   last week's: its backup ports have carried next to nothing since the watch passed). */
+/* Why a city may not step now ('' when it may): watched or waiting, it or a city next door served under TP_SF (the
+   watch counts them all, so a neighbour already under would put the step back at once), an incident near, a PNI here
+   with a network that has given notice (it goes dark soon), one link or two in one trench, or too little room for the
+   order's headroom times its transit peak (for the cancel step, the last week's: its backup ports have carried next to
+   nothing since the watch passed). */
 function tpWhy(c,ts,adj,inc,cancel,xh){const x=S.tx.tw[c],d=S.day;
-  if(x&&x.w>d)return 'watch';if(x&&x.b>d)return 'wait';if(sfOf(R,c)<TP_SF)return 'sf';if(tpNear(c,adj,inc))return 'inc';if(!tpTwo(c))return 'two';
+  if(x&&x.w>d)return 'watch';if(x&&x.b>d)return 'wait';if(sfOf(R,c)<TP_SF)return 'sf';
+  for(const y of adj[c]||[])if(S.pops[y]&&sfOf(R,y)<TP_SF)return 'nb';
+  if(tpNear(c,adj,inc))return 'inc';if(S.pni.some(p=>p.city===c&&txNotice(p.net)))return 'notice';if(!tpTwo(c))return 'two';
   if(tpRoom(c)<xh*(cancel?tpPeak(ts,7):tpPeak(ts)))return 'room';return '';}
 // The cities that may step now, the least transit traffic first: [city, its ports, a backup step (else a cancel)].
 function tpCands(v,cs,adj,inc){const xh=opsP('transit','x'),L=[];
@@ -112,7 +116,7 @@ function tpCityLine(c){if(!txOn()||S.tx.pp.tr==='keep'||!S.pops[c]||!R||!R.useT)
     if(!up&&S.tx.pp.tr!=='free')t=ts.some(t=>t.tp)?tr('transit_policy.city_backup'):'';
     else if(!up&&!(R.reachNT>0.999))t=tr('transit_policy.city_reach');
     else{const xh=opsP('transit','x'),w=tpWhy(c,ts,tpAdj(),tpIncs(),!up,xh);
-      t=w==='two'?tr('transit_policy.city_two'):w==='room'?tr('transit_policy.city_room',{x:xh+'×',g:fmtG(tpPeak(ts))}):w==='sf'?tr('transit_policy.city_sf',{p:pct(TP_SF)}):w==='inc'?tr('transit_policy.city_inc'):tr('transit_policy.city_next');}}
+      t=w==='two'?tr('transit_policy.city_two'):w==='room'?tr('transit_policy.city_room',{x:xh+'×',g:fmtG(tpPeak(ts))}):w==='sf'?tr('transit_policy.city_sf',{p:pct(TP_SF)}):w==='nb'?tr('transit_policy.city_nb',{p:pct(TP_SF)}):w==='notice'?tr('transit_policy.city_notice'):w==='inc'?tr('transit_policy.city_inc'):tr('transit_policy.city_next');}}
   return t?`<p class="why">${t}</p>`:'';}
 
 // ---------- Tier 1 held (§28) ----------
