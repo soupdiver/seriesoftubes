@@ -254,6 +254,9 @@ test('premium raises the bill, and members it is not worth it to leave once thei
   for (const id of Object.keys(list)) assert.ok(prem[id] > list[id], `${id} pays more at premium`);
   const dear = J(ev, `ixWouldLeave('${x}')`);
   assert.ok(dear.length > 0, 'some find it too dear');
+  const pv = J(ev, 'ixPrevMembers(1,"list")');
+  assert.equal(pv.lost, J(ev, `ixWouldLeave('${x}',1,'list')`).length, 'the preview counts the same members');
+  assert.ok(pv.mo1 <= ev('myIxIncome()'), 'and the income of those that stay');
   days(ev, ev('TX_IXSTAY') - 1);
   assert.equal(ev(`S.myIx['${x}'].members.length`), Object.keys(list).length, 'nobody leaves in the first months');
   days(ev, 31);
