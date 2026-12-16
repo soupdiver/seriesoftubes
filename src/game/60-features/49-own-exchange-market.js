@@ -140,7 +140,7 @@ function ixwLine(x){const e=txOn()&&S.tx.ixw[x];return e&&e.p>0?`<p class="note"
 const MYIX_LV=[N_('own_ix_market.lv_cheap'),N_('own_ix_market.lv_market'),N_('own_ix_market.lv_premium')],myIxLvL=i=>tr(MYIX_LV[i]);
 // Your exchange's panel, under its members line: the price, the going rate beside a public exchange, DE-KICKS style's
 // extras, and why nobody joins a full fabric.
-function myIxPanel(x){const M=S.myIx[x],P=S.tx.pp,c=ixCity(x),k=P.ms==='dk'&&M.dk,m=x=>`<p class="meta">${x}</p>`;
+function myIxPanel(x){const M=S.myIx[x],P=S.tx.pp,c=ixCity(x),k=P.ms==='dk'&&M.dk,m=x=>`<div class="meta">${x}</div>`;
   let h=m(tr('own_ix_market.price_line',{lv:myIxLvL(P.mf),pct:Math.round(TX_IXL[P.mf]*100),style:P.ms==='dk'?tr('own_ix_market.style_dk'):tr('own_ix_market.style_list')}))
     +m((v=>ixStatic(c).length?tr('own_ix_market.rate_pub',v):tr('own_ix_market.rate_none',v))({a:fmt$(goRate(c,0)),b:fmt$(goRate(c,1))}));
   if(k)h+=m(tr('own_ix_market.dk_line',{p:Math.round((k.h-1)*100)}))+k.add.map(a=>m(`${esc(a.n)} <span class="tag paid">${tr('common.auto_enrolled')}</span> · ${tr('common.price_mo',{price:fmt$(a.mo)})}`)).join('');
