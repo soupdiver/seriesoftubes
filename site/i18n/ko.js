@@ -452,6 +452,8 @@
 "bu_faults.title_buwss":"ROADM 분기 장치 설정 오류",
 "bu_faults.title_shunt":"션트 고장",
 "burst.billed":"95퍼센타일 {p95} · 이번 달 {price}",
+"burst.burst_days_so_far":"지금까지 고객 버스트 일수",
+"burst.carried_in_full":"전부 전달한 날",
 "burst.dropped":"📉 {city}의 <b>{name}</b>에 버스트가 있었지만 {p}만 통과했습니다. 불만이 생겨 갱신 때 가격 인하를 요구할 것입니다.",
 "burst.dropped_more":{"one":"버스트 고객 {n}곳의 트래픽도 버려졌습니다.","other":"버스트 고객 {n}곳의 트래픽도 버려졌습니다."},
 "burst.terms":"약정 {commit}, 최대 {port}까지 버스트 · {price}/월 + 약정 초과 Gbps당 {brate}(95퍼센타일) · 버스트 이유: {why}",

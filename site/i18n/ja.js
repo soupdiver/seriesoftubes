@@ -453,6 +453,8 @@
 "bu_faults.title_buwss":"ROADM分岐装置の設定ミス",
 "bu_faults.title_shunt":"シャント障害",
 "burst.billed":"95パーセンタイル {p95} · 今月 {price}",
+"burst.burst_days_so_far":"これまでの顧客のバースト日数",
+"burst.carried_in_full":"すべて運べた日",
 "burst.dropped":"📉 {city}の<b>{name}</b>がバーストしましたが、通ったのは{p}だけでした。不満を持っていて、更新時に値下げを求めます。",
 "burst.dropped_more":{"one":"ほかにもバースト契約の顧客{n}社のトラフィックが落ちました。","other":"ほかにもバースト契約の顧客{n}社のトラフィックが落ちました。"},
 "burst.terms":"コミット{commit}、最大{port}までバースト · {price}/月 + コミット超過分1 Gbpsあたり{brate}（95パーセンタイル） · バーストの理由: {why}",

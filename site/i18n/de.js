@@ -452,6 +452,8 @@
 "bu_faults.title_buwss":"ROADM-Branching-Unit falsch konfiguriert",
 "bu_faults.title_shunt":"Shunt-Fehler",
 "burst.billed":"95. Perzentil {p95} · {price} diesen Monat",
+"burst.burst_days_so_far":"Burst-Tage von Kunden bisher",
+"burst.carried_in_full":"Vollständig getragen",
 "burst.dropped":"📉 <b>{name}</b> in {city} hatte einen Burst, und nur {p} davon kam durch. Der Kunde ist unzufrieden und will bei der Verlängerung weniger zahlen.",
 "burst.dropped_more":{"one":"Auch bei {n} weiteren Burst-Kunden wurde Verkehr verworfen.","other":"Auch bei {n} weiteren Burst-Kunden wurde Verkehr verworfen."},
 "burst.terms":"{commit} Commit, burstfähig bis {port} · {price}/Monat + {brate} pro Gbps über dem Commit (95. Perzentil) · Bursts bei {why}",

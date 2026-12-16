@@ -90,6 +90,15 @@ const EVCAL=[
 ];
 const CAL_AHEAD=14,CAL_SHOW=60,CAL_ROWS=8;  // announced 14 days ahead; the Deals tab looks 60 days ahead, 8 rows at most
 const CAL_PATCH=[20,40],CAL_PATCH_WARN=5,CAL_PATCH_F=0.9; // a game studio's patch days: 20 to 40 days apart, told 5 days ahead
+// How long a patch keeps downloading, 1 to 7 days, in percent: mostly two days, now and then one (then it can fall out of
+// the 95th percentile and earn nothing), rarely a week.
+const CAL_PLEN=[20,35,20,10,7,5,3];
+// Releases, sales, patches and news are mostly downloaded or read on day one: each later day keeps CAL_FADE of the one
+// before. Tournaments and seasons stay flat; their finals are events of their own.
+const CAL_FADE=0.6,CAL_FRONT=new Set(['game','shop','news']);
+const calF=(e,d)=>CAL_FRONT.has(e.k)?e.f*CAL_FADE**Math.max(0,d-e.from):e.f;
+const calPatchOn=(b,d)=>b.why==='game'&&b.patch<=d&&d<b.patch+(b.plen||1);
+function calPlen(b){let r=calR(`${b.name}|${b.city}|${b.since}|${b.patch}|len`)*100;for(let i=0;i<CAL_PLEN.length;i++){r-=CAL_PLEN[i];if(r<0)return i+1;}return 1;}
 // A call-order-free roll on a stable key (customer ids come from the clock), as the sales desk's slR().
 const calR=q=>hstr(((S&&S.asn)||0)+'|cal|'+q)%100000/100000;
 const calWk=(n,w)=>n+((w-n%7)+7)%7;
@@ -142,9 +151,9 @@ function calNext(within){if(!S||!calOn())return [];const a=S.day,b=a+within,out=
   for(let y=Math.max(1,cal(a).y-1);y<=cal(b).y;y++)for(const e of calYear(y))if(e.from>=a&&e.from<=b)out.push(e);return out;}
 // A region code that is also a country's (SA, AM, AS) means the region.
 function calTouches(e,c){const C=CITY[c];return !!C&&(e.at==='world'||e.at===c||e.at===C.reg||(e.at===C.cc&&!own(REG,e.at)));}
-function calStrength(b,d){if(!b||!calLive(d).length&&!(b.patch===d))return 0;let s=0;const l=CAL_C&&CAL_C.S===S&&CAL_C.d===d?CAL_C.by[b.why]:null;
-  if(l)for(const e of l)if(e.f>s&&calTouches(e,b.city))s=e.f;
-  if(b.why==='game'&&b.patch===d&&calOn())s=Math.max(s,CAL_PATCH_F);return s;}
+function calStrength(b,d){if(!b||!calLive(d).length&&!calPatchOn(b,d))return 0;let s=0;const l=CAL_C&&CAL_C.S===S&&CAL_C.d===d?CAL_C.by[b.why]:null;
+  if(l)for(const e of l){const f=calF(e,d);if(f>s&&calTouches(e,b.city))s=f;}
+  if(calPatchOn(b,d)&&calOn())s=Math.max(s,CAL_PATCH_F*CAL_FADE**(d-b.patch));return s;}
 // The player's burstable customers an event makes burst, and the POPs it touches.
 const calMine=e=>S.biz.filter(b=>isBurst(b)&&b.why===e.k&&calTouches(e,b.city));
 const calPops=e=>Object.keys(S.pops).filter(c=>calTouches(e,c));
@@ -165,7 +174,7 @@ function calPend(){const P=CAL_PEND;if(!P)return;CAL_PEND=null;if(P.S!==S)return
 function calDay(d){calPend();
   if(Array.isArray(S.calNews))S.calNews=S.calNews.filter(e=>e.until>d);
   for(const b of S.biz){if(!isBurst(b)||b.why!=='game'||!CITY[b.city])continue;
-    if(!(b.patch>=d))b.patch=d+CAL_PATCH[0]+Math.floor(calR(`${b.name}|${b.city}|${b.since}|${d}`)*(CAL_PATCH[1]-CAL_PATCH[0]+1));
+    if(!(b.patch+(b.plen||1)>d)){b.patch=d+CAL_PATCH[0]+Math.floor(calR(`${b.name}|${b.city}|${b.since}|${d}`)*(CAL_PATCH[1]-CAL_PATCH[0]+1));b.plen=calPlen(b);}
     if(b.patch-d===CAL_PATCH_WARN)ntc('cust',tr('calendar.patch_soon',{name:esc(b.name),city:esc(CITY[b.city].name),day:dateStr(b.patch),n:CAL_PATCH_WARN}),'',[{l:tr('common.show_me'),act:'focusCity',args:{city:b.city}}]);}
   for(const e of calNext(CAL_AHEAD)){if(e.from-d!==CAL_AHEAD)continue;const n=calMine(e).length;if(!n)continue;
     logNote(trn('calendar.announce',n,{name:esc(calName(e)),day:dateStr(e.from),where:esc(calWhere(e.at)),d:CAL_AHEAD}),'',[{l:tr('common.show_me'),act:'dealsFold',args:{k:'cal',o:1}}]);}}
@@ -178,8 +187,8 @@ function calFix(s){if(s.calNews===undefined)return;const day=num(s.day,0);
    What is on now (planned or breaking news), then the next 60 days with your studios' patch days, each with when,
    where and how many of your customers it makes burst; a tap frames its POPs (calFocus). */
 function calRows(){const d=S.day,now=calLive(d).slice().sort((a,b)=>a.until-b.until);
-  const pt=S.biz.filter(b=>isBurst(b)&&b.why==='game'&&b.patch>=d&&b.patch-d<=CAL_SHOW&&CITY[b.city]).map(b=>({id:'patch:'+b.id,n:tr('calendar.patch_day',{name:b.name}),k:'game',at:b.city,from:b.patch,until:b.patch+1,f:CAL_PATCH_F,b}));
-  return {now:now.concat(pt.filter(e=>e.from===d)),next:calNext(CAL_SHOW).filter(e=>e.from>d).concat(pt.filter(e=>e.from>d)).sort((a,b)=>a.from-b.from)};}
+  const pt=S.biz.filter(b=>isBurst(b)&&b.why==='game'&&b.patch+(b.plen||1)>d&&b.patch-d<=CAL_SHOW&&CITY[b.city]).map(b=>({id:'patch:'+b.id,n:tr('calendar.patch_day',{name:b.name}),k:'game',at:b.city,from:b.patch,until:b.patch+(b.plen||1),f:CAL_PATCH_F,b}));
+  return {now:now.concat(pt.filter(e=>e.from<=d)),next:calNext(CAL_SHOW).filter(e=>e.from>d).concat(pt.filter(e=>e.from>d)).sort((a,b)=>a.from-b.from)};}
 function calRow(e,live){const mine=e.b?[e.b]:calMine(e),n=mine.length,ps=e.b?[e.b.city]:calPops(e),W=BURST_WHY[e.k];
   const when=live?trn('calendar.on_now_n_days_left',e.until-S.day):`${dateStr(e.from)} · ${trn('calendar.in_n_days',e.from-S.day)}`;
   const len=!live&&e.until-e.from>1?' · '+trn('calendar.n_days',e.until-e.from):'';

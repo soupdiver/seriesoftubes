@@ -450,6 +450,8 @@
 "bu_faults.title_buwss":"Unità di diramazione ROADM configurata male",
 "bu_faults.title_shunt":"Guasto di shunt",
 "burst.billed":"95° percentile {p95} · {price} questo mese",
+"burst.burst_days_so_far":"Giorni di picco dei clienti finora",
+"burst.carried_in_full":"Trasportati per intero",
 "burst.dropped":"📉 <b>{name}</b> a {city} ha avuto un picco e solo il {p} è passato. È scontento e al rinnovo chiederà meno.",
 "burst.dropped_more":{"one":"Anche a {n} altro cliente burstable è stato scartato traffico.","other":"Anche ad altri {n} clienti burstable è stato scartato traffico."},
 "burst.terms":"{commit} di impegno, burstable fino a {port} · {price}/mese + {brate} per Gbps oltre l’impegno (95° percentile) · picchi con {why}",

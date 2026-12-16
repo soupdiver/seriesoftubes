@@ -450,6 +450,8 @@
 "bu_faults.title_buwss":"Unidad de derivación ROADM mal configurada",
 "bu_faults.title_shunt":"Fallo de derivación a tierra",
 "burst.billed":"percentil 95 {p95} · {price} este mes",
+"burst.burst_days_so_far":"Días de ráfaga de clientes hasta ahora",
+"burst.carried_in_full":"Transportados por completo",
 "burst.dropped":"📉 <b>{name}</b> en {city} tuvo un pico y solo pasó el {p}. Está descontento y pedirá un precio menor al renovar.",
 "burst.dropped_more":{"one":"A {n} cliente ampliable más también se le descartó tráfico.","other":"A {n} clientes ampliables más también se les descartó tráfico."},
 "burst.terms":"{commit} comprometidos, ampliables a {port} · {price}/mes + {brate} por Gbps sobre el compromiso (percentil 95) · picos en {why}",

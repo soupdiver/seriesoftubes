@@ -450,6 +450,8 @@
 "bu_faults.title_buwss":"Unité de branchement ROADM mal configurée",
 "bu_faults.title_shunt":"Défaut de shunt",
 "burst.billed":"95e percentile {p95} · {price} ce mois-ci",
+"burst.burst_days_so_far":"Jours de rafale des clients jusqu’ici",
+"burst.carried_in_full":"Acheminés en entier",
 "burst.dropped":"📉 <b>{name}</b> à {city} a eu un pic et seuls {p} sont passés. Le client est mécontent et demandera moins au renouvellement.",
 "burst.dropped_more":{"one":"{n} autre client en rafale a aussi perdu du trafic.","other":"{n} autres clients en rafale ont aussi perdu du trafic."},
 "burst.terms":"{commit} d’engagement, jusqu’à {port} en rafale · {price}/mois + {brate} par Gbps au-delà de l’engagement (95e percentile) · pics lors des {why}",

@@ -5,7 +5,7 @@
    calendar (35-event-calendar.js) gives it; on other days it sends b.base of its commit. Only in a Normal game started
    with the Burst option, never for a Hyperscaler (it sells cloud only, rule M7).
    On a customer: port, brate, why, base; hist (Gbps carried, the last 30 days, as transit's t.hist), drop (dropped
-   bursts, fading), patch (a game studio's next patch day). Overbooking at the desk: 36-burst-overbook.js. */
+   bursts, fading), patch and plen (a game studio's next patch day, and how many days it runs). Overbooking at the desk: 36-burst-overbook.js. */
 const BURST_BRATE=1.5;            // the price over the commit, against the commit's own
 const BURST_PORT=[1.5,2,2,3,4,8]; // ports, in commits: 100G burstable to 150G, 200G, 300G, 400G or 800G
 const burstOn=()=>modeOn('burst')&&!hyper();
@@ -25,7 +25,7 @@ function burstTerms(o){const t=tr('burst.terms',{commit:fmtG(o.bw),port:fmtG(o.p
 function fixBurst(b){if(!isBurst(b))return b;if(!own(BURST_WHY,b.why))b.why='news';b.bw=Math.max(1,b.bw);b.port=num(b.port,b.bw*2);if(!(b.port>b.bw))b.port=b.bw*2;
   b.brate=Math.max(0,num(b.brate,Math.round(b.rate*BURST_BRATE)));b.base=clamp(num(b.base,0.7),0.3,1);
   if(b.hist!==undefined)b.hist=(Array.isArray(b.hist)?b.hist:[]).map(v=>+v).filter(v=>Number.isFinite(v)&&v>=0).slice(-30);
-  if(b.drop!==undefined)b.drop=Math.max(0,num(b.drop,0));if(b.patch!==undefined)b.patch=Math.max(0,Math.round(num(b.patch,0)));return b;}
+  if(b.drop!==undefined)b.drop=Math.max(0,num(b.drop,0));if(b.patch!==undefined)b.patch=Math.max(0,Math.round(num(b.patch,0)));if(b.plen!==undefined)b.plen=clamp(Math.round(num(b.plen,1)),1,7);return b;}
 
 /* ---- Traffic and billing (tasks group 3) ----
    burstToday(b): the Gbps b sends today, worked out once a day; compute() adds it to its city's demand.
@@ -59,6 +59,8 @@ function burstDay(d){let w=null,n=0;
   for(const b of S.biz){if(!isBurst(b))continue;const {g,s}=burstOf(b),got=g*burstSf(b);
     (b.hist||(b.hist=[])).push(Math.round(got*100)/100);if(b.hist.length>30)b.hist.shift();
     if(b.drop){b.drop*=BURST_FADE;if(b.drop<0.01)delete b.drop;}
+    // The NOC tab's tally: customer burst days, and those carried in full.
+    if(s>0&&g>0){S.stats.bursts=(S.stats.bursts||0)+1;if(got>=BURST_OK*g)S.stats.burstOk=(S.stats.burstOk||0)+1;}
     if(!(s>0&&g>0&&got<BURST_OK*g))continue;
     const short=1-got/g,loop=d-(b.since||0)>=15?Math.max(0,0.95-bizSf(b))*45:0,hit=Math.max(0,BURST_MOOD*short-loop);
     b.drop=(b.drop||0)+short;b.mood=Math.max(Math.min(b.mood,BURST_FLOOR),b.mood-hit);n++;if(!w||short>w.short)w={b,short};}

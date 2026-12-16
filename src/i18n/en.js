@@ -451,6 +451,8 @@
 "bu_faults.title_buwss":"ROADM branching unit misconfigured",
 "bu_faults.title_shunt":"Shunt fault",
 "burst.billed":"95th percentile {p95} · {price} this month",
+"burst.burst_days_so_far":"Customer burst days so far",
+"burst.carried_in_full":"Carried in full",
 "burst.dropped":"📉 <b>{name}</b> in {city} burst and only {p} of it got through. It is unhappy and will ask for less at renewal.",
 "burst.dropped_more":{"one":"{n} more burstable customer was dropped too.","other":"{n} more burstable customers were dropped too."},
 "burst.terms":"{commit} commit, burstable to {port} · {price}/mo + {brate} per Gbps over the commit (95th percentile) · bursts on {why}",

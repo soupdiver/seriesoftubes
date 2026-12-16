@@ -78,6 +78,7 @@ function renderLeft(){checkLayer();
     if(hotR.length)h+=`<h3 style="font-size:15px;margin:4px 0">${tr('hud_and_panels.ports_caches_and_routers_running_hot')}${nocCnt(hotR)}</h3>`+nocList('ports',hotR,null,nocHot);
     if(!S.inc.length&&!hot.length&&!hotR.length&&!slow.length)h+=`<p class="empty">${tr('hud_and_panels.all_systems_green_enjoy_it_while')}</p>`;
     h+=`<div class="kv" style="margin-top:8px"><span>${tr('hud_and_panels.incidents_so_far')}</span><b>${S.stats.incidents}</b></div><div class="kv"><span>${tr('hud_and_panels.survived_with_no_impact')}</span><b>${S.stats.survived}</b></div>`;
+    if(burstOn())h+=`<div class="kv"><span>${tr('burst.burst_days_so_far')}</span><b>${S.stats.bursts||0}</b></div><div class="kv"><span>${tr('burst.carried_in_full')}</span><b>${S.stats.burstOk||0}</b></div>`;
   }else{
     h+=netsTab();
   }

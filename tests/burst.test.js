@@ -133,9 +133,31 @@ test('a game studio announces its patch day five days ahead, and only it bursts 
   assert.deepEqual([...told], [p - 5]);
   // On a patch day (one without a planned game event, to tell them apart) only that studio bursts.
   const q = ev(`let q=${p};while(calLive(q).concat(calLive(q+1)).some(e=>e.k==='game'))q++;q`);
-  assert.equal(ev(`const a=${A},p=a.patch;a.patch=${q};const r=calStrength(a,${q})>0&&calStrength(${B},${q})===0&&calStrength(a,${q}+1)===0;a.patch=p;r`), true);
-  ev(`S.day=${p}+1;calDay(S.day)`);
-  assert.ok(ev(`${A}.patch`) >= p + 21, 'the next one is rolled');
+  assert.equal(ev(`const a=${A},p=a.patch,n=a.plen;a.patch=${q};a.plen=1;const r=calStrength(a,${q})>0&&calStrength(${B},${q})===0&&calStrength(a,${q}+1)===0;a.patch=p;a.plen=n;r`), true);
+  const len = ev(`${A}.plen`);
+  assert.ok(len >= 1 && len <= 7);
+  ev(`S.day=${p}+${len};calDay(S.day)`);
+  assert.ok(ev(`${A}.patch`) >= p + len + 20, 'the next one is rolled once it has run its days');
+  assert.deepEqual(errors, []);
+});
+
+test('patches run 1 to 7 days, mostly two; releases, sales and patches peak on day one, tournaments stay flat', () => {
+  const { ev, errors } = load();
+  start(ev, ['burst']);
+  const n = JSON.parse(ev("const n=[0,0,0,0,0,0,0,0];for(let i=0;i<4000;i++)n[calPlen({name:'Studio '+i,city:'fra',since:i%97,patch:400+i})]++;JSON.stringify(n)"));
+  assert.equal(n[0], 0);
+  assert.ok(n[2] > n[1] && n[2] > n[3] && n[1] > n[5] && n[7] > 0, `two days most often, a week now and then: ${n}`);
+  assert.ok(n[1] > 600 && n[1] < 1000, `about one patch in five is a single day: ${n[1]}`);
+  const a = sign(ev, 'game', 'fra'), A = `S.biz.find(x=>x.id==='${a}')`;
+  // A three-day patch on a day without a planned game event: each day keeps 60% of the one before, then it is over.
+  const q = ev(`let q=dayOf(2,2,1);while([0,1,2,3].some(i=>calLive(q+i).some(e=>e.k==='game')))q++;${A}.patch=q;${A}.plen=3;q`);
+  const s = JSON.parse(ev(`JSON.stringify([0,1,2,3].map(i=>calStrength(${A},${q}+i)))`));
+  assert.ok(s[0] > s[1] && s[1] > s[2] && s[2] > 0 && s[3] === 0, `${s}`);
+  assert.ok(Math.abs(s[1] / s[0] - 0.6) < 1e-9);
+  // A planned sale fades the same way; a tournament (no final that day) does not.
+  const shape = (id, k) => JSON.parse(ev(`const e=calYear(2).find(x=>x.id==='${id}@2');JSON.stringify([calF(e,e.from),calF(e,e.from+3)])`));
+  const [s0, s3] = shape('steamsum'), [t0, t3] = shape('hoops');
+  assert.ok(s3 < s0 && t3 === t0, `sale ${s0}→${s3}, tournament ${t0}→${t3}`);
   assert.deepEqual(errors, []);
 });
 
@@ -204,6 +226,20 @@ test('billing on the 95th percentile of what was carried: one burst day in thirt
   const half = ev('[burstMo(BS[0]),BS[0].hist.slice()]');
   assert.ok(half[0] > 400 && half[0] < full[0] - 8 * 60, String(half[0]));
   assert.ok(Math.max(...half[1]) < 0.55 * Math.max(...sent));
+  assert.deepEqual(errors, []);
+});
+
+test('the NOC tab counts customer burst days and those carried in full, with the option only', () => {
+  const { ev, errors } = load();
+  start(ev, 2);
+  ev('BD=[S.day+1]'); day(ev);
+  ev('BD=[S.day+1]'); day(ev, 0.3);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify([S.stats.bursts,S.stats.burstOk])')), [4, 3], 'two customers on two days, one of them dropped once');
+  ev("ACT.leftTab({t:'noc'});renderAll()");
+  assert.match(ev('document.body.innerHTML'), /Customer burst days so far<\/span><b>4<\/b>/);
+  ev("beginGame('Plain','fra',{mode:'normal',preset:'oncall',rules:{mods:[]}});if(UI.pendGame)ACT.pitchSkip();ACT.leftTab({t:'noc'});renderAll()");
+  assert.doesNotMatch(ev('document.body.innerHTML'), /Customer burst days so far/);
+  assert.equal(ev('S.stats.bursts===undefined&&S.stats.burstOk===undefined'), true);
   assert.deepEqual(errors, []);
 });
 
