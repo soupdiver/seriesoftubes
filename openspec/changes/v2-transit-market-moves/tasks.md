@@ -151,7 +151,7 @@ changes.
       read of `S.myIx` by city checked; verify with tests that founding next to Frankfurt's public exchange leaves its
       members, the player's port and sessions there as they were, that a classic game still refuses, and that the
       save round-trips both exchanges
-- [ ] 9.3 The card and Only on my exchange (§13, §14): the four rows, `txRefuses(id, x)` with `'mine'` and its reach,
+- [x] 9.3 The card and Only on my exchange (§13, §14): the four rows, `txRefuses(id, x)` with `'mine'` and its reach,
       `rsPol()` and the other `ppol()` readers, the action `txPol {k, v}`; verify with tests that each reach level ends
       exactly the public sessions of networks within it, that members of the player's exchange keep theirs there, that
       leaving the setting brings the sessions back, and that a classic game's card is unchanged; by hand at 1440 px and
@@ -169,21 +169,21 @@ changes.
       `S.ixCut`; verify with tests that losses cut a step and lower the going rate, members' bills and the player's port
       there, that the cut stops at 30% and eases after a quiet year, that a rejoin within a year is no loss, that other
       cities do not move, and that a classic game's price wars are unchanged
-- [ ] 9.7 PNI terms and the choice (§20): the four settings, the ledger's `pp`, `txChoose()` taking the best gain,
+- [x] 9.7 PNI terms and the choice (§20): the four settings, the ledger's `pp`, `txChoose()` taking the best gain,
       `V.pf`; verify with tests for each setting's terms (setup and monthly), "join my exchange" with and without an
       exchange to join, that Tier 1s and paid-policy networks never pay, that a small network turns to the exchange,
       transit or around when the fee is too high, and that overcharging leaves the transit bill the same or higher
-- [ ] 9.8 Re-pricing and fights (§20, §22): marking PNIs, `fee` set or `q` and unused PNIs as exits still billed,
+- [x] 9.8 Re-pricing and fights (§20, §22): marking PNIs, `fee` set or `q` and unused PNIs as exits still billed,
       `'fee'` and `'push'` disputes through §9's machinery; verify with tests that a network that finds the fee worth it
       pays, that a small one stops using its PNI after a month, that a lower level withdraws notices and restores PNIs,
       that a Tier 1 gives notice and goes dark, that a big network pushed off the public exchanges with nowhere to go
       gives notice, that small networks never dispute, and that a grudge alone takes nothing down
-- [ ] 9.9 The policy answers and PearingDB (§21): `txAutoNo()`, the desk's count, `S.tx.dl`, the listing and its fee,
+- [x] 9.9 The policy answers and PearingDB (§21): `txAutoNo()`, the desk's count, `S.tx.dl`, the listing and its fee,
       Let in (`ovr 'peer'` for every setting), the actions `txPdb` and `txLetIn`; verify with tests that unlisted a
       refused request is declined the same day with a small mood loss, 90 days' quiet and the desk's count, that listed
       the network asks for nothing refused and makes its choice the same decision, that cancelling stops the fee, and
       that letting a network in overrides every setting until taken back
-- [ ] 9.10 The preview (§23) for every setting; verify with tests that turning to paid names the PNI income, the
+- [x] 9.10 The preview (§23) for every setting; verify with tests that turning to paid names the PNI income, the
       networks that would stop or give notice and the transit cost of a Tier 1 going dark, that Only on my exchange
       counts the networks that would join at its price, and that settings that end nothing take effect at once
 - [ ] 9.11 Show it: the exchange's panel (members, ports, bills, join dates, who finds it too dear, a public exchange's
