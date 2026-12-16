@@ -257,6 +257,11 @@ test('premium raises the bill, and members it is not worth it to leave once thei
   for (const id of Object.keys(list)) assert.ok(prem[id] > list[id], `${id} pays more at premium`);
   const dear = J(ev, `ixWouldLeave('${x}')`);
   assert.ok(dear.length > 0, 'some find it too dear');
+  // The panel lists the members that would leave first, whatever their size: here the smallest one.
+  const small = ev(`S.myIx['${x}'].members.slice().sort((a,b)=>NSH[a]-NSH[b])[0]`);
+  ev(`window.__d=myIxDear;myIxDear=(x,id)=>id==='${small}'`);
+  assert.equal(ev(`[...ixBlock('${x}',false).matchAll(/<div class="nm">([^<]*)<\\/div>/g)][0][1]`), ev(`esc(NET['${small}'].name)`), 'the panel lists a leaver first');
+  ev('myIxDear=__d');
   const pv = J(ev, 'ixPrevMembers(1,"list")');
   assert.equal(pv.lost, J(ev, `ixWouldLeave('${x}',1,'list')`).length, 'the preview counts the same members');
   assert.ok(pv.mo1 <= ev('myIxIncome()'), 'and the income of those that stay');

@@ -167,8 +167,12 @@ function myIxPanel(x){const M=S.myIx[x],P=S.tx.pp,c=ixCity(x),k=P.ms==='dk'&&M.d
   if(!myIxRoom(x))h+=`<p class="why">${tr('own_ix_market.full')}</p>`;
   return h+`<div class="btns">${btn(tr('own_ix_market.set_price'),'taOpen',{},'ghost sm')}</div>`;}
 // A member's row in that panel: its port, its bill and since when, and whether it finds the exchange too dear.
-function myIxRowMeta(x,id){if(!txOn()||!S.myIx[x])return '';const n=NET[id],M=S.myIx[x],j=M.j&&M.j[id],L=n&&!myIxFlat(M,id)&&txLedger(n),g=L&&txIxGain(n,x,L);
-  return `<div class="meta">${tr('own_ix_market.member_row',{port:txIxPortN(txIxPort(ixCity(x),txIxG(n,x))),price:fmt$(myIxBills(x).v[id]||0),date:dateStr(j??S.day)})}${g&&txIxGo(g,id)?` <span class="tag restrictive">${tr('own_ix_market.too_dear')}</span>`:''}</div>`;}
+// Does member id find x too dear (it leaves at its next decision once its stay is over)?
+function myIxDear(x,id){const n=NET[id],M=S.myIx[x],L=n&&M&&!myIxFlat(M,id)&&txLedger(n),g=L&&txIxGain(n,x,L);return !!g&&txIxGo(g,id);}
+// The panel's member list (Wholesale): those that find it too dear first, then the biggest bills, so leavers show unfolded.
+const myIxOrder=(x,ids)=>{const b=myIxBills(x).v;return ids.map(id=>[id,myIxDear(x,id)?0:1,b[id]||0]).sort((p,q)=>p[1]-q[1]||q[2]-p[2]||(p[0]<q[0]?-1:1)).map(r=>r[0]);};
+function myIxRowMeta(x,id){if(!txOn()||!S.myIx[x])return '';const n=NET[id],M=S.myIx[x],j=M.j&&M.j[id];
+  return `<div class="meta">${tr('own_ix_market.member_row',{port:txIxPortN(txIxPort(ixCity(x),txIxG(n,x))),price:fmt$(myIxBills(x).v[id]||0),date:dateStr(j??S.day)})}${myIxDear(x,id)?` <span class="tag restrictive">${tr('own_ix_market.too_dear')}</span>`:''}</div>`;}
 // Transit Authority: your exchanges with their members and income, and the public exchanges cutting against them.
 function taIx(){const X=Object.keys(S.myIx),W=Object.keys(S.tx.ixw).filter(k=>S.tx.ixw[k].p>0&&txPubIx(k));if(!X.length&&!W.length)return '';
   let h=`<div class="panel2 ta-ix"><h3>🔀 ${tr('own_ix_market.ta_t')}</h3>`;
