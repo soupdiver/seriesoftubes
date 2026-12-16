@@ -194,7 +194,7 @@ test('a price hunter you depeer comes to buy transit the same day; a touchy one 
   }
 });
 
-test('letting in a network the policy refuses makes it peer, and taking it back ends that and it minds; a yes to its request makes the same exception', () => {
+test('letting in a network the policy refuses makes it peer, and taking it back ends that and it minds; one the policy declined is let in the same way', () => {
   const { ev, errors } = load();
   setup(ev);
   // Two small open members; Selective at its highest bar refuses both. The first peered with you under Open.
@@ -207,11 +207,13 @@ test('letting in a network the policy refuses makes it peer, and taking it back 
   ev(`ACT.txExcept({net:'${a}'})`);
   assert.deepEqual(J(ev, `S.tx.ovr['${a}']`), { k: 'peer', d: ev('S.day') });
   assert.equal(ev(`ixSessions('ams').has('${a}')`), true, 'it peers despite the policy');
-  // The other asks to peer (its traffic would save it more than it needs) and you say yes.
+  // The other asks to peer (its traffic would save it more than it needs): the policy declines it, and you let it in
+  // from the declined list; at its next decision it peers.
   ev(`R.demTo['${b}']=5000;txDecide(NET['${b}'],S.day)`);
-  assert.equal(ev(`txLetCan(NET['${b}'])`), false, 'while its request waits, the answer is the way in');
-  ev(`ACT.txAsk({id:S.tx.ask.find(x=>x.net==='${b}').id,yes:true})`);
+  assert.deepEqual(J(ev, 'S.tx.dl.map(e=>e.net)'), [b]);
+  ev(`ACT.txLetIn({net:'${b}'})`);
   assert.deepEqual(J(ev, `S.tx.ovr['${b}']`), J(ev, `S.tx.ovr['${a}']`), 'the same exception');
+  ev(`S.day+=TX_SLOT;R.demTo['${b}']=5000;txDecide(NET['${b}'],S.day)`);
   assert.equal(ev(`ixSessions('ams').has('${b}')`), true);
   const md = ev(`txMd('${a}')`);
   ev(`ACT.txExcept({net:'${a}',clear:1})`);

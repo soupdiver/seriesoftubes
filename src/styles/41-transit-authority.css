@@ -16,3 +16,10 @@
   #modal.ta .dtabs button{flex:none;font-size:12.5px;padding:5px 9px;border-width:2px}
   .ta-cut{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* The peering policy card's rows in a Wholesale game (49-paid-peering.js), here and in the Networks tab: each its own
+   short block; on a phone each row is a fold whose button says the setting, wrapping rather than running off. */
+.pprow{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)}
+.pprow:first-child{margin-top:4px;border-top:0;padding-top:0}
+.pprow>.nm{margin-bottom:4px}
+.pprow .pph{white-space:normal;text-align:left;max-width:100%}
+.pprow .meta{margin-top:4px}

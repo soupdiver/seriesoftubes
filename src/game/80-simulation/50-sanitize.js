@@ -55,7 +55,9 @@ function sanitize(s){
   {const I=s.inbox&&typeof s.inbox==='object'&&!Array.isArray(s.inbox)?s.inbox:{},pol=s.ppol!==undefined?s.ppol:I.pol;s.ppol=PPOL.includes(pol)?pol:pol==='mine'?(IXWS?'mine':'selective'):'open';delete s.inbox;
    // sn: the week's snubs, {net, ix: [exchanges], until}, one per network (absent while there is none).
    const snOk=L=>{const o=[];for(const e of Array.isArray(L)?L:[])if(e&&typeof e==='object'&&isNet(e.net)&&!o.some(y=>y.net===e.net)){const ix=[...new Set((Array.isArray(e.ix)?e.ix:[]).filter(isIx))].slice(0,PDESK_SN_IX);if(ix.length)o.push({net:e.net,ix,until:int(e.until,0,1e7,0)});}return o.slice(0,PDESK_SN);};
-   const wk=(x,rep)=>{if(!x||typeof x!=='object'||Array.isArray(x))return null;const o={w:int(x.w,0,1e7,0),a:int(x.a,0,1e5,0),d:int(x.d,0,1e5,0),ix:[...new Set((Array.isArray(x.ix)?x.ix:[]).filter(isIx))].slice(0,PDESK_IX)},sn=snOk(x.sn);if(sn.length)o.sn=sn;if(rep)o.p=PPOL.includes(x.p)?x.p:'open';return o;};
+   const wk=(x,rep)=>{if(!x||typeof x!=='object'||Array.isArray(x))return null;const o={w:int(x.w,0,1e7,0),a:int(x.a,0,1e5,0),d:int(x.d,0,1e5,0),ix:[...new Set((Array.isArray(x.ix)?x.ix:[]).filter(isIx))].slice(0,PDESK_IX)},sn=snOk(x.sn);if(sn.length)o.sn=sn;
+     // n: the networks' own asks the policy declined (Wholesale); the report's policy may be Only on my exchange there.
+     if(IXWS&&x.n>0)o.n=int(x.n,0,1e5,0);if(rep)o.p=PPOL.includes(x.p)||IXWS&&x.p==='mine'?x.p:'open';return o;};
    s.pdesk=wk(s.pdesk);s.pdeskRep=wk(s.pdeskRep,1);}
   // Networks that found your traffic big enough (70-sold-out.js): older saves have none, and the next day fills it in.
   {const o=s.peerHeld,H={};if(o&&typeof o==='object'&&!Array.isArray(o))for(const k in o){const [id,v]=k.split(':');if(o[k]&&isNet(id)&&(v==='ix'||v==='pni'))H[id+':'+v]=1;else if(o[k]&&(k==='club'||k==='t2'))H[k]=1;}s.peerHeld=H;}

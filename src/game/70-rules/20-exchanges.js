@@ -35,19 +35,23 @@ function lagName(tier,n){return (n||1)>1?`${n}×${PORT[tier].n} LAG`:tr('common.
 // Networks that would join an exchange you run: in the city or its region, not yet members, never a Tier 1.
 function myIxCands(c){const m=S.myIx[c];return m?NETS.filter(n=>n.type!=='t1'&&!m.members.includes(n.id)&&(n.pops.includes(c)||n.pops.some(p=>CITY[p].reg===CITY[c].reg))):[];}
 function ixCap(c){return ixLagF(c)*(S.myIx[c]?myFab(c).g*(myIxLive(c)?1:0):liveCap(PORT[S.ixp[c]].g,ixCity(c),(S.ixSite||{})[c],(S.ixn||{})[c])*(isRemote(c)?REMOTE_CAP:1));}
-/* Wholesale: who the policy turns away. A transit customer buys, so it does not peer; Closed refuses every network that
-   buys transit from someone, Selective those of them under the bar. S.peers keeps their entries, so loosening the
-   policy (or a customer leaving) brings the sessions back. PNIs are the player's own exception and are not filtered;
-   nor is a network whose peering request the player accepted despite the policy (S.tx.ovr, k 'peer'). */
-const txRefuses=id=>{if(!txOn())return false;const n=NET[id];if(!n)return false;if(txCust(id))return true;
+/* Wholesale: who the policy turns away at exchange x (none: at a public one, for the paths that do not ask about one).
+   A transit customer buys, so it does not peer; Closed refuses every network that buys transit from someone, Selective
+   those of them under the bar, both on your own exchanges too; Only on my exchange (design §14) refuses the networks in
+   its reach (txReach(), 49-paid-peering.js) everywhere but on an exchange you run. S.peers keeps their entries, so
+   loosening the policy (or a customer leaving) brings the sessions back. PNIs are the player's own exception and are not
+   filtered; nor is a network let in or whose peering request the player accepted despite the policy (S.tx.ovr, k 'peer'). */
+const txRefuses=(id,x)=>{if(!txOn())return false;const n=NET[id];if(!n)return false;if(txCust(id))return true;
   if(txDark(id))return true;// in a dispute with you, or depeered by you (48-peering-disputes.js)
+  const o=S.tx.ovr[id];if(o&&o.k==='peer')return false;// your exception: let in, or a request you accepted (46-net-asks.js)
+  const p=ppol();if(p==='mine')return !(x&&S.myIx[x])&&txReach(n);
   if(!n.up||!n.up.length)return false;
-  const o=S.tx.ovr[id];if(o&&o.k==='peer')return false;// your exception: a request you accepted (46-net-asks.js)
-  const p=ppol();return p==='closed'||p==='selective'&&n.share<TX_BAR[S.tx.bar];};
-// The route servers work under Open, and in a Wholesale game under Selective too (txRefuses takes out the small ones).
-const rsPol=()=>ppol()==='open'||ppol()==='selective'&&txOn();
+  return p==='closed'||p==='selective'&&n.share<TX_BAR[S.tx.bar];};
+// The route servers work under Open, and in a Wholesale game under Selective and Only on my exchange too (txRefuses
+// takes out the networks they turn away).
+const rsPol=()=>ppol()==='open'||(ppol()==='selective'||ppol()==='mine')&&txOn();
 // One member's session with you at an exchange. tx and rs are the exchange's: txOn(), and its route server under your policy.
-function ixSes(c,id,tx,rs){const n=NET[id];if(tx&&txRefuses(id))return false;
+function ixSes(c,id,tx,rs){const n=NET[id];if(tx&&txRefuses(id,c))return false;
   return !!(S.peers[id+'@'+c]&&!snub(id,c)&&!(isRemote(c)&&noRemote(id))||rs&&n.pol==='open'||S.myIx[c]&&(n.pol==='open'||n.pol==='selective'));}
 function ixSessions(c){
   const s=new Set(); if(S.ixp[c]===undefined)return s;

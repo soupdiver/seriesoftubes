@@ -147,5 +147,5 @@ const txCust=id=>txOn()?txcMap().m.get(id):undefined;
 const txLoyal=id=>(hstr(S.asn+'|'+id)%31-5)/100;
 // The day's market step, after the day's events: today's street prices, the weekly housekeeping of prospects
 // (43-transit-prospects.js), the networks whose day of the month it is (45-net-ledger.js), requests that expire (46),
-// price cuts that ease (47), disputes that start or end (48).
-function txDay(d){txPx(true);txRound(d);txLedgerDay(d);txAskDay(d);txWarDay(d);txDisputeDay(d);}
+// price cuts that ease (47), disputes that start or end (48), declines that drop and PNIs that stop (49-paid-peering.js).
+function txDay(d){txPx(true);txRound(d);txLedgerDay(d);txAskDay(d);txWarDay(d);txDisputeDay(d);txPpDay(d);}

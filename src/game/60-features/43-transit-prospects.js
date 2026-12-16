@@ -15,11 +15,11 @@ const bizKindOn=t=>!(BIZ_T[t].net||BIZ_T[t].t1)||txOn();
 const ofN=()=>S.offers.reduce((a,o)=>a+(o.type!=='tcust'),0);
 // Behind a border that hands traffic over only at gateways.
 const txWall=n=>!!(n.cn||n.kr)||[].concat(n.cc||[]).some(c=>c==='CN'||c==='KR'||c==='KP');
-// Who reaches you for free: in a session on one of your exchanges, or with a PNI (ordered or lit, not dark). Being in a peer's
+// Who reaches you for free: in a session on one of your exchanges, or with a PNI (ordered or lit, not dark, in use). Being in a peer's
 // cone does not count: that network still pays its upstream.
-function txFree(){const s=new Set();for(const c in S.ixp)for(const id of ixSessions(c))s.add(id);for(const p of S.pni)if(!txDark(p.net))s.add(p.net);return s;}
+function txFree(){const s=new Set();for(const c in S.ixp)for(const id of ixSessions(c))s.add(id);for(const p of S.pni)if(txPniUse(p))s.add(p.net);return s;}
 // The same for one network: txFree().has(id) without every exchange's sessions (a day's decisions ask about a dozen networks).
-const txFreeOf=id=>!txDark(id)&&S.pni.some(p=>p.net===id)||Object.keys(S.ixp).some(c=>ixSesHas(c,id));
+const txFreeOf=id=>S.pni.some(p=>p.net===id&&txPniUse(p))||Object.keys(S.ixp).some(c=>ixSesHas(c,id));
 // Could this network ever buy transit from you (who it is)? And today (not your price or your service): it reaches you
 // for nothing, already buys or asks, or cools down after you said no. A grudge only raises its price (thrIn()).
 // free: txFree() from the ones that ask about many networks; without it this one is asked alone (txFreeOf()).

@@ -48,7 +48,7 @@ function txMood(id,ev,mul=1){if(!txOn()||!NET[id]||!own(TX_MOOD,ev))return txMd(
 /* A grudge, why one of TX_GW. After your depeer or a hike ('dep', 'hike'; move the mood first) a touchy network always
    holds one, any other only when its mood is then under −50, for its personality's days. A dispute ('ratio', 'vol')
    runs TX_DISPUTE days for everyone, from ga (the end of its notice). A longer grudge already running stays. */
-function txGrudgeStart(id,why,ga){if(!txOn()||!NET[id]||!TX_GW.includes(why))return false;const P=txPers(id),dis=why==='ratio'||why==='vol';
+function txGrudgeStart(id,why,ga){if(!txOn()||!NET[id]||!TX_GW.includes(why))return false;const P=txPers(id),dis=txDisW(why);
   if(!dis&&P.k!=='touchy'&&!(txMd(id)<-50))return false;const d=S.day,from=Math.max(d,Math.round(ga||d)),gu=from+(dis?TX_DISPUTE:P.gr);
   txMSet(id,e=>{if(e.gu>=gu)return;const on=e.gu>d&&!(e.ga>d);e.gu=gu;e.gw=why;if(from>d&&!on)e.ga=from;else delete e.ga;});return true;}
 // Your depeer or a hike: the mood falls, and a grudge may start. Returns whether one did.
@@ -85,7 +85,7 @@ let TXRM=null;
 function txRoom(c){if(!TXRM||TXRM.r!==R||TXRM.d!==S.day)TXRM={r:R,d:S.day,m:{}};const m=TXRM.m;if(c in m)return m[c];
   const d=S.day,sp=(cap,u)=>Math.max(0,cap-(u||0));let x=0;
   for(const t of S.transit)if(t.city===c&&!(t.down>d))x+=sp(liveCap(PORT[t.tier].g,c,t.site,t.n),R.useT[t.id]);
-  for(const p of S.pni)if(p.city===c&&pniOn(p)&&!txDark(p.net))x+=sp(liveCap(pniG(p),c,p.site,p.n),R.usePni[p.id]);
+  for(const p of S.pni)if(p.city===c&&pniOn(p)&&txPniUse(p))x+=sp(liveCap(pniG(p),c,p.site,p.n),R.usePni[p.id]);
   for(const k in S.ixp)if(ixCity(k)===c&&!(S.ev.ixdown&&S.ev.ixdown[k]>d))x+=sp(ixCap(k),R.useIx[k]);
   for(const l of S.links)if((l.a===c||l.b===c)&&!(l.ready>d)&&!linkDown(l))x+=sp(capOf(l),R.load[l.id]);
   return m[c]=Math.min(x,sp(R.nodeCap[c]||nodeCap(c),R.nodeLoad[c]));}
@@ -108,7 +108,7 @@ function txDecide(n,d){const id=n.id;txFade(id);// 1: fade; grudges and quiet da
   const L=txLedger(n);if(!L)return;
   if(txNotice(id))txWithdraw(n,L,d);else if(!txGrudge(id))txDrift(n,L,d);// 2 and 3 (48-peering-disputes.js)
   const b=txCust(id);if(b){txSvcMonth(b);return;}// 4: a customer haggles and leaves at renewal, not here
-  txChoose(n,L,d);}// 5 (46-net-asks.js): a grudge only raises what it needs (thrIn())
+  if(!txPpMonth(n,L,d))txChoose(n,L,d);}// its PNIs at your price (49-paid-peering.js), then 5 (46-net-asks.js): a grudge only raises what it needs (thrIn())
 // Step 4: a month as your customer moves its mood by how you served it.
 function txSvcMonth(b){const w=txPers(b.net).svc;if(b.mood>=90)txMood(b.net,'svcUp',w);else if(b.mood<60)txMood(b.net,'svcDn',w);}
 // Steps 2 and 3 (txWithdraw(), txDrift()) are in 48-peering-disputes.js, step 5 (txChoose()) in 46-net-asks.js.

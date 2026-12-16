@@ -1,5 +1,5 @@
 // Wholesale v2 (openspec/changes/v2-transit-market-moves): networks come to you. On its day of the month a network asks
-// to peer, for a PNI, or becomes a transit prospect; the peering policy answers what it admits and the rest waits.
+// to peer, for a PNI, or becomes a transit prospect; the peering policy answers the same day, and only PNI requests wait.
 
 // ─── requests: who asks, and what the policy answers ───────────────────────────────────────────────────────────────
 (() => {
@@ -42,7 +42,8 @@ test('under Open a network that fits peers the same day and the desk counts it; 
   assert.deepEqual(errors, []);
 });
 
-test('under Selective a network under the bar asks you and one over it peers at once; only a few wait, the others ask later', t => {
+// Milestone 2 (design §21): the policy answers a network's own request the same day; nothing it refuses waits for you.
+test('under Selective a network over the bar peers at once and one under it is declined the same day; under Closed nobody waits', t => {
   const { ev, errors } = game(t);
   const ids = buyers(ev), small = ids[0], big = ids.at(-1);
   ev(`S.ppol='selective';S.tx.bar=TX_BAR.findIndex(b=>NET['${small}'].share<b&&NET['${big}'].share>=b)`);
@@ -50,46 +51,37 @@ test('under Selective a network under the bar asks you and one over it peers at 
   feed(ev);
   decide(ev, big); decide(ev, small);
   assert.equal(ev(`ixSessions('fra').has('${big}')`), true, 'over the bar: the policy says yes');
-  assert.deepEqual(asks(ev), [[small, 'peer', 'fra']], 'under it: a request waits');
   assert.equal(ev(`ixSessions('fra').has('${small}')`), false);
-  const a = J(ev, 'S.tx.ask[0]');
-  assert.ok(a.g > 0 && a.exp === ev('S.day+TX_ASK_DAYS'), 'with the traffic between you and a month to answer');
-  // Closed refuses them all: everyone would ask, a few do.
+  assert.deepEqual(asks(ev), [], 'under it: declined at once, nothing waits');
+  assert.deepEqual(J(ev, 'S.tx.dl.map(e=>[e.net,e.k])'), [[small, 'peer']]);
+  // Closed refuses them all: each one that asks is declined, none waits, and a declined one keeps quiet.
   ev("S.ppol='closed';S.day++"); feed(ev);
   for (const id of ids) decide(ev, id);
-  const first = asks(ev).map(x => x[0]);
-  assert.equal(first.length, ev('TX_ASK'));
-  ev(`ACT.txAsk({id:S.tx.ask[0].id,yes:false});S.day++`); feed(ev);
-  for (const id of ids) decide(ev, id);
-  const then = asks(ev).map(x => x[0]);
-  assert.equal(then.length, ev('TX_ASK'));
-  assert.ok(then.some(id => !first.includes(id)), 'another one asks once there is room');
-  assert.ok(!then.includes(first[0]), 'and not the one just declined');
+  assert.deepEqual(asks(ev), []);
+  const dl = J(ev, 'S.tx.dl.map(e=>e.net)');
+  assert.ok(dl.length > ev('TX_ASK') && dl.filter(id => id === small).length === 1, 'more than could ever wait, each once');
+  assert.equal(J(ev, `S.tx.dl.find(e=>e.net==='${small}').d`), ev('S.day') - 1, 'the one declined yesterday did not ask again');
   assert.deepEqual(errors, []);
 });
 
-test('a request left unanswered expires: the mood falls a little and the network keeps quiet for months, but may buy', t => {
+test('a request left unanswered expires: the mood falls a little and the network keeps quiet for months', t => {
   const { ev, errors } = game(t);
-  // A network under the bar whose seller is dear enough that your price wins it, with room to spare for the mood it
-  // loses when its request expires; only it has traffic with you, so nobody else asks on the days played here.
-  const id = ev("ixMembers('fra').map(id=>NET[id]).find(n=>txKind(n)&&n.share<TX_BAR[2]&&txLedger(n).g.tx>thrIn(n.id)+0.05).id");
-  const dem = () => ev(`R.demTo['${id}']=5000`);
-  ev("S.ppol='selective';S.tx.bar=2"); dem();
-  decide(ev, id);
-  assert.deepEqual(asks(ev), [[id, 'peer', 'fra']]);
-  assert.equal(ev(`S.offers.some(o=>o.net==='${id}')`), false, 'while it waits for peering it does not ask to buy');
+  // A peer whose traffic outgrew the exchange asks for a PNI; only it has traffic with you, so nobody else asks.
+  const id = ev("ixMembers('fra').map(id=>NET[id]).find(n=>n.up&&n.up.length&&n.minPni>1&&n.pops.includes('fra')).id");
+  const dem = () => ev(`S.peers['${id}@fra']=true;R.demTo['${id}']=NET['${id}'].minPni*3`);
+  dem(); decide(ev, id);
+  assert.deepEqual(asks(ev), [[id, 'pni', 'fra']]);
   ev('S.day+=TX_ASK_DAYS-1;txDay(S.day)');
   assert.equal(asks(ev).length, 1, 'the last day: still open');
   ev('S.day++;txDay(S.day)');
   assert.deepEqual(asks(ev), [], "gone, in the day's market step");
   assert.equal(ev(`txMd('${id}')`), ev('TX_MOOD.exp'));
   assert.equal(ev(`S.tx.m['${id}'].na`), ev('S.day+TX_NO_ASK'));
-  ev('S.offers=[];S.day++'); decide(ev, id);
+  ev('S.day++'); dem(); decide(ev, id);
   assert.deepEqual(asks(ev), [], 'it does not ask again');
-  assert.equal(ev(`S.offers.some(o=>o.type==='tcust'&&o.net==='${id}')`), true, 'refused for free, it comes to buy');
   // Once the quiet months are over it asks again.
-  ev(`S.offers=[];S.tx.no={};S.day+=TX_NO_ASK`); decide(ev, id);
-  assert.deepEqual(asks(ev), [[id, 'peer', 'fra']]);
+  ev('S.day+=TX_NO_ASK'); dem(); decide(ev, id);
+  assert.deepEqual(asks(ev), [[id, 'pni', 'fra']]);
   assert.deepEqual(errors, []);
 });
 })();
@@ -194,30 +186,25 @@ const askOf = (ev, id) => J(ev, `S.tx.ask.find(a=>a.net==='${id}')||null`);
 // deepest cut) wins it.
 const under = ev => J(ev, "(S.tx.cut=TX_CUT.length-1,ixMembers('fra').map(id=>NET[id]).filter(n=>txKind(n)&&n.share<TX_BAR[2]&&txLedger(n).g.tx>0.45).map(n=>n.id))");
 
-test('accepting a network the policy refuses makes an exception that a reload keeps; declining one sends it to buy instead', t => {
+test('a network the policy refuses is declined and comes to buy the next month; one you let in peers, and a reload keeps the exception', t => {
   const { ev, errors } = game(t);
   const [yes, no] = under(ev);
   assert.ok(yes && no);
   ev("S.ppol='selective';S.tx.bar=2"); feed(ev);
   decide(ev, yes); decide(ev, no);
-  assert.ok(askOf(ev, yes) && askOf(ev, no));
-  ev(`ACT.txAsk({id:'${askOf(ev, yes).id}',yes:true})`);
+  assert.equal(ev('S.tx.ask.length'), 0, 'nothing waits');
+  assert.equal(ev(`txMd('${no}')`), ev('TX_MOOD.auto'));
+  assert.equal(ev(`S.tx.m['${no}'].na`), ev('S.day+TX_NO_ASK'));
+  ev(`ACT.txLetIn({net:'${yes}'})`);
   assert.equal(ev(`S.tx.ovr['${yes}'].k`), 'peer');
-  assert.equal(ev(`ixSessions('fra').has('${yes}')`), true, 'it peers despite the policy');
-  assert.equal(ev(`txMd('${yes}')`), ev('TX_MOOD.yes'));
-  assert.equal(askOf(ev, yes), null);
+  ev('S.day+=TX_SLOT'); feed(ev);
+  decide(ev, yes); decide(ev, no);
+  assert.equal(ev(`ixSessions('fra').has('${yes}')`), true, 'let in, it peers despite the policy');
   assert.equal(ev(`txQual().some(x=>x.n.id==='${yes}')`), false, 'and is no transit prospect while it does');
   assert.equal(ev(`ixSessions('fra').has('${no}')`), false, 'the exception is that one network only');
+  assert.equal(ev(`S.offers.some(o=>o.type==='tcust'&&o.net==='${no}')`), true, 'refused, your price wins it: a prospect');
   ev(`S=migrate(JSON.parse(${lit(JSON.stringify(J(ev, 'packSave(S)')))}));compute()`);
   assert.equal(ev(`ixSessions('fra').has('${yes}')`), true, 'after a reload too');
-  assert.ok(askOf(ev, no), 'and the other request still waits');
-  ev(`ACT.txAsk({id:'${askOf(ev, no).id}',yes:false})`);
-  assert.equal(ev(`txMd('${no}')`), ev('TX_MOOD.decl'));
-  assert.equal(ev(`S.tx.m['${no}'].na`), ev('S.day+TX_NO_ASK'));
-  assert.equal(ev(`ixSessions('fra').has('${no}')||!!S.tx.ovr['${no}']`), false);
-  ev('S.day++'); feed(ev); decide(ev, no);
-  assert.equal(askOf(ev, no), null, 'it does not ask again');
-  assert.equal(ev(`S.offers.some(o=>o.type==='tcust'&&o.net==='${no}')`), true, 'your price wins it: a prospect');
   // While its offer waits it does not also come to peer, even once the policy would take it.
   ev("S.ppol='open';S.day+=TX_SLOT"); feed(ev); decide(ev, no);
   assert.equal(ev(`ixSessions('fra').has('${no}')`), false);
@@ -300,11 +287,12 @@ test('a PNI a network asks for is shared: half each, all of it when you outrank 
 
 test('a request shows in the Deals tab, Transit Authority and the network\'s panel on a phone, and the agent can read and answer it; a classic game has none', t => {
   const { ev, dom, errors } = game(t, { agent: true });
-  const [id] = under(ev), name = ev(`esc(NET['${id}'].name)`);
-  ev("S.ppol='selective';S.tx.bar=2"); feed(ev); decide(ev, id);
+  // A peer whose traffic outgrew the exchange asks for a PNI.
+  const id = ev("ixMembers('fra').map(id=>NET[id]).find(n=>n.up&&n.up.length&&n.minPni>1&&n.pops.includes('fra')).id"), name = ev(`esc(NET['${id}'].name)`);
+  ev(`S.peers['${id}@fra']=true;R.demTo['${id}']=NET['${id}'].minPni*3`); decide(ev, id);
   dom.window.innerWidth = 360;
   ev('renderAll()');
-  const what = ev("tr('net_asks.wants_peer',{ix:esc(ixName('fra')),city:esc(CITY.fra.name)})"), has = h => h.includes(name) && h.includes(what) && h.includes('data-act="txAsk"');
+  const what = ev("tr('net_asks.wants_pni',{city:esc(CITY.fra.name)})"), has = h => h.includes(name) && h.includes(what) && h.includes('data-act="txAsk"');
   assert.ok(has(ev('dealsTab()')), 'the Deals tab: who, what and where, with the answers');
   assert.ok(ev('dealsBadge().c') >= 1, 'and its count');
   ev('ACT.taOpen({})');
@@ -313,9 +301,9 @@ test('a request shows in the Deals tab, Transit Authority and the network\'s pan
   assert.ok(ev('netsTab()').includes(what) && ev('netsTab()').includes('data-act="txAsk"'), "the network's panel");
   assert.ok(JSON.stringify(JSON.parse(ev("JSON.stringify(TUBES.call('panel',{left:'deals'}))"))).includes(ev(`NET['${id}'].name`)), 'the agent reads it');
   const r = JSON.parse(ev(`JSON.stringify(TUBES.call('network',{network:'${id}'}))`)), req = (r.result || r).you.market.request;
-  assert.deepEqual([req.id, req.kind], [ev('S.tx.ask[0].id'), 'peer'], "in the network's read too, with the id to answer");
+  assert.deepEqual([req.id, req.kind], [ev('S.tx.ask[0].id'), 'pni'], "in the network's read too, with the id to answer");
   ev(`TUBES.call('act',{action:'txAsk',args:{id:'${req.id}',yes:true}})`);
-  assert.equal(ev(`ixSessions('fra').has('${id}')`), true, 'and answers it');
+  assert.equal(ev(`S.pni.some(p=>p.net==='${id}')`), true, 'and answers it');
   assert.equal(ev('dealsTab()').includes('data-act="txAsk"'), false);
   // A classic game: no requests, whatever a save claims.
   ev(`S.tx.ask=[{id:'x',net:'${id}',k:'peer',city:'fra',exp:S.day+9,g:1,r:0}];S.rules.mods=[];compute()`);

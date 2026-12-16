@@ -31,6 +31,7 @@ function taHome(cs){const mo=cs.reduce((a,b)=>a+bizMo(b),0),g=cs.reduce((a,b)=>a
   h+=taCuts();// sellers cutting their price against you (47-price-cuts.js)
   h+=`<div class="panel2 ta-pol"><h3>🤝 ${tr('common.peering_policy')}: ${tr(PPOL_N[p])}${p==='selective'?` · ${txBarL(S.tx.bar)}`:''}</h3>${ppolPick(true)}</div>`;
   h+=taDisputes();// 94-dashboard/57-ta-disputes.js
+  h+=taPeering();// what peering earns, and who the policy declined (57-ta-peering.js)
   return h;}
 // ---------- Customers ----------
 function taCust(cs){if(!cs.length)return `<div class="bz-empty"><div class="bz-ei" aria-hidden="true">🚇</div><h3>${tr('transit_authority.none_t')}</h3><p>${tr('transit_authority.none_d')}</p><div class="btns" style="justify-content:center">${btn(tr('transit_authority.tab_where'),'taTab',{t:'where'},'ghost')}</div></div>`;
