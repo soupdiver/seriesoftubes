@@ -33,21 +33,30 @@ function apiAdvanceStart(days){
   if(apiModalOpen()&&!apiPlayerWin())apiFail('A window is open. Answer it first (screen, click, or act closeModal), the game does not run days behind it.');
   API_SHEET=null;
   apiTake();
-  return {days:Math.max(1,Math.min(3650,Math.floor(+days)||1)),start:S.day,cash:S.cash,inc:S.inc.map(i=>i.id),times:[],ran:0,stop:null};}
+  return {days:Math.max(1,Math.min(3650,Math.floor(+days)||1)),start:S.day,cash:S.cash,inc:S.inc.map(i=>i.id),times:[],ran:0,stop:null,cut:apiCutOff()};}
+// Your POPs with no live link to home (the part of the network home is in): a day that adds one stops the run, so a
+// cut that strands a POP and its customers is seen the day it happens, not after they have cancelled.
+function apiCutOff(){const out=new Set();if(!S.home||!popUp(S.home))return out;const rem=remoteCities(),ok=c=>popUp(c)||rem.includes(c),adj=new Map(),put=(u,v)=>{const L=adj.get(u);if(L)L.push(v);else adj.set(u,[v]);};
+  for(const l of lpAll())if(!linkDown(l)&&ok(l.a)&&ok(l.b)){put(l.a,l.b);put(l.b,l.a);}
+  const seen=new Set([S.home]),q=[S.home];for(let h=0;h<q.length;h++)for(const v of adj.get(q[h])||[])if(!seen.has(v)){seen.add(v);q.push(v);}
+  for(const c in S.pops)if(popUp(c)&&!seen.has(c))out.add(c);return out;}
 // One day of the run; false once it is over.
 function apiAdvanceDay(a){
   if(a.ran>=a.days)return false;
   if(S.lost){a.stop='bankrupt';return false;}
-  const t=performance.now();
+  const t=performance.now(),inc=new Set(S.inc.map(i=>i.id));
   dayTick();
   a.times.push({day:S.day,ms:apiR1(performance.now()-t)});a.ran++;
+  const cut=apiCutOff(),fresh=[...cut].filter(c=>!a.cut.has(c));a.cut=cut;
+  if(fresh.length)a.cutOff={date:dateStr(S.day),pops:fresh.map(apiCityName),incidents:S.inc.filter(i=>!inc.has(i.id)).map(apiIncText)};
   if(apiModalOpen()&&!apiPlayerWin()){a.stop='a window opened';return false;}
+  if(fresh.length){a.stop='a POP is cut off';return false;}
   return a.ran<a.days;}
 function apiAdvanceEnd(a){
   renderAll();
   const total=a.times.reduce((x,t)=>x+t.ms,0),out=apiSince({day:a.start,cash:a.cash,inc:a.inc},apiTake());
   if(a.stop!=='a window opened'){delete out.decision;delete out.screen;}
-  return {from:out.from,to:out.to,daysRun:a.ran,stoppedBecause:a.stop,cash:out.cash,cashChange:out.cashChange,newIncidents:out.newIncidents,log:out.log,toasts:out.toasts,
+  return {from:out.from,to:out.to,daysRun:a.ran,stoppedBecause:a.stop,...(a.cutOff?{cutOff:a.cutOff}:{}),cash:out.cash,cashChange:out.cashChange,newIncidents:out.newIncidents,log:out.log,toasts:out.toasts,
     timing:{totalMs:apiR1(total),perDayMs:apiR1(total/(a.ran||1)),slowestDays:a.times.slice().sort((x,y)=>y.ms-x.ms).slice(0,5).map(x=>({date:dateStr(x.day),ms:x.ms}))},
     ...(out.decision?{decision:out.decision,screen:out.screen}:{})};}
 function apiAdvance(days){const a=apiAdvanceStart(days);while(apiAdvanceDay(a));return apiAdvanceEnd(a);}

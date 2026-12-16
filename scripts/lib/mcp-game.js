@@ -159,7 +159,7 @@ const TOOLS = [
   },
   {
     name: 'advance', modes: BOTH,
-    description: 'With the agent\'s clock (schema mode.clock "agent"): run the game forward day by day, as the game loop does. Stops early when a window opens (then read it with screen and answer it with click or act; decision says when it is a question with options) or the network goes bankrupt. Returns what happened: log, toasts, new incidents, cash, and how long each simulated day took. With a running clock it is an error: use wait.',
+    description: 'With the agent\'s clock (schema mode.clock "agent"): run the game forward day by day, as the game loop does. Stops early when a window opens (then read it with screen and answer it with click or act; decision says when it is a question with options), the network goes bankrupt, or a day leaves one of your POPs with no live link to the rest of your network (stoppedBecause "a POP is cut off", and cutOff names the POPs and that day\'s incidents). Returns what happened: log, toasts, new incidents, cash, and how long each simulated day took. With a running clock it is an error: use wait.',
     inputSchema: obj({ days: num('Days to run, 1 to 3650. Default 1.') }),
     run: page('advance'),
   },
@@ -201,7 +201,7 @@ const TOOLS = [
   },
   {
     name: 'hot_spots', modes: BOTH,
-    description: 'Where it hurts: the fullest links, transit ports and PNIs, the transit bill by carrier, and the networks with the most traffic still over transit, each with the cheapest way to peer with it.',
+    description: 'Where it hurts: the fullest links, transit ports and PNIs, the transit bill by carrier, and the networks with the most traffic still over transit, each with the cheapest way to peer with it, and the single links (singleLinks): each link or trench whose one cut alone would cut POPs off from home, with the business customers, their revenue a month and the broadband behind it.',
     inputSchema: obj({ limit: num('How many of each, default 10.') }),
     run: page('hot_spots'),
   },

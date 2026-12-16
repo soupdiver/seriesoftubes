@@ -940,6 +940,42 @@ test('new_game takes your own ASN and the sandbox chaos dial', () => {
   assert.deepEqual(s.errors(), []);
 });
 
+test('advance stops on the day a cut leaves a POP with no link to the rest, and not when a second path is left', () => {
+  const s = createSession(), T = tools(s), ev = (x) => s.game.ev(x);
+  T('new_game', { city: 'fra', seed: 7 });
+  ev('S.cash=1e8');
+  act(T, 'buyTransit', { city: 'fra', net: 'cog', tier: 1 });
+  act(T, 'buildLink', { a: 'fra', b: 'ams', tier: 1 });
+  // The next failure, three days out, is a cut: of the only link there is.
+  const cutIn3 = "S.nextEvent=1e9;S.nextFail=S.day+3;";
+  ev(cutIn3 + "const f0=failureRun;failureRun=function*(){return yield* f0('cut');}");
+  const r = T('advance', { days: 10 });
+  assert.deepEqual([r.daysRun, r.stoppedBecause, r.cutOff.pops], [3, 'a POP is cut off', ['Amsterdam']]);
+  assert.match(r.cutOff.incidents[0], /Frankfurt–Amsterdam/);
+  // Mended, and Brussels joined to both: the next cut leaves a way round.
+  ev('S.links.forEach(l=>l.cut=0);S.inc=[];compute()');
+  act(T, 'buildLink', { a: 'fra', b: 'bru', tier: 1 });
+  act(T, 'buildLink', { a: 'ams', b: 'bru', tier: 1 });
+  ev(cutIn3);
+  const r2 = T('advance', { days: 10 });
+  assert.deepEqual([r2.daysRun, r2.stoppedBecause], [10, null]);
+  assert.equal(ev('S.links.filter(l=>l.cut>S.day).length'), 1, 'one link was cut');
+  assert.deepEqual(s.errors(), []);
+});
+
+test('pniAll keeps the cash floor unless all is set, and its dry run says what it leaves out', () => {
+  const { s, T, ev } = sandbox();
+  const b = JSON.parse(ev("JSON.stringify((b=>({n:b.orders.length,cost:b.cost,one:b.orders[0].cost}))(pniBatch(null,1)))"));
+  ev(`S.cash=${50000 + 3 * b.one + 100}`);
+  const q = act(T, 'pniAll', { net: null, tier: 1 }, true).quote;
+  assert.deepEqual([q.orders, q.leftOutForCashFloor, q.setup], [3, b.n - 3, 3 * b.one]);
+  assert.equal(act(T, 'pniAll', { net: null, tier: 1, all: true }, true).quote.orders, b.n);
+  act(T, 'pniAll', { net: null, tier: 1 });
+  assert.equal(ev('S.cash'), 50100, 'three ordered, the floor kept');
+  assert.equal(ev('S.pni.length'), 3);
+  assert.deepEqual(s.errors(), []);
+});
+
 })();
 
 // ─── mcp-http ──────────────────────────────────────────────────────────────────────────────────────────────────────

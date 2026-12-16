@@ -176,7 +176,10 @@ function apiHotSpots(limit=10){
   const viaTransit=NETS.filter(n=>R.netEg&&R.netEg[n.id]&&R.netEg[n.id].t>0.05).sort((a,b)=>R.netEg[b.id].t-R.netEg[a.id].t).slice(0,limit)
     .map(n=>({id:n.id,network:n.name,overTransitGbps:apiR1(R.netEg[n.id].t),howToPeer:apiText(offTransitHint(n.id,S.home))}));
   const bill={};for(const t of transit)bill[t.carrier]=(bill[t.carrier]||0)+t.billPerMonth;
-  return {links:top(links),transitPorts:top(transit),pnis:top(pnis),transitBillByCarrier:bill,biggestTrafficStillOnTransit:viaTransit};}
+  // Links that alone hold POPs with customers or broadband on them: one cut there cuts those POPs off.
+  const singleLinks=spofList().slice(0,limit).map(x=>({link:apiText(spofName(x)),id:S.links.includes(x.l)?x.l.id:undefined,cutsOff:x.pops.map(apiCityName),
+    businessCustomers:x.h.n,businessPerMonth:Math.round(x.h.mo),broadbandGbps:apiR1(x.h.g)}));
+  return {links:top(links),transitPorts:top(transit),pnis:top(pnis),transitBillByCarrier:bill,biggestTrafficStillOnTransit:viaTransit,singleLinks};}
 
 /* ---------- the contract: commands, arguments, reference tables, raw state ---------- */
 const apiDenied=name=>own(API_DENY,name)?API_WHY[API_DENY[name]]:null;

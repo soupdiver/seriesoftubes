@@ -5,7 +5,7 @@ function pniQuote(city,net,tier,reserved=0,at=null){tier=+tier;const g1=tier===-
   const ex=at?at.ex(city,net):S.pni.find(p=>p.city===city&&p.net===net),used=at?at.used:portsUsed;
   if(ex&&(g1||!pniOn(ex)||ex.up||(!(ex.g1&&tier===0)&&tier<=ex.tier)))return null;
   const cost=g1?PNI_G1_COST:(1500+PORT[tier].setup/2)*(ex&&ex.n||1),slots=ex?(PORT_SLOT(tier)-PORT_SLOT(ex.tier))*(ex.n||1):PORT_SLOT(tier);
-  let why='';if(!portOk(city,tier))why=tr('actions.your_router_can_t_take_a',{port:PORT[tier].n});
+  let why='';if(!portOk(city,tier))why=tr('actions.your_router_can_t_take_a',{port:PORT[tier].n,city:esc(CITY[city].name)});
   // A network is a customer or a peer, never both.
   else if(txOn()&&txCust(net))why=tr('pni_orders.net_is_your_transit_customer',{net:esc(NET[net].name)});
   else{const r=peerOk(net,'pni',city);if(!r.ok)why=tr('sites_peering_caches.net_declined_the_pni_why',{net:esc(NET[net].name),why:esc(r.why)});
@@ -35,5 +35,12 @@ function* pniBatchRun(net,tier){tier=+tier;const all=net===null;if(!S||(!all&&!i
   let nn=0;for(const n of all?NETS:[NET[net]]){if(++nn%16===0)yield;for(const city of n.pops){if(!S.pops[city])continue;shared.push(city);
     // Each network at its own minimum: asking everyone for 10G orders 100G from those that start at 100G.
     const q=pniQuote(city,n.id,all&&tier>=0?Math.max(tier,pniMin(n.id)):tier,reserved[city]||0,at);if(!q){kept++;continue;}if(q.why){blocked.push(q);continue;}orders.push(q);if(q.tier>tier&&!q.g1)raised++;cost+=q.cost;reserved[city]=(reserved[city]||0)+q.slots;
-    mo+=pniMo({net:n.id,tier:q.tier,g1:q.g1,n:q.ex&&q.ex.n},0)-(q.ex?pniMo(q.ex,0):0);}}
+    q.mo=pniMo({net:n.id,tier:q.tier,g1:q.g1,n:q.ex&&q.ex.n},0)-(q.ex?pniMo(q.ex,0):0);mo+=q.mo;}}
   return {shared,orders,blocked,kept,cost,mo,raised};}
+/* The bulk sheet keeps the cash floor the NOC sets (S.ops.floor, there with or without an intern): the most traffic
+   first, and by default only as many orders as leave cash above it. A hand order may still go under it (all). */
+const cashFloor=()=>S.ops?S.ops.floor:50000;
+function pniFit(b){const w=new Map(),v=q=>{let x=w.get(q);if(x===undefined)w.set(q,x=pniWant(q.city,q.net));return x;};
+  const all=b.orders.slice().sort((x,y)=>v(y)-v(x)),fit=[],room=S.cash-cashFloor();let cost=0,mo=0;
+  for(const q of all){if(cost+q.cost>room)break;fit.push(q);cost+=q.cost;mo+=q.mo;}
+  return {all,fit,cost,mo,left:all.length-fit.length};}

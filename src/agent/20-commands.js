@@ -99,7 +99,7 @@ const API_CMD={
   doc:'Add or remove the upstream DDoS-scrubbing add-on. Monthly.'},
 /* ---------- exchanges ---------- */
  buyIx:{args:[['city','ixId'],['tier','portTier'],['signed','boolean',false]],decides:true,
-  quote:a=>({setup:ixPortMo(a.city,a.tier),monthly:ixPortMo(a.city,a.tier),blocked:[portOk(ixCity(a.city),a.tier)?'':tr('actions.your_router_can_t_take_a',{port:PORT[a.tier].n})].filter(Boolean)}),
+  quote:a=>({setup:ixPortMo(a.city,a.tier),monthly:ixPortMo(a.city,a.tier),blocked:[portOk(ixCity(a.city),a.tier)?'':tr('actions.your_router_can_t_take_a',{port:PORT[a.tier].n,city:CITY[ixCity(a.city)].name})].filter(Boolean)}),
   doc:'Take a port on an internet exchange. Monthly. At a De-Kicks exchange the first order returns a personalised quote to answer. A remote port (no POP) is possible at 10G over a fabric.'},
  lagIx:{args:[['city','ixId'],['d','step']],watch:['ixn'],
   doc:'Add or remove one LAG member on an IX port. Not on your own exchange.'},
@@ -125,7 +125,7 @@ const API_CMD={
  pni:{args:[['city','cityId'],['net','netId'],['tier','pniTier']],
   quote:a=>{const t=a.tier===-1?0:a.tier,ex=S.pni.find(p=>p.city===a.city&&p.net===a.net),r=peerOk(a.net,'pni',a.city);
    return {setup:a.tier===-1?PNI_G1_COST:(1500+PORT[t].setup/2)*((ex&&ex.n)||1),monthly:(a.tier===-1?Math.round(PORT[0].pni/2):PORT[t].pni)*((ex&&ex.n)||1),days:pniLead(a.net),
-     blocked:[r.ok?'':r.why,portOk(a.city,t)?'':tr('actions.your_router_can_t_take_a',{port:PORT[t].n}),
+     blocked:[r.ok?'':r.why,portOk(a.city,t)?'':tr('actions.your_router_can_t_take_a',{port:PORT[t].n,city:CITY[a.city].name}),
        a.tier!==-1&&a.tier<pniMin(a.net)?tr('sites_peering_caches.net_does_not_do_port_pnis',{net:NET[a.net].name,port:PORT[t].n}):''].filter(Boolean)};},
   doc:'Order a private interconnect. tier:-1 asks for the 1G courtesy PNI where a network offers one. Takes weeks to months; an existing PNI is augmented instead.'},
  pniChase:{args:[['id','entityId']],watch:['pni.#id'],
@@ -456,7 +456,7 @@ const API_CMD={
  opsParam:{args:[['k','opsKey'],['p','string'],['v','string',false]],watch:['ops'],
    doc:'Step one of a standing order\'s settings to its next value (the provider to prefer, the port size to order, the load ceiling…). With v (a position in the list the sheet shows, 0 first) it picks that value instead, such as the model to standardize routers on.'},
  opsCap:{args:[['k','opsKey'],['v','string',false]],watch:['ops'],
-   doc:'Step the monthly budget of an order that has one: 10k, 50k, 250k, 1M, 5M, no limit (the launch order: 100M, 250M, 1B, 5B, no limit). With v (a position in that list, 0 first) it picks that one.'},
+   doc:'Step the monthly budget of an order that has one: 10k, 50k, 250k, 1M, 5M, no limit (the launch order: 100M, 250M, 1B, 5B, no limit). The router order\'s list starts with auto, its default: $250k, or the dearest single swap or added router it would do, so one always fits. With v (a position in that list, 0 first) it picks that one.'},
  opsFloor:{args:[['v','string',false]],watch:['ops'],
    doc:'Step the floor under your cash that the intern keeps clear when paying for jobs: 0, 50k, 250k, 1M, 5M. With v (a position in that list, 0 first) it picks that one.'},
  opsPop:{args:[['k','opsPopKind'],['city','cityId']],watch:['ops'],
@@ -496,10 +496,11 @@ const API_CMD={
  pstSwap:{args:[['who','pstWho']],watch:['pst'],doc:'Put another pie specialist (dir, reg or cmp) in place of the one you have, at the same salary.'},
  pstFire:{args:[],confirm:'double',watch:['pst'],doc:'Let the pie specialist go. Booked launches still fly; the intern takes the launch order back and landing rights are yours again.'},
 /* ---------- the bulk PNI order ---------- */
- pniAll:{args:[['net','pniAllNet'],['tier','pniTier']],
-   quote:a=>{const b=pniBatch(a.net,a.tier);return b?{setup:b.cost,monthly:b.mo,blocked:(b.blocked||[]).map(q=>q.why).filter(Boolean)}:{};},
+ pniAll:{args:[['net','pniAllNet'],['tier','pniTier'],['all','boolean',false]],
+   quote:a=>{const b=pniBatch(a.net,a.tier);if(!b)return {};const f=pniFit(b),x=a.all?{cost:b.cost,mo:b.mo,n:b.orders.length}:{cost:f.cost,mo:f.mo,n:f.fit.length};
+     return {setup:x.cost,monthly:x.mo,orders:x.n,...(a.all?{}:{leftOutForCashFloor:f.left}),blocked:(b.blocked||[]).map(q=>q.why).filter(Boolean)};},
    watch:['pni'],
-   doc:'Order PNIs with one network (net) or every network (net:null) at all shared POPs: missing connections are added, smaller ones upgraded, each at its own minimum size. The quote is the batch total, lead times as for one PNI.'},
+   doc:'Order PNIs with one network (net) or every network (net:null) at all shared POPs: missing connections are added, smaller ones upgraded, each at its own minimum size, the most traffic first. Without all it orders only as many as keep your cash above the floor set in the standing orders (opsFloor, $50k unless changed; leftOutForCashFloor says how many it leaves out); all:true orders every one. The quote is what it would order, lead times as for one PNI.'},
 /* ---------- backbone technology ---------- */
  coreUp:{args:[],watch:['core'],
    quote:a=>{const n=S&&S.core?S.core.lv+1:1;return n<=4?{setup:CORE_COST[n],blocked:[(lvl()||1)<CORE_REQ[n]?tr('core.needs_customer_level_n',{n:CORE_REQ[n]}):''].filter(Boolean)}:{};},
