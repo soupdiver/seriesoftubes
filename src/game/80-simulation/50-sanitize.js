@@ -1,11 +1,15 @@
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-const isCity=c=>typeof c==='string'&&own(CITY,c),isIx=x=>typeof x==='string'&&(own(CITY,x)||own(XIXM,x)),isNet=n=>typeof n==='string'&&own(NET,n);
+const isCity=c=>typeof c==='string'&&own(CITY,c),isIx=x=>typeof x==='string'&&(own(CITY,x)||own(XIXM,x)||ixMe(x)),isNet=n=>typeof n==='string'&&own(NET,n);
+/* Your exchange next to a city's public one (Wholesale, openspec v2 design §15): city~me. IXWS: whether the save that
+   sanitize() repairs is Wholesale, while it does; otherwise the game's own. */
+let IXWS=null;
+const ixMe=x=>x.endsWith('~me')&&(IXWS??txOn())&&(c=>own(CITY,c)&&!!CITY[c].ix&&!CITY[c].cn)(x.slice(0,-3));
 const num=(v,d=0)=>{v=+v;return Number.isFinite(v)?v:d;},int=(v,lo,hi,d)=>{v=Math.round(num(v,d));return Math.min(hi,Math.max(lo,v));};
 /* Saves come from localStorage or from imported files, so treat them as untrusted: fill in anything
    missing, drop references to cities, networks or types that do not exist, and force numbers to be numbers. */
 function sanitize(s){
   // A puzzle is never saved; a save that says otherwise is played as a normal game.
-  if(s.mode==='puzzle')s.mode='normal';delete s.pz;
+  if(s.mode==='puzzle')s.mode='normal';delete s.pz;IXWS=txSaveOn(s);
   const arr=k=>{if(!Array.isArray(s[k]))s[k]=[];},obj=k=>{if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))s[k]={};};
   ['links','nni','transit','pni','caches','biz','offers','inc','usedNames','loans','loanOffers','hist','log'].forEach(arr);
   ['pops','ixp','rs','peers','myIx','done','ev','stats','ixn','ixPref','ixSite','confReg','ach','pairMet'].forEach(obj);
@@ -48,13 +52,13 @@ function sanitize(s){
    if(sh&&typeof sh==='object'&&own(HW_SHOCK,sh.k))o.shock={k:sh.k,until:num(sh.until,0),mul:clamp(num(sh.mul,1),1,2)};
    if(lk&&typeof lk==='object')o.lock={until:num(lk.until,0),mul:clamp(num(lk.mul,1),1,HW_CAP)};s.hw=o;}
   // 2.0 replaced the peering inbox with the peering desk: keep the policy, drop the mail, max-prefix state and the AI.
-  {const I=s.inbox&&typeof s.inbox==='object'&&!Array.isArray(s.inbox)?s.inbox:{},pol=s.ppol!==undefined?s.ppol:I.pol;s.ppol=PPOL.includes(pol)?pol:'open';delete s.inbox;
+  {const I=s.inbox&&typeof s.inbox==='object'&&!Array.isArray(s.inbox)?s.inbox:{},pol=s.ppol!==undefined?s.ppol:I.pol;s.ppol=PPOL.includes(pol)?pol:pol==='mine'?(IXWS?'mine':'selective'):'open';delete s.inbox;
    // sn: the week's snubs, {net, ix: [exchanges], until}, one per network (absent while there is none).
    const snOk=L=>{const o=[];for(const e of Array.isArray(L)?L:[])if(e&&typeof e==='object'&&isNet(e.net)&&!o.some(y=>y.net===e.net)){const ix=[...new Set((Array.isArray(e.ix)?e.ix:[]).filter(isIx))].slice(0,PDESK_SN_IX);if(ix.length)o.push({net:e.net,ix,until:int(e.until,0,1e7,0)});}return o.slice(0,PDESK_SN);};
    const wk=(x,rep)=>{if(!x||typeof x!=='object'||Array.isArray(x))return null;const o={w:int(x.w,0,1e7,0),a:int(x.a,0,1e5,0),d:int(x.d,0,1e5,0),ix:[...new Set((Array.isArray(x.ix)?x.ix:[]).filter(isIx))].slice(0,PDESK_IX)},sn=snOk(x.sn);if(sn.length)o.sn=sn;if(rep)o.p=PPOL.includes(x.p)?x.p:'open';return o;};
    s.pdesk=wk(s.pdesk);s.pdeskRep=wk(s.pdeskRep,1);}
   // Networks that found your traffic big enough (70-sold-out.js): older saves have none, and the next day fills it in.
-  {const o=s.peerHeld,H={};if(o&&typeof o==='object'&&!Array.isArray(o))for(const k in o){const [id,v]=k.split(':');if(o[k]&&isNet(id)&&(v==='ix'||v==='pni'))H[id+':'+v]=1;}s.peerHeld=H;}
+  {const o=s.peerHeld,H={};if(o&&typeof o==='object'&&!Array.isArray(o))for(const k in o){const [id,v]=k.split(':');if(o[k]&&isNet(id)&&(v==='ix'||v==='pni'))H[id+':'+v]=1;else if(o[k]&&(k==='club'||k==='t2'))H[k]=1;}s.peerHeld=H;}
   {const sp={};if(s.spares&&typeof s.spares==='object')for(const k in s.spares)if(own(OPT,k)){const v=Math.floor(+s.spares[k]);if(v>0)sp[k]=Math.min(999,v);}s.spares=sp;}
   /* Subsea glass has no regen sites, consortium seats included (older saves could buy some on a seat). Clear them, and send
      any optic that cannot reach end to end without them back to the spares shelf, so nothing paid for is lost. */
@@ -67,7 +71,7 @@ function sanitize(s){
   for(const k of ['rs','ixn','ixPref','ixSite'])for(const c of Object.keys(s[k]))if(!isIx(c))delete s[k][c];if(s.ixCut&&typeof s.ixCut==='object'){for(const c of Object.keys(s.ixCut))if(!isIx(c))delete s.ixCut[c];else s.ixCut[c]=Math.min(1,Math.max(0.6,num(s.ixCut[c],1)));}else delete s.ixCut;
   for(const c of Object.keys(s.ixn))s.ixn[c]=lag(s.ixn[c]);for(const c of Object.keys(s.ixSite))if(!['a','b','ab'].includes(s.ixSite[c]))s.ixSite[c]='a';
   for(const k of Object.keys(s.peers)){const [n,c]=k.split('@');if(!isNet(n)||!isIx(c))delete s.peers[k];}
-  for(const c of Object.keys(s.myIx)){const m=s.myIx[c];if(!isCity(c)||!m||typeof m!=='object'){delete s.myIx[c];continue;}m.members=Array.isArray(m.members)?m.members.filter(isNet):[];m.name=String(m.name||tr('common.your_ix')).slice(0,40);m.next=num(m.next,s.day);m.fab=int(m.fab,0,MYIX_FAB.length-1,0);}
+  for(const c of Object.keys(s.myIx)){const m=s.myIx[c];if(!isCity(c)&&!ixMe(c)||!m||typeof m!=='object'){delete s.myIx[c];continue;}m.members=Array.isArray(m.members)?m.members.filter(isNet):[];m.name=String(m.name||tr('common.your_ix')).slice(0,40);m.next=num(m.next,s.day);m.fab=int(m.fab,0,MYIX_FAB.length-1,0);}
   const okBiz=b=>b&&own(BIZ_T,b.type)&&(!BIZ_T[b.type].nni||own(FAB,b.prov))&&isCity(b.city)&&(!b.city2||isCity(b.city2))&&(!b.sites||Array.isArray(b.sites)&&b.sites.every(isCity));
   const fixBiz=b=>{b.id=sid(b.id);b.name=String(b.name||tr('common.customer')).slice(0,80);b.bw=num(b.bw,1);b.rate=num(b.rate,0);if(b.fee!==undefined)b.fee=num(b.fee,0);if(b.start!==undefined)b.start=num(b.start,0);if(b.dur!==undefined)b.dur=num(b.dur,1);if(b.slots!==undefined)b.slots=num(b.slots,0);if(b.what!==undefined)b.what=String(b.what).slice(0,200);if(b.broker!==undefined)b.broker=!!b.broker;if(!Array.isArray(b.reqs))b.reqs=[];b.reqs=b.reqs.filter(r=>own(REQS,r));if(b.mood!==undefined)b.mood=num(b.mood,100);if(b.pm!==undefined)b.pm=num(b.pm,b.mood||100);if(b.exp!==undefined)b.exp=num(b.exp,0);if(b.latMax!=null)b.latMax=num(b.latMax,10);if(b.route&&!own(RT,b.route))b.route='normal';if(b.p!==undefined)b.p=Array.isArray(b.p)?[...new Set(b.p.filter(x=>typeof x==='string'&&own(CLOUD_PRODUCTS,x)))]:[];if(b.ck!==undefined&&!own(CLOUD_TENANTS,b.ck))b.ck='startup';if(b.rg!==undefined&&!isCity(b.rg))delete b.rg;if(b.due!==undefined)b.due=num(b.due,0);if(b.win!==undefined)b.win=num(b.win,180);if(b.live!==undefined)b.live=!!b.live;if(b.link!==undefined&&typeof b.link!=='string')delete b.link;if(b.pin!==undefined){const p=b.pin;if(!Array.isArray(p)||p.length<2||p.length>64||!p.every(isCity)||new Set(p).size!==p.length||!BIZ_T[b.type].l2||b.sites||p[0]!==b.city||p[p.length-1]!==b.city2)delete b.pin;}return b;};
   {const ids=new Map(s.links.map(l=>[l.id,l]));s.biz=s.biz.filter(okBiz).map(b=>clFix(s,unpackBiz(fixBiz(b),ids)));}s.offers=s.offers.filter(okBiz).map(fixBiz);txBizFix(s);
@@ -169,7 +173,7 @@ function sanitize(s){
   fedSanitize(s);// multiplayer: null unless this save joined (60-features/86-fed-state.js)
   fedpSanitize(s);// other players' networks and this one's published terms (60-features/89-fedplay-*.js)
   if(s.te){if(typeof s.te!=='object')s.te=null;else{s.te.on=!!s.te.on;s.te.l2=s.te.l2===true;s.te.script=typeof s.te.script==='string'?s.te.script.slice(0,4000):'';}}
-  return s;}
+  IXWS=null;return s;}
 function migrate(s){sanitize(s);
   // Older saves have one contract per broker sale: fold a carrier's alien waves on one fiber into one contract.
   {const one=new Map();s.biz=s.biz.filter(b=>{if(b.type!=='wwave')return true;const k=b.link+'|'+b.name,a=one.get(k);if(!a){one.set(k,b);return true;}

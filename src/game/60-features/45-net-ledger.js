@@ -37,10 +37,11 @@ const txNotice=id=>{const e=txOn()&&S.tx.m[id];return e&&e.ga>S.day?e:null;};
 const TX_GRUDGE=0.2;
 const thrIn=id=>txLoyal(id)+txPers(id).loy-txMd(id)/400+(txGrudge(id)?TX_GRUDGE:0);
 const thrOut=id=>txLoyal(id)+txPers(id).loy+txMd(id)/400-(txGrudge(id)?TX_GRUDGE:0);
-// Change one network's entry; one with nothing left in it (mood 0, every day past, its last signing a year ago) is dropped.
+// Change one network's entry; one with nothing left in it (mood 0, every day past, its last signing a year ago, no
+// settlement either way) is dropped.
 function txMSet(id,f){const M=S.tx.m,e=M[id]||{md:0},d=S.day;f(e);
   if(!(e.gu>d)){delete e.gu;delete e.gw;delete e.ga;}if(!(e.na>d))delete e.na;if(!(d-e.sg<TX_WAR_HOLD))delete e.sg;
-  if(e.md||e.gu||e.na||'sg' in e)M[id]=e;else delete M[id];return e;}
+  if(e.md||e.gu||e.na||'sg' in e||e.sx||e.rs)M[id]=e;else delete M[id];return e;}
 // An event from TX_MOOD (times mul), clamped to ±100. Returns the new mood.
 function txMood(id,ev,mul=1){if(!txOn()||!NET[id]||!own(TX_MOOD,ev))return txMd(id);
   return txMSet(id,e=>{e.md=clamp(Math.round(e.md+TX_MOOD[ev]*mul),-100,100);}).md;}

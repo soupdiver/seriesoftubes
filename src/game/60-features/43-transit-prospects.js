@@ -9,8 +9,8 @@ const TX_STEP=[10,20,40,100,200,400,800,1600],TX_CAPS=[400,800,1600],TX_SF=0.95,
 // The made-up kinds named networks replace in a Wholesale game, taken out of the offer bag (spawnOffer()) there only.
 const TX_GONE=['isp','provedor'];
 const txDrop=a=>{if(txOn())for(let i=a.length;i--;)if(TX_GONE.includes(a[i]))a.splice(i,1);};
-// A kind this game can have: transit customers (flag net) only in a Wholesale game.
-const bizKindOn=t=>!BIZ_T[t].net||txOn();
+// A kind this game can have: transit customers (flag net) and Tier 1 tenders (flag t1) only in a Wholesale game.
+const bizKindOn=t=>!(BIZ_T[t].net||BIZ_T[t].t1)||txOn();
 // The open offers the classic cap counts: transit prospects are a list of their own beside them.
 const ofN=()=>S.offers.reduce((a,o)=>a+(o.type!=='tcust'),0);
 // Behind a border that hands traffic over only at gateways.
