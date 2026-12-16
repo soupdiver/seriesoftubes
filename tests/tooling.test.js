@@ -940,6 +940,19 @@ test('new_game takes your own ASN and the sandbox chaos dial', () => {
   assert.deepEqual(s.errors(), []);
 });
 
+test('pniAll keeps the cash floor unless all is set, and its dry run says what it leaves out', () => {
+  const { s, T, ev } = sandbox();
+  const b = JSON.parse(ev("JSON.stringify((b=>({n:b.orders.length,cost:b.cost,one:b.orders[0].cost}))(pniBatch(null,1)))"));
+  ev(`S.cash=${50000 + 3 * b.one + 100}`);
+  const q = act(T, 'pniAll', { net: null, tier: 1 }, true).quote;
+  assert.deepEqual([q.orders, q.leftOutForCashFloor, q.setup], [3, b.n - 3, 3 * b.one]);
+  assert.equal(act(T, 'pniAll', { net: null, tier: 1, all: true }, true).quote.orders, b.n);
+  act(T, 'pniAll', { net: null, tier: 1 });
+  assert.equal(ev('S.cash'), 50100, 'three ordered, the floor kept');
+  assert.equal(ev('S.pni.length'), 3);
+  assert.deepEqual(s.errors(), []);
+});
+
 })();
 
 // ─── mcp-http ──────────────────────────────────────────────────────────────────────────────────────────────────────

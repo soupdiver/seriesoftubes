@@ -435,6 +435,33 @@ test('insufficient funds refuse the entire eligible batch and execution rechecks
   assert.deepEqual(errors, []);
   dom.window.close();
 });
+
+test('the bulk order keeps the cash floor with the most traffic first, with no intern; Order all goes under it', () => {
+  const { dom, ev, errors } = load();
+  setup(ev, ['ams', 'lon', 'par']);
+  ev("for(const c of ['fra','ams','lon','par'])ACT.launchBB({city:c});ACT.buyTransit({city:'fra',net:'cog',tier:2});compute()");
+  assert.equal(ev('opsHired()'), false);
+  // Ordering everything would leave $6.6k, under the $50k floor.
+  const b = JSON.parse(ev("JSON.stringify((b=>({n:b.orders.length,cost:b.cost}))(pniBatch(null,1)))"));
+  ev(`S.cash=${b.cost + 6600};ACT.pniAllOpen({net:null})`);
+  const btns = [...dom.window.document.querySelectorAll('#modalCard [data-act="pniAll"]')];
+  assert.equal(btns.length, 2, 'the default keeps the floor, Order all beside it');
+  assert.equal(JSON.parse(btns[1].dataset.args).all, true);
+  const want = "pniWant(q.city,q.net)", key = 'q=>q.city+"|"+q.net';
+  const all = JSON.parse(ev(`JSON.stringify(pniBatch(null,1).orders.map(q=>({k:(${key})(q),w:${want}})))`));
+  ev('ACT.pniAll({net:null,tier:1})');
+  const cash = ev('S.cash'), got = new Set(JSON.parse(ev('JSON.stringify(S.pni.map(p=>p.city+"|"+p.net))')));
+  assert.ok(cash >= 50000 && cash < 50000 + 2250, `stops just above the floor (${cash})`);
+  assert.ok(got.size > 0 && got.size < b.n);
+  const inW = all.filter(x => got.has(x.k)).map(x => x.w), outW = all.filter(x => !got.has(x.k)).map(x => x.w);
+  assert.ok(Math.min(...inW) >= Math.max(...outW), 'the biggest PNIs are the ones ordered');
+  // Order all orders every one that is left, under the floor.
+  ev('ACT.pniAll({net:null,tier:1,all:true})');
+  assert.equal(ev('S.pni.length'), b.n);
+  assert.equal(ev('S.cash'), 6600);
+  assert.deepEqual(errors, []);
+  dom.window.close();
+});
 })();
 
 // ─── pni-list ──────────────────────────────────────────────────────────────────────────────────────────────────────

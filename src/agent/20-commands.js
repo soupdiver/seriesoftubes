@@ -496,10 +496,11 @@ const API_CMD={
  pstSwap:{args:[['who','pstWho']],watch:['pst'],doc:'Put another pie specialist (dir, reg or cmp) in place of the one you have, at the same salary.'},
  pstFire:{args:[],confirm:'double',watch:['pst'],doc:'Let the pie specialist go. Booked launches still fly; the intern takes the launch order back and landing rights are yours again.'},
 /* ---------- the bulk PNI order ---------- */
- pniAll:{args:[['net','pniAllNet'],['tier','pniTier']],
-   quote:a=>{const b=pniBatch(a.net,a.tier);return b?{setup:b.cost,monthly:b.mo,blocked:(b.blocked||[]).map(q=>q.why).filter(Boolean)}:{};},
+ pniAll:{args:[['net','pniAllNet'],['tier','pniTier'],['all','boolean',false]],
+   quote:a=>{const b=pniBatch(a.net,a.tier);if(!b)return {};const f=pniFit(b),x=a.all?{cost:b.cost,mo:b.mo,n:b.orders.length}:{cost:f.cost,mo:f.mo,n:f.fit.length};
+     return {setup:x.cost,monthly:x.mo,orders:x.n,...(a.all?{}:{leftOutForCashFloor:f.left}),blocked:(b.blocked||[]).map(q=>q.why).filter(Boolean)};},
    watch:['pni'],
-   doc:'Order PNIs with one network (net) or every network (net:null) at all shared POPs: missing connections are added, smaller ones upgraded, each at its own minimum size. The quote is the batch total, lead times as for one PNI.'},
+   doc:'Order PNIs with one network (net) or every network (net:null) at all shared POPs: missing connections are added, smaller ones upgraded, each at its own minimum size, the most traffic first. Without all it orders only as many as keep your cash above the floor set in the standing orders (opsFloor, $50k unless changed; leftOutForCashFloor says how many it leaves out); all:true orders every one. The quote is what it would order, lead times as for one PNI.'},
 /* ---------- backbone technology ---------- */
  coreUp:{args:[],watch:['core'],
    quote:a=>{const n=S&&S.core?S.core.lv+1:1;return n<=4?{setup:CORE_COST[n],blocked:[(lvl()||1)<CORE_REQ[n]?tr('core.needs_customer_level_n',{n:CORE_REQ[n]}):''].filter(Boolean)}:{};},
