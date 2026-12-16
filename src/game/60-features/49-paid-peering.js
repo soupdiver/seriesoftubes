@@ -10,8 +10,6 @@
 const TX_PDB=300,TX_PAYBACK=24;
 // A request the policy declines costs a little goodwill (design §21).
 TX_MOOD.auto=-3;
-// What a peered Gbps is worth to a network, times its transit price: the exchange market's TX_PEERV (§17).
-const txPeerV=()=>typeof TX_PEERV==='number'?TX_PEERV:3;
 const txListed=()=>txOn()&&S.tx.pp.pdb>0;
 // A PNI carries traffic: its network is not dark to you and has not stopped using it (q, the day it stopped).
 const txPniUse=p=>!txDark(p.net)&&!(p.q<=S.day);
@@ -35,14 +33,14 @@ const txIxDoor=n=>Object.keys(S.myIx).find(x=>{const m=S.myIx[x],c=ixCity(x);
 function txPniT(n){const t=S.tx.pp.pni;if((t==='paid'||t==='ix')&&!txPpAsked(n))return 'share';return t==='ix'&&!txIxDoor(n)?'share':t;}
 /* The ledger's pp: a PNI on your terms (p: one it has, weighed at your paid level), what it costs the network a month
    (the fee, its part of the PNI's monthly price and of a new one's setup over TX_PAYBACK months) and what it is worth
-   (a peered Gbps at TX_PEERV times what it pays for transit, as far as you send it traffic); g its gain over its bill,
+   (a peered Gbps at TX_PEERV (49-own-exchange-market.js) times what it pays for transit, as far as you send it traffic); g its gain over its bill,
    as the ledger's other gains. null where there is nothing to weigh, and for a Tier 1 asked to pay: it never does. */
 function txPpG(n,L,p){const t=p?(S.tx.pp.pni==='paid'&&txPpAsked(n)?'paid':null):txPniT(n);if(!t||t==='ix'||!L||!(L.pay>0)||!(L.bw>0))return null;
   if(t==='paid'&&n.type==='t1')return null;
   const id=n.id,dem=R.demTo[id]||0;let mo,set=0;
   if(p)mo=(p.g1?Math.round(PORT[0].pni/2):PORT[p.tier].pni)*(p.n||1);
   else{let k=pniMin(id);while(k+1<PORT.length&&portShown(k+1)&&PORT[k].g<dem)k++;mo=PORT[k].pni;set=1500+PORT[k].setup/2;}
-  const sh=t==='paid'?1:t==='free'?0:txAskSh({net:id}),fee=t==='paid'?TX_PNIF[S.tx.pp.pf]:0,cost=fee+sh*(mo+set/TX_PAYBACK),v=L.pay*txPeerV()*Math.min(L.bw,dem);
+  const sh=t==='paid'?1:t==='free'?0:txAskSh({net:id}),fee=t==='paid'?TX_PNIF[S.tx.pp.pf]:0,cost=fee+sh*(mo+set/TX_PAYBACK),v=L.pay*TX_PEERV*Math.min(L.bw,dem);
   return {t,fee,sh,cost,v,g:(v-cost)/(L.pay*L.bw)};}
 // Could it ask for a new PNI with you: its own minimum met in its city, where you have a POP and an exchange port (a
 // request names one), no PNI yet, and it would take one (peerOk()).
@@ -148,7 +146,7 @@ function txPolGo(ch,ok,ta){const v=txPolPrev(ch);if((v.end||v.conf)&&!ok){openMo
   if(ok)closeModal();txPolSet(ch);if(v.back)toast(trn('peering_desk.n_sessions_come_back',v.back),'good');after();if(ok&&ta)taModal();else taRefresh();}
 
 /* ---------- each setting's preview ---------- */
-const txNames=ids=>pdeskList(ids.slice(0,4).map(id=>esc(NET[id].name)))+(ids.length>4?' '+trn('paid_peering.and_n_more',ids.length-4):'');
+const txNames=ids=>{const nm=ids.map(id=>esc(NET[id].name));return nm.length<=4?pdeskList(nm):nm.slice(0,3).join(', ')+' '+trn('paid_peering.and_n_more',nm.length-3);};
 /* Only on my exchange: the networks it leaves without a free path that an exchange of yours could take (sent), how many
    of them would join at its price, and the big ones that would give notice instead; without an exchange of yours, a
    line saying so. */
@@ -158,12 +156,12 @@ function txPrevMine(V,s0){if(ppol()!=='mine')return;const lost=V.ids||[],sent=lo
   const big=lost.filter(id=>{const n=NET[id];if(!n||!txBigPp(n)||!txPushed(n))return false;const L=txLedger(n);if(!L)return false;
     const th=Math.max(0,thrIn(id)),P=txPpCan(n,L)?txPpG(n,L):null;return !(L.g.ix!=null&&L.g.ix>th)&&!(P&&P.g>th);});
   if(big.length){V.kv.push([tr('paid_peering.notice_from'),txNames(big)]);V.conf=true;}}
-/* HOOK for the exchange market (task 9.4, coordinator to wire after merging): how many of these networks would join
-   your exchange at member level mf (ixWouldJoin()). null leaves the line out. */
-const txPrevJoins=(ids,mf)=>null;
-/* HOOK for the exchange market (9.4/9.5): members won and lost at a member level and style, and the month's member income
-   before and after ({won, lost, mo0, mo1}); null leaves the lines out. */
-const txPrevMembers=(mf,ms)=>null;
+// How many of the networks a change sends to your exchanges (ids) would join one at member level mf (the exchange
+// market's ixWouldJoin(), asked with the new settings in place).
+const txPrevJoins=(ids,mf)=>{const j=new Set(Object.keys(S.myIx).flatMap(x=>ixWouldJoin(x,mf)));return ids.filter(id=>j.has(id)).length;};
+// Members won and lost at a member level and style, the month's member income before and after ({won, lost, mo0, mo1},
+// null without an exchange of yours).
+const txPrevMembers=(mf,ms)=>ixPrevMembers(mf,ms);
 function txPrevMy(V,s0){const m=txPrevMembers(S.tx.pp.mf,S.tx.pp.ms);if(!m)return;
   V.kv.push([tr('paid_peering.members_won'),m.won],[tr('paid_peering.members_lost'),m.lost],[tr('paid_peering.member_income'),`${fmt$(m.mo0)} → ${fmt$(m.mo1)}`]);if(m.lost)V.conf=true;}
 /* The PNI setting: the PNIs it re-prices and how many of their networks would pay, stop using them or give notice (named),

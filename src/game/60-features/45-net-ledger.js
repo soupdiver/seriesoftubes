@@ -71,13 +71,14 @@ const txPays=(id,s,c,bw)=>{const st=txStreet(c,bw,id);if(!s)return st;const l=tx
    st the street price; mine your quote, or null where you cannot sell to it (who it is, your level, reach, service,
    room: fit false where all else holds but c has no room for bw); peer what peering with you saves it a month; pni
    whether it peers with you at an exchange in c with traffic for a PNI; sf how well you serve c; g the gain of each
-   option (share of its bill saved; null where there is none). */
+   option (share of its bill saved; null where there is none); ix the best exchange of yours it could join, with its
+   worth, bill and gain (g.ix; 49-own-exchange-market.js). */
 function txLedger(n){const id=n.id,mc=txCity(n),c=mc||n.pops[0];if(!c||!R)return null;
   const bw=txBwAt(n),st=txStreet(c,bw,id),up=txUpAt(n,c),pay=txPays(id,up,c,bw),
     sf=sfOf(R,c),dem=R.demTo[id]||0,sv=Math.min(bw,dem),
     ok=mc&&txKind(n)&&lvl()>=BIZ_T.tcust.lv&&reachSolo()>0.99&&sf>=TX_SF,fit=!ok||txFits(c,bw),mine=ok&&fit?txQuote(c,bw,id):null,
     peer=txPeerFits(n,dem)?sv*pay:0,pni=n.minPni>0&&dem>=n.minPni&&Object.keys(S.ixp).some(x=>ixCity(x)===c&&ixSesHas(x,id));
-  return {c,bw,up,pay,st,mine,fit,peer,pni,sf,g:{tx:mine!=null&&pay>0?1-mine/pay:null,peer:peer>0?sv/bw:null}};}
+  return txLedgerIx(n,{c,bw,up,pay,st,mine,fit,peer,pni,sf,g:{tx:mine!=null&&pay>0?1-mine/pay:null,peer:peer>0?sv/bw:null}});}
 /* Room for more traffic in city c today: what its routers have left, and what its own exits (transit, PNIs, exchanges)
    and the links leaving it have spare. The first hop only: beyond it, the next city's own traffic shows its own room.
    Worked out once per routing and day (a city panel asks for every buyer there). */
