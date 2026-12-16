@@ -18,7 +18,7 @@ const build = ev => ev("S.day=120;S.myIx.nte={name:'Mine',members:['ets','sgt'],
 // Every field milestone 2 adds, as a save from milestone 1 lacks them.
 const strip = s => {
   for (const k of ['pp', 'ixw', 'dl', 'tw', 't1', 'rg', 'ro', 'tb']) delete s.tx[k];
-  for (const m of Object.values(s.myIx)) { delete m.j; delete m.dk; }
+  for (const m of Object.values(s.myIx)) { delete m.j; delete m.lv; delete m.dk; }
   for (const x of s.pni) { delete x.fee; delete x.q; }
   for (const t of s.transit) delete t.tp;
   for (const k of ['club', 't2']) delete s.peerHeld[k];
@@ -78,6 +78,7 @@ test('a damaged save loads repaired: settings, cuts, declines, exchanges, PNIs, 
   s.tx.m = { sgt: { md: -10, sx: -100, rs: 4000, rd: day + 3 }, ctc: { md: 0, sx: 2500.4, sd: day - 9, gu: day + 40, gw: 'rcv' }, lvl: { md: 0, rs: 900 }, vdp: { md: 0, rs: 900 }, ets: { md: 0, sx: 900 } };
   s.myIx['fra~me'].dk = { h: 5, add: [{ n: addon, mo: 99999, d: day }, { n: addon, mo: 500, d: day }, { n: 'Free Lunch', mo: 500, d: day }] };
   s.myIx['fra~me'].j = { ets: -3, sgt: day + 99, gone: 5 };
+  s.myIx['fra~me'].lv = { lvl: day - 10, ets: day - 5, ctc: day - 400, gone: day, cog: day + 3 };
   s.myIx['oos~me'] = { name: 'Nope', members: [], next: day, fab: 0 }; s.ixp['oos~me'] = 1;
   s.pni[0].fee = -50; s.pni[0].q = 'soon';
   s.pni.push({ ...s.pni[0], id: 'p2', fee: 5000.6, q: day + 31 });
@@ -101,6 +102,7 @@ test('a damaged save loads repaired: settings, cuts, declines, exchanges, PNIs, 
   const mine = J(ev, "S.myIx['fra~me']");
   assert.deepEqual(mine.dk, { h: ev('TX_DKH_MAX'), add: [{ n: addon, mo: 1500, d: day }] }, 'a harmonisation over its cap, known add-ons once each');
   assert.deepEqual(mine.j, { ets: 0, sgt: day }, 'join days only for members, none in the future');
+  assert.deepEqual(mine.lv, { lvl: day - 10 }, 'leaving days of the last year, only for known networks that are not members');
   assert.equal(ev("'fra~me' in S.ixp&&isIx('fra~me')"), true, 'your exchange next to a public one stays with its port');
   assert.equal(ev("'oos~me' in S.myIx||'oos~me' in S.ixp"), false, 'one where the city has no public exchange is dropped with its port');
   assert.deepEqual(J(ev, "S.pni.map(x=>[x.id,x.fee,x.q])"), [['p1', null, null], ['p2', 5001, day + 31]], 'a negative fee and a day that is no day dropped');
@@ -116,7 +118,7 @@ test('a damaged save loads repaired: settings, cuts, declines, exchanges, PNIs, 
   assert.equal(ev('S.ppol'), 'selective');
   assert.equal(ev("S.offers.some(o=>o.type==='tender')||S.biz.some(b=>b.type==='tender')"), false, 'no tender in a classic save');
   assert.equal(ev("'fra~me' in S.myIx||'fra~me' in S.ixp||isIx('fra~me')"), false, 'nor an exchange next to a public one');
-  assert.equal(ev("S.pni.some(x=>'fee' in x||'q' in x)||S.transit.some(t=>'tp' in t)||Object.values(S.myIx).some(m=>m.j||m.dk)"), false);
+  assert.equal(ev("S.pni.some(x=>'fee' in x||'q' in x)||S.transit.some(t=>'tp' in t)||Object.values(S.myIx).some(m=>m.j||m.lv||m.dk)"), false);
   assert.equal(ev("bizKindOn('tender')"), false, 'the kind is only for Wholesale games');
   delete s.myIx['fra~me']; delete s.myIx['oos~me'];
   reload(ev, s);
@@ -145,5 +147,251 @@ test("a classic game's seeded year is the same whether or not its save went thro
   assert.deepEqual(a.fp, b.fp);
   assert.ok(new Set(a.fp.map(f => JSON.stringify(JSON.parse(f).slice(1)))).size > 10, 'and a year in which things happen');
   assert.deepEqual(a.tx, a.fresh, 'a classic year writes none of the market\'s state');
+});
+})();
+
+// ─── your own exchange as a market (tasks 9.2, 9.4–9.6) ───────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+const { lit } = require('../scripts/lib/js-literal');
+
+const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
+const reload = (ev, s) => ev(`S=migrate(JSON.parse(${lit(JSON.stringify(s))}));compute()`);
+// A Wholesale game in Frankfurt with broadband, so networks have traffic with you; no events, failures or chaos.
+const start = (ev, mods = ['wholesale']) => ev(`beginGame('IX','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)},chaos:'none'}});if(UI.pendGame)ACT.pitchSkip();closeModal();` +
+  "S.cash=1e12;S.lvl=LEVELS.length;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;S.tut=null;S.pops.fra.rgen=3;ACT.buyTransit({city:'fra',net:'cog',tier:3});ACT.launchBB({city:'fra'});compute()");
+// An exchange of yours in city c (a POP there first) with these members, joined on day j; returns its id.
+const mine = (ev, c, ids, j = 0) => ev(`(()=>{if(!S.pops['${c}'])ACT.buildPop({city:'${c}'});ACT.foundIx({city:'${c}'});const x=myIxAt('${c}'),M=S.myIx[x];` +
+  `M.members=${JSON.stringify(ids)};M.j=Object.fromEntries(M.members.map(id=>[id,${j}]));if(!M.members.length)delete M.j;myIxBust();compute();return x;})()`);
+// Day ticks through network id's next day of the month (it decides on the tick whose day is its slot).
+const toSlot = (ev, id) => ev(`{const k=(TX_SLOT-txH('${id}','slot')%TX_SLOT)%TX_SLOT;do dayTick();while(S.day%TX_SLOT!==k);}`);
+const days = (ev, n) => ev(`for(let i=0;i<${n};i++)dayTick()`);
+// The big content networks, which every exchange would like to have.
+const BIG = ['nfx', 'ggl', 'fbk', 'akm', 'cfl', 'amz'];
+
+test('founding next to Frankfurt\'s public exchange leaves it as it was, a classic game still refuses, and the save keeps both', () => {
+  const { ev, errors } = load();
+  start(ev);
+  ev("ACT.buyIx({city:'fra',tier:1,signed:true});closeModal();ACT.rs({city:'fra'});compute()");
+  const before = () => J(ev, "{m:ixMembers('fra'),port:S.ixp.fra,ses:[...ixSessions('fra')].sort(),use:Math.round(R.useIx.fra||0)}");
+  const was = before();
+  assert.ok(was.ses.length > 3, 'sessions on the public exchange to keep');
+  assert.equal(ev("foundIxWhy('fra')"), '', 'a Wholesale game may open one next to the public exchange');
+  ev("ACT.foundIx({city:'fra'});compute()");
+  assert.deepEqual(J(ev, 'Object.keys(S.myIx)'), ['fra~me']);
+  assert.equal(ev("myIxAt('fra')"), 'fra~me');
+  assert.deepEqual(before(), was, 'the public exchange keeps its members, your port and your sessions there');
+  assert.notEqual(ev("foundIxWhy('fra')"), '', 'one of yours per city');
+  // A month of play (the join loop that crashed on a c~me key, the market, the intern's fabric order), the panels.
+  ev("S.myIx['fra~me'].members=['ets','sgt'];S.myIx['fra~me'].j={ets:S.day,sgt:S.day};myIxBust();myIxCands('fra~me');compute()");
+  days(ev, 31);
+  ev("UI.tab='peer';selectCity('fra')");
+  assert.ok(ev("peerTabHtml('fra').includes(esc(S.myIx['fra~me'].name))&&ixSection('fra').includes(esc(S.myIx['fra~me'].name))"), 'the city panel shows both exchanges');
+  ev('taModal();closeModal();renderDash()');
+  const sv = J(ev, 'packSave(S)'), keep = J(ev, "(({name,members,j})=>({name,members,j}))(S.myIx['fra~me'])");
+  reload(ev, sv);
+  assert.deepEqual(J(ev, "(({name,members,j})=>({name,members,j}))(S.myIx['fra~me'])"), keep);
+  assert.deepEqual(J(ev, "{ixp:S.ixp,pub:ixMembers('fra')}"), { ixp: { fra: 1, 'fra~me': 2 }, pub: was.m }, 'saved and loaded, both exchanges and their members are as they were');
+  assert.deepEqual(errors, []);
+  // A classic game keeps today's rule.
+  const c = load();
+  start(c.ev, []);
+  assert.notEqual(c.ev("foundIxWhy('fra')"), '');
+  c.ev("ACT.foundIx({city:'fra'})");
+  assert.deepEqual(J(c.ev, 'S.myIx'), {}, 'refused, naming the public exchange');
+  assert.deepEqual(c.errors, []);
+});
+
+test('a busier exchange draws a network a quiet one does not, at the same price', () => {
+  const { ev, errors } = load();
+  start(ev);
+  const busy = mine(ev, 'nte', BIG), quiet = mine(ev, 'bio', ['tail0']);
+  // A network both are open to that would pay the busy one's price and not the quiet one's.
+  const n = ev(`(NETS.find(n=>txIxCan(n,'${busy}')&&txIxCan(n,'${quiet}')&&!S.myIx['${busy}'].members.includes(n.id)&&!txAskOf(n.id)&&!S.offers.some(o=>o.net===n.id)&&(L=>txIxIn(txIxGain(n,'${busy}',L),n.id)&&!txIxIn(txIxGain(n,'${quiet}',L),n.id))(txLedger(n)))||{}).id`);
+  assert.ok(n, 'such a network');
+  const g = J(ev, `(L=>[txIxGain(NET['${n}'],'${busy}',L),txIxGain(NET['${n}'],'${quiet}',L)])(txLedger(NET['${n}']))`);
+  assert.ok(g[0].V > g[1].V, 'the busier one is worth more to it');
+  toSlot(ev, n);
+  assert.ok(ev(`S.myIx['${busy}'].members.includes('${n}')`), 'it joins the busy one on its day');
+  assert.ok(!ev(`S.myIx['${quiet}'].members.includes('${n}')`), 'and not the quiet one');
+  assert.equal(ev(`S.myIx['${busy}'].j['${n}']`), ev('S.day'), 'its join day kept');
+  ev('compute()');
+  assert.equal(ev('R.rev.ix'), ev('myIxIncome()'));
+  assert.ok(ev(`myIxBills('${busy}').v['${n}']`) > 0, 'and it pays its bill');
+  assert.deepEqual(errors, []);
+});
+
+test('a network that meets every member on the public exchange, and you there, does not join', () => {
+  const { ev, errors } = load();
+  start(ev);
+  // A city with one public exchange (not DE-KICKS), a port on it with its route server, and an open member there.
+  const c = ev("CITIES.find(c=>c.reg==='EU'&&ixStatic(c.id).length===1&&!isDk(c.id)&&ixMembers(c.id).length>=10).id");
+  ev(`ACT.buildPop({city:'${c}'});ACT.buyIx({city:'${c}',tier:1});ACT.rs({city:'${c}'});compute()`);
+  const n = ev(`ixMembers('${c}').find(id=>NET[id].pol==='open'&&txIxCan(NET[id],'${c}~me')&&ixSesHas('${c}',id))`);
+  assert.ok(n);
+  const x = mine(ev, c, J(ev, `ixMembers('${c}').filter(id=>id!=='${n}'&&NET[id].type!=='t1').slice(0,8)`));
+  assert.equal(x, `${c}~me`);
+  assert.equal(ev(`txIxGain(NET['${n}'],'${x}',txLedger(NET['${n}'])).V`), 0, 'nothing there it does not already have');
+  assert.ok(!J(ev, `ixWouldJoin('${x}',0)`).includes(n), 'not even at the cheapest level');
+  toSlot(ev, n);
+  assert.ok(!ev(`S.myIx['${x}'].members.includes('${n}')`));
+  assert.deepEqual(errors, []);
+});
+
+test('premium raises the bill, and members it is not worth it to leave once their first months (from an older save\'s load) are over', () => {
+  const { ev, errors } = load();
+  start(ev);
+  const x = mine(ev, 'nte', [...BIG, 'ets', 'sgt'], 0);
+  // An older save: no join days. Each member gets the day it is first loaded.
+  const s = J(ev, 'packSave(S)'); for (const m of Object.values(s.myIx)) delete m.j;
+  reload(ev, s);
+  const d0 = ev('S.day'), list = J(ev, `myIxBills('${x}').v`);
+  assert.deepEqual(J(ev, `S.myIx['${x}'].j`), Object.fromEntries(Object.keys(list).map(id => [id, d0])));
+  ev('S.tx.pp.mf=2;compute()');
+  const prem = J(ev, `myIxBills('${x}').v`);
+  for (const id of Object.keys(list)) assert.ok(prem[id] > list[id], `${id} pays more at premium`);
+  const dear = J(ev, `ixWouldLeave('${x}')`);
+  assert.ok(dear.length > 0, 'some find it too dear');
+  days(ev, ev('TX_IXSTAY') - 1);
+  assert.equal(ev(`S.myIx['${x}'].members.length`), Object.keys(list).length, 'nobody leaves in the first months');
+  days(ev, 31);
+  const left = Object.keys(list).filter(id => !ev(`S.myIx['${x}'].members.includes('${id}')`));
+  assert.ok(left.length > 0, 'then they leave');
+  for (const id of left) assert.ok(dear.includes(id), `${id} found it too dear`);
+  assert.ok(ev(`${JSON.stringify(left)}.every(id=>S.log.some(l=>l.t.includes(NET[id].name)))`), 'each with a line in the log');
+  assert.deepEqual(errors, []);
+});
+
+test('a full fabric takes nobody, and says so, until it is upgraded', () => {
+  const { ev, errors } = load();
+  start(ev);
+  ev('TX_IXL[0]=0.01;S.tx.pp.mf=0');// almost free: everybody would come
+  const fill = J(ev, `NETS.filter(n=>txIxCan(n,'nte')&&!${JSON.stringify(BIG)}.includes(n.id)).map(n=>n.id)`);
+  const x = mine(ev, 'nte', [...BIG, ...fill.slice(0, ev('MYIX_FAB[0].max') - BIG.length)], ev('S.day'));
+  assert.equal(ev(`myIxRoom('${x}')`), false);
+  assert.deepEqual(J(ev, `ixWouldJoin('${x}')`), [], 'no room, nobody');
+  assert.ok(ev(`ixBlock('${x}',false).includes(tr('own_ix_market.full'))`), 'the panel says why');
+  days(ev, 30);
+  assert.equal(ev(`S.myIx['${x}'].members.length`), ev('MYIX_FAB[0].max'));
+  ev(`ACT.myIxUp({city:'${x}'})`);
+  assert.ok(J(ev, `ixWouldJoin('${x}')`).length > 0, 'room again: they would come');
+  days(ev, 30);
+  assert.ok(ev(`S.myIx['${x}'].members.length`) > ev('MYIX_FAB[0].max'), 'and they do');
+  assert.deepEqual(errors, []);
+});
+
+test('a classic game\'s exchange draws members as before: by chance, at the flat fee, nobody leaving', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  ev("ACT.buildPop({city:'nte'});ACT.foundIx({city:'nte'});compute()");
+  assert.deepEqual(J(ev, 'Object.keys(S.myIx)'), ['nte']);
+  for (let i = 0; i < 40; i++) ev("S.myIx.nte.next=Math.min(S.myIx.nte.next,S.day+1);dayTick()");
+  const n = ev('S.myIx.nte.members.length');
+  assert.ok(n >= 10, 'members joined day after day');
+  assert.equal(ev('R.rev.ix'), n * ev('MYIX_FEE'));
+  assert.equal(J(ev, "S.myIx.nte.j||null"), null, 'no join days in a classic game');
+  days(ev, 200);
+  assert.ok(ev('S.myIx.nte.members.length') >= n, 'nobody left');
+  assert.deepEqual(errors, []);
+});
+
+test('DE-KICKS style: every bill at least the list bill, the bigger member\'s quote higher, extras on their hashed days, and back to the list', () => {
+  const { ev, errors } = load();
+  start(ev);
+  const x = mine(ev, 'nte', [...BIG, 'ets', 'tail0'], 0);
+  const list = J(ev, `myIxBills('${x}').v`);
+  ev('S.tx.pp.ms="dk";compute()');
+  const dk = J(ev, `myIxBills('${x}').v`);
+  for (const id of Object.keys(list)) assert.ok(dk[id] >= list[id], `${id} pays at least the list bill`);
+  const q = id => ev(`txIxBill('${id}','${x}')/Math.round(TX_IXL[1]*goRate('nte',txIxPort(NET['${id}'])))`);
+  assert.ok(q('nfx') > q('tail0'), 'the bigger member is quoted more over the list');
+  // The exchange's harmonisation day and its first add-on day, from the hashes alone.
+  const hd = ev(`(()=>{const k=txH('${x}','dkh')%365;let d=S.day+1;while(d%365!==k)d++;return d;})()`);
+  const ad = ev(`(()=>{let d=S.day+1;while(txH('${x}|'+d,'dka')%150)d++;return d;})()`);
+  const end = Math.max(hd, ad);
+  let h = null, a = null;
+  ev(`S.myIx['${x}'].j=Object.fromEntries(S.myIx['${x}'].members.map(id=>[id,S.day]))`);// nobody leaves meanwhile
+  while (ev('S.day') < end) {
+    ev(`S.myIx['${x}'].j=Object.fromEntries(S.myIx['${x}'].members.map(id=>[id,S.day]));dayTick()`);
+    const k = J(ev, `S.myIx['${x}'].dk`);
+    if (h === null && k.h > 1) h = ev('S.day');
+    if (a === null && k.add.length) a = ev('S.day');
+  }
+  assert.equal(h, hd, 'harmonised on its own day');
+  assert.equal(a, ad, 'an add-on on its hashed day');
+  assert.ok(J(ev, `S.myIx['${x}'].members.map(id=>txMd(id))`).every(m => m < 0), 'every member\'s mood lower');
+  assert.ok(ev(`myIxBills('${x}').t`) > Object.values(dk).reduce((s, v) => s + v, 0) * 0.99, 'more money per member');
+  ev('S.tx.pp.ms="list"');
+  days(ev, 1);
+  assert.equal(J(ev, `S.myIx['${x}'].dk||null`), null, 'back to the list: the extras are gone');
+  assert.deepEqual(J(ev, `myIxBills('${x}').v`), J(ev, `Object.fromEntries(S.myIx['${x}'].members.map(id=>[id,Math.round(TX_IXL[1]*goRate('nte',txIxPort(NET[id])))]))`));
+  assert.deepEqual(errors, []);
+});
+
+test('DE-KICKS style costs moods: price hunters and touchy members leave before loyal ones', () => {
+  const { ev, errors } = load();
+  start(ev);
+  // Pairs whose own loyalty does not decide it already: a hunter and a touchy network at most as loyal as a loyal one.
+  const [hunt, touchy, loyal] = J(ev, `(()=>{const c=NETS.filter(n=>txIxCan(n,'nte')&&!n.tail),k=p=>c.filter(n=>txPers(n.id).k===p),l=k('loyal').sort((a,b)=>txLoyal(a.id)-txLoyal(b.id)).pop();
+    return [k('hunt').find(n=>txLoyal(n.id)<=txLoyal(l.id)).id,k('touchy').find(n=>txLoyal(n.id)<=txLoyal(l.id)).id,l.id];})()`);
+  const x = mine(ev, 'nte', [hunt, touchy, loyal], -999);
+  ev(`S.tx.pp.ms='dk';S.myIx['${x}'].dk={h:1,add:DK_ADDONS.slice(0,3).map(a=>({n:a[0],mo:300,d:S.day}))};myIxBust()`);
+  // The same worth for all three, falling a little every month: who goes first is down to loyalty and mood.
+  ev(`window.__G=0;const g0=txIxGain;txIxGain=(n,x,L,f)=>{const o=g0(n,x,L,f);return o&&{...o,g:-__G};}`);
+  const out = {};
+  for (let m = 0; m < 40 && Object.keys(out).length < 3; m++) {
+    ev('__G+=0.01');
+    days(ev, 30);
+    for (const id of [hunt, touchy, loyal]) if (!(id in out) && !ev(`S.myIx['${x}'].members.includes('${id}')`)) out[id] = m;
+  }
+  assert.ok(out[hunt] < out[loyal], `the price hunter first (${JSON.stringify(out)})`);
+  assert.ok(out[touchy] < out[loyal], 'the touchy one before the loyal one');
+  assert.ok(ev(`txMd('${loyal}')`) < 0, 'moods fell');
+  assert.deepEqual(errors, []);
+});
+
+test('a public exchange losing members to yours cuts its port price a step, to 30% at most, and eases after a quiet year', () => {
+  const { ev, errors } = load();
+  start(ev);
+  const c = ev("CITIES.find(c=>c.reg==='EU'&&ixStatic(c.id).length===1&&!isDk(c.id)&&ixMembers(c.id).filter(id=>NET[id].type!=='t1').length>=13).id");
+  ev(`ACT.buildPop({city:'${c}'});ACT.buyIx({city:'${c}',tier:1});compute()`);
+  const x = mine(ev, c, []);
+  const nets = J(ev, `ixMembers('${c}').filter(id=>NET[id].type!=='t1').slice(0,13)`);
+  const port = () => ev(`ixPortMo('${c}',1)`), rate = () => ev(`goRate('${c}',1)`), other = () => J(ev, `[goRate('${c==='lys'?'tls':'lys'}',1),ixPortMo('ams',1),goRate('nte',1)].join()`);
+  const p0 = port(), r0 = rate(), o0 = other();
+  const join = id => ev(`myIxJoin(NET['${id}'],'${x}',S.day)`);
+  nets.slice(0, 2).forEach(join);
+  assert.equal(port(), p0, 'two losses: no cut yet');
+  join(nets[2]);
+  assert.deepEqual(J(ev, `S.tx.ixw['${c}']`), { n: 3, d: ev('S.day'), p: 0.1 }, 'the third within a year: a 10% cut');
+  assert.ok(port() < p0 && rate() < r0, 'your port there and the going rate fall');
+  const bill = ev(`myIxBills('${x}').v['${nets[0]}']`);
+  // Leaving and coming back within a year is no new loss.
+  ev(`myIxLeave(NET['${nets[0]}'],'${x}',{V:0,bill:0,pb:1},S.day)`); join(nets[0]);
+  assert.equal(ev(`S.tx.ixw['${c}'].n`), 3, 'a return is no loss');
+  for (const id of nets.slice(3)) join(id);
+  assert.equal(ev(`S.tx.ixw['${c}'].p`), ev('TX_WAR_MAX'), 'thirteen losses: the deepest cut, no deeper');
+  assert.ok(ev(`myIxBills('${x}').v['${nets[0]}']`) < bill, 'members pay less');
+  assert.equal(other(), o0, 'other cities untouched');
+  assert.ok(ev(`ixSection('${c}').includes('📉')`), 'the public exchange\'s panel says so');
+  ev("taModal()"); assert.ok(ev("$('modalCard').innerHTML.includes('📉')"), 'and so does Transit Authority'); ev('closeModal()');
+  // A quiet year: one step back.
+  ev(`for(const id of S.myIx['${x}'].members)S.myIx['${x}'].j[id]=1e6;`);// nobody leaves meanwhile
+  days(ev, ev('TX_WAR_HOLD'));
+  assert.equal(ev(`S.tx.ixw['${c}'].p`), 0.2, 'eased a step after a year without a loss');
+  assert.deepEqual(errors, []);
+});
+
+test('a classic game ignores a Wholesale cut, and keeps its own price war', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  ev("S.ixCut={ams:0.9};S.tx.ixw={ams:{n:9,d:S.day,p:0.3}}");
+  assert.equal(ev("ixCutMul('ams')"), 0.9);
+  start(ev);
+  ev("S.ixCut={ams:0.9};S.tx.ixw={ams:{n:9,d:S.day,p:0.3}}");
+  assert.equal(ev("ixCutMul('ams')"), 0.7, 'the deeper of the two, not their product');
+  assert.deepEqual(errors, []);
 });
 })();
