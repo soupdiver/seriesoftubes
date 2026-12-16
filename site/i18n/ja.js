@@ -26,7 +26,7 @@
 "action_helpers.you_already_run_ix_in_city":"<b>{city}ではすでに{ix}を運営しています。</b>",
 "action_helpers.you_have_no_pop_in_city":"<b>{city}にPOPがありません。</b><br>リンクは自分のPOPから始まり、必要なら反対側にPOPを開設します。",
 "action_helpers.you_have_no_pop_in_city_build":"<b>{city}にPOPがありません。</b><br>まずそこにPOPを建ててから、IXを設立しましょう。",
-"actions.your_router_can_t_take_a":"<b>このルーターには{port}ポートを載せられません。</b><br>インフラタブでアップグレードしましょう。",
+"actions.your_router_can_t_take_a":"<b>{city}のルーターには{port}ポートを載せられません。</b><br>インフラタブでアップグレードしましょう。",
 "architect.anchor":"🐒 ドボン！",
 "architect.architect_runs":"アーキテクト・ラン",
 "architect.backhoe":"🐒 チョキン！",

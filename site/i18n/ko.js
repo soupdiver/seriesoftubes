@@ -25,7 +25,7 @@
 "action_helpers.you_already_run_ix_in_city":"<b>{city}에서 이미 {ix}을(를) 운영하고 있어요.</b>",
 "action_helpers.you_have_no_pop_in_city":"<b>{city}에 POP가 없어요.</b><br>링크는 내 POP 중 하나에서 시작하고, 필요하면 반대쪽 끝에 POP를 열어요.",
 "action_helpers.you_have_no_pop_in_city_build":"<b>{city}에 POP가 없어요.</b><br>먼저 거기에 POP를 짓고 IX를 세우세요.",
-"actions.your_router_can_t_take_a":"<b>라우터에 {port} 포트를 꽂을 수 없어요.</b><br>인프라 탭에서 업그레이드하세요.",
+"actions.your_router_can_t_take_a":"<b>{city} 라우터에 {port} 포트를 꽂을 수 없어요.</b><br>인프라 탭에서 업그레이드하세요.",
 "architect.anchor":"🐒 풍덩!",
 "architect.architect_runs":"아키텍트 도전",
 "architect.backhoe":"🐒 싹둑!",

@@ -99,7 +99,7 @@ const API_CMD={
   doc:'Add or remove the upstream DDoS-scrubbing add-on. Monthly.'},
 /* ---------- exchanges ---------- */
  buyIx:{args:[['city','ixId'],['tier','portTier'],['signed','boolean',false]],decides:true,
-  quote:a=>({setup:ixPortMo(a.city,a.tier),monthly:ixPortMo(a.city,a.tier),blocked:[portOk(ixCity(a.city),a.tier)?'':tr('actions.your_router_can_t_take_a',{port:PORT[a.tier].n})].filter(Boolean)}),
+  quote:a=>({setup:ixPortMo(a.city,a.tier),monthly:ixPortMo(a.city,a.tier),blocked:[portOk(ixCity(a.city),a.tier)?'':tr('actions.your_router_can_t_take_a',{port:PORT[a.tier].n,city:CITY[ixCity(a.city)].name})].filter(Boolean)}),
   doc:'Take a port on an internet exchange. Monthly. At a De-Kicks exchange the first order returns a personalised quote to answer. A remote port (no POP) is possible at 10G over a fabric.'},
  lagIx:{args:[['city','ixId'],['d','step']],watch:['ixn'],
   doc:'Add or remove one LAG member on an IX port. Not on your own exchange.'},
@@ -125,7 +125,7 @@ const API_CMD={
  pni:{args:[['city','cityId'],['net','netId'],['tier','pniTier']],
   quote:a=>{const t=a.tier===-1?0:a.tier,ex=S.pni.find(p=>p.city===a.city&&p.net===a.net),r=peerOk(a.net,'pni',a.city);
    return {setup:a.tier===-1?PNI_G1_COST:(1500+PORT[t].setup/2)*((ex&&ex.n)||1),monthly:(a.tier===-1?Math.round(PORT[0].pni/2):PORT[t].pni)*((ex&&ex.n)||1),days:pniLead(a.net),
-     blocked:[r.ok?'':r.why,portOk(a.city,t)?'':tr('actions.your_router_can_t_take_a',{port:PORT[t].n}),
+     blocked:[r.ok?'':r.why,portOk(a.city,t)?'':tr('actions.your_router_can_t_take_a',{port:PORT[t].n,city:CITY[a.city].name}),
        a.tier!==-1&&a.tier<pniMin(a.net)?tr('sites_peering_caches.net_does_not_do_port_pnis',{net:NET[a.net].name,port:PORT[t].n}):''].filter(Boolean)};},
   doc:'Order a private interconnect. tier:-1 asks for the 1G courtesy PNI where a network offers one. Takes weeks to months; an existing PNI is augmented instead.'},
  pniChase:{args:[['id','entityId']],watch:['pni.#id'],

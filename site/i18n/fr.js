@@ -23,7 +23,7 @@
 "action_helpers.you_already_run_ix_in_city":"<b>Tu gères déjà {ix} à {city}.</b>",
 "action_helpers.you_have_no_pop_in_city":"<b>Tu n’as pas de POP à {city}.</b><br>Un lien part d’un de tes POP, et ouvre un POP à l’autre bout s’il en faut un.",
 "action_helpers.you_have_no_pop_in_city_build":"<b>Tu n’as pas de POP à {city}.</b><br>Construis-en d’abord un là-bas, puis fonde l’IX.",
-"actions.your_router_can_t_take_a":"<b>Ton routeur ne supporte pas de port {port}.</b><br>Mets-le à niveau dans l’onglet Infra.",
+"actions.your_router_can_t_take_a":"<b>Ton routeur à {city} ne supporte pas de port {port}.</b><br>Mets-le à niveau dans l’onglet Infra.",
 "architect.anchor":"🐒 Plouf !",
 "architect.architect_runs":"Parties d’architecte",
 "architect.backhoe":"🐒 Clac !",

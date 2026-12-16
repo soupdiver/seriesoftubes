@@ -25,7 +25,7 @@
 "action_helpers.you_already_run_ix_in_city":"<b>Du betreibst schon {ix} in {city}.</b>",
 "action_helpers.you_have_no_pop_in_city":"<b>Du hast keinen POP in {city}.</b><br>Ein Link beginnt an einem deiner POPs und eröffnet am anderen Ende einen POP, wenn dort keiner ist.",
 "action_helpers.you_have_no_pop_in_city_build":"<b>Du hast keinen POP in {city}.</b><br>Bau dort zuerst einen und gründe dann den Exchange.",
-"actions.your_router_can_t_take_a":"<b>Dein Router kann keinen {port}-Port aufnehmen.</b><br>Rüste ihn im Tab Infra auf.",
+"actions.your_router_can_t_take_a":"<b>Dein Router in {city} kann keinen {port}-Port aufnehmen.</b><br>Rüste ihn im Tab Infra auf.",
 "architect.anchor":"🐒 Platsch!",
 "architect.architect_runs":"Architekt-Runs",
 "architect.backhoe":"🐒 Schnipp!",

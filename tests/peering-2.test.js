@@ -436,6 +436,18 @@ test('insufficient funds refuse the entire eligible batch and execution rechecks
   dom.window.close();
 });
 
+test('a port a router cannot take names its POP in the bulk sheet', () => {
+  const { dom, ev, errors } = load();
+  setup(ev, ['ams']);
+  ev('S.pops.ams.rgen=0;compute()');
+  const b = JSON.parse(ev("JSON.stringify(pniBatch('drz',2))"));
+  assert.deepEqual(b.blocked.map(q => q.city), ['ams']);
+  assert.match(b.blocked[0].why, /Amsterdam/);
+  assert.deepEqual(b.orders.map(q => q.city), ['fra']);
+  assert.deepEqual(errors, []);
+  dom.window.close();
+});
+
 test('the bulk order keeps the cash floor with the most traffic first, with no intern; Order all goes under it', () => {
   const { dom, ev, errors } = load();
   setup(ev, ['ams', 'lon', 'par']);

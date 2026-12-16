@@ -24,7 +24,7 @@
 "action_helpers.you_already_run_ix_in_city":"<b>You already run {ix} in {city}.</b>",
 "action_helpers.you_have_no_pop_in_city":"<b>You have no POP in {city}.</b><br>A link starts at one of your POPs, and opens a POP at the far end if it needs one.",
 "action_helpers.you_have_no_pop_in_city_build":"<b>You have no POP in {city}.</b><br>Build one there first, then found the exchange.",
-"actions.your_router_can_t_take_a":"<b>Your router can't take a {port} port.</b><br>Upgrade it in the Infra tab.",
+"actions.your_router_can_t_take_a":"<b>Your router in {city} can't take a {port} port.</b><br>Upgrade it in the Infra tab.",
 "architect.anchor":"🐒 Splash!",
 "architect.architect_runs":"Architect runs",
 "architect.backhoe":"🐒 Snip!",

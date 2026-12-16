@@ -23,7 +23,7 @@
 "action_helpers.you_already_run_ix_in_city":"<b>Você já opera o {ix} em {city}.</b>",
 "action_helpers.you_have_no_pop_in_city":"<b>Você não tem POP em {city}.</b><br>Um link começa em um dos seus POPs e abre um POP na outra ponta, se precisar.",
 "action_helpers.you_have_no_pop_in_city_build":"<b>Você não tem POP em {city}.</b><br>Construa um lá primeiro e depois funde o exchange.",
-"actions.your_router_can_t_take_a":"<b>Seu router não aguenta uma porta {port}.</b><br>Faça upgrade na aba Infra.",
+"actions.your_router_can_t_take_a":"<b>Seu router em {city} não aguenta uma porta {port}.</b><br>Faça upgrade na aba Infra.",
 "architect.anchor":"🐒 Tchibum!",
 "architect.architect_runs":"Partidas de arquiteto",
 "architect.backhoe":"🐒 Zás!",

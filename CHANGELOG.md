@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- When a router is too small for a port, the message now names the city it is in, so a refusal in a list of many POPs says which one to upgrade.
 - Ordering PNIs on all POPs no longer spends you under your cash floor. The sheet orders the networks with the most traffic first and, when everything would take your cash under the floor set in the standing orders ($50k unless you change it, intern or not), offers to order the biggest ones that keep it, or all of them.
 - The intern's weekly shift report now counts each order that stopped at its budget once. Before, three orders that stopped every day of a week read as "21 orders".
 - Pie Control can now be handed to pie staff: hire a Launch Director, a Registrar or a Comptroller once you have a rocket company, and they keep your crusts topped up and your landing rights paid every day. The Director books launches months ahead and flies the heavy rocket's test flights, the Registrar renews rights early and buys them wherever a dish or the Ex-Im loan needs them, and the Comptroller keeps a cash reserve, insures every launch, sits out storms and safe mode, and never lets the Ex-Im covenants slip. (#375)

@@ -23,7 +23,7 @@
 "action_helpers.you_already_run_ix_in_city":"<b>Gestisci già {ix} a {city}.</b>",
 "action_helpers.you_have_no_pop_in_city":"<b>Non hai nessun POP a {city}.</b><br>Un link parte da uno dei tuoi POP e, se serve, apre un POP all’altro capo.",
 "action_helpers.you_have_no_pop_in_city_build":"<b>Non hai nessun POP a {city}.</b><br>Costruiscine prima uno lì, poi fonda l’exchange.",
-"actions.your_router_can_t_take_a":"<b>Il tuo router non regge una porta {port}.</b><br>Aggiornalo nella scheda Infra.",
+"actions.your_router_can_t_take_a":"<b>Il tuo router a {city} non regge una porta {port}.</b><br>Aggiornalo nella scheda Infra.",
 "architect.anchor":"🐒 Splash!",
 "architect.architect_runs":"Partite da architetto",
 "architect.backhoe":"🐒 Zac!",
