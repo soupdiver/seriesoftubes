@@ -363,7 +363,8 @@ test('NOC: long lists show the worst five with a button for the rest, and the in
   ev("UI.left='noc';renderLeft()");
   const hot = ev('S.links.filter(l=>!linkDown(l)&&capOf(l)>0&&(R.load[l.id]||0)/capOf(l)>=0.85).length'), ports = ev('hotPorts().length');
   assert.ok(hot > 5 && ports > 5, 'the fixture runs hot');
-  const acts = a => q(g, `button[data-act="${a}"]`).length;
+  // The single points of failure list opens links too (.spofb): not a congested link.
+  const acts = a => q(g, `button[data-act="${a}"]:not(.spofb)`).length;
   assert.equal(acts('selLink'), 5, 'five congested links');
   assert.equal(q(g, '.hrow').length, 5, 'five hot ports');
   const more = q(g, 'button[data-act="leftFold"]').map(b => b.textContent);

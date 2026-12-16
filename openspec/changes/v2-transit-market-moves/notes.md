@@ -280,3 +280,27 @@ Seven problems agents reported while playing through the game server (milestone 
 | The intern's router budget default is too low | Real. Default $250k a month (`OPS` routers `cap`); the Absolute Unit 3.2T costs $600k and the Arrrhipster 7800R5 $450k (level 7 and 9), and a swap costs the model's price times the POP's routers, so `X.can('routers', cost)` fails every month at the default | 10.4 |
 | One fibre cut cancels every business customer at a POP, with no warning | Real (no rule change asked). The day tick takes up to about 43 mood points a day from a customer served at 0% (`(0.95 − sf) × 45`), so three days of a cut-off POP cancels them; the only redundancy lines are the link panel's "only link between these cities" and the city panel's one-router note. Nothing says a POP hangs on one link | 10.5 |
 | Many content networks depeering at exchanges is log noise (8 in a year) | Real. `snub()` (big selective networks, 22% per 150-day window per exchange) ends sessions in the day tick with one `toastT1` line per session | 10.6 |
+
+## Group 10: the playtest fixes, measured (2026-12-16)
+
+`npm run perf -- --base-ref origin/main` (big-network fixture, 104 POPs, 146 links; headless, median of 15 runs, ms),
+on `v2-fixes` with 10.1–10.6:
+
+| What | Base | This | Change | p | |
+|---|--:|--:|--:|--:|---|
+| Routing: compute() | 18.4 | 18.6 | +1% | 0.93 | ≈ |
+| One game day: dayTick() | 22.9 | 21.4 | -7% | 0.71 | ≈ |
+| An action: after() | 1.17 | 1.15 | -1% | 0.80 | ≈ |
+| Side panel and left list | 8.79 | 9.57 | +9% | 0.034 | ≈ |
+| NOC dashboard tabs | 23.4 | 22.7 | -3% | 0.081 | ≈ |
+| Map at three zoom levels | 3.03 | 2.93 | -3% | 0.25 | ≈ |
+| The NOC intern's shift: opsDay() | 1.72 | 1.79 | +4% | 0.62 | ≈ |
+
+Routing results identical to the base; no slowdowns beyond noise. `spofOf()` on its own (median of 15): big network
+0.38 ms worked out, 0.02 ms kept (same live shape), `spofDay()` 0.04 ms; huge network (402 POPs, 1,054 links, 22 single
+links) 4.9 ms worked out, 0.19 ms kept, `spofDay()` 0.16 ms. The side panel's +0.8 ms is the NOC tab's new list
+(`spofList()`: the customers behind each link, counted on each draw).
+
+Checked by hand (Chromium, dev page): Amsterdam's Infra tab with the warning at 360×740, 740×360 and 1440×900 in English,
+German and Japanese: the line wraps, its two buttons fit, nothing scrolls sideways; the bulk PNI sheet over the floor at
+360 px in German (two buttons and Cancel wrap onto two rows).
