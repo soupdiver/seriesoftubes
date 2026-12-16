@@ -5,7 +5,8 @@
 In a Wholesale game peering can end on purpose, from either side. This capability covers big networks charging and
 then depeering the player when the traffic no longer fits their policy (milestone 2, part two: a ratio breach costs
 money first), the player depeering one network to make it buy, and the per-network exceptions the player makes to its
-own policy.
+own policy. A player that holds Tier 1 may also set a ratio of its own and be paid by the networks that send it far
+more than they take back (milestone 2, part two, decided with the designer on 2026-12-16).
 
 ## ADDED Requirements
 
@@ -140,3 +141,99 @@ exceptions survive saving and loading.
 #### Scenario: Undoing a depeer
 - **WHEN** the player takes back a depeer of a network, with or without a grudge
 - **THEN** that network peers again as the policy allows
+
+### Requirement: A Tier 1 sets a ratio of its own
+In a Wholesale game the policy card SHALL have a Ratio setting: None (the default), 4:1 or 2:1, which asks networks
+for anything only while the player holds Tier 1. Before a change takes effect the card shows which networks would be
+asked, how each would answer, the month's income, and the traffic that would move onto the PNIs with the Tier 1s,
+asking for confirmation when any network would go around. A game without Wholesale has no such setting.
+
+#### Scenario: Not Tier 1 yet
+- **WHEN** a Wholesale player that does not hold Tier 1 sets the ratio to 2:1
+- **THEN** the row says it applies only while the player holds Tier 1, and no network is asked
+
+#### Scenario: The preview names the answers
+- **WHEN** a held Tier 1 picks 2:1 and two content networks send it five times what they take back
+- **THEN** the card names both, the settlement each would pay or that it would go around, and the month's income,
+  before the setting takes effect
+
+#### Scenario: On a phone
+- **WHEN** a Wholesale game runs 360 px wide, in portrait or landscape, and the player opens the Ratio row
+- **THEN** its three choices, their one-line explanations and the preview can be read and picked in every language,
+  nothing cut off sideways
+
+### Requirement: Networks that send a Tier 1 far more pay for the excess
+While the player holds Tier 1 with a ratio set, a network with at least 1% of the traffic that peers with the player
+for free and sends it more than the ratio times its own tolerance SHALL be asked, at its monthly decision, for a
+monthly settlement for the excess, at half the player's own transit price per Gbps, as the settlements the player pays.
+What the player's caches of a network serve does not count.
+
+#### Scenario: A streaming network pays
+- **WHEN** a held Tier 1 with mostly broadband users sets 2:1, and a big content network peering with it sends it five
+  times what it takes back
+- **THEN** at that network's next decision it pays a settlement every month for the excess, its sessions and PNIs
+  carry traffic as before, and the settlement shows as income
+
+### Requirement: Some networks are never asked, and asks come one at a time
+Tier 1s, networks that charge for peering, the player's transit customers, networks the player has let in and networks
+already paying the player for a PNI SHALL never be asked for a ratio settlement, and across the game at most one such
+ask SHALL start in any seven days.
+
+#### Scenario: Not the Tier 1s
+- **WHEN** a held Tier 1 sets 2:1 and another Tier 1 sends it three times what it takes back
+- **THEN** that Tier 1 is never asked
+
+#### Scenario: A small network
+- **WHEN** a network with under 1% of the traffic sends a held Tier 1 ten times what it takes back
+- **THEN** it is never asked
+
+#### Scenario: Already paying for a PNI
+- **WHEN** a content network pays the player a monthly PNI fee and sends it five times what it takes back
+- **THEN** it is not asked for a settlement on top
+
+#### Scenario: One at a time
+- **WHEN** four content networks cross the player's ratio in the same month
+- **THEN** no two asks start within the same seven days
+
+### Requirement: A network may go around instead of paying
+A network that finds the settlement dearer than reaching the player's users through its own transit SHALL give a
+month's notice, withdrawn if the ask goes away in time (a looser ratio, None, letting it in, Tier 1 lost). Then its
+sessions end and its PNIs go dark as in a dispute, for about half a year, and its traffic reaches the player over the
+player's PNIs with the Tier 1s, costing the player capacity and paying nothing. A grudge makes this likelier.
+
+#### Scenario: Going around
+- **WHEN** a content network in a grudge is asked for a settlement it finds too dear
+- **THEN** it gives notice; a month later its sessions and PNIs with the player are down, its traffic crosses the
+  player's PNIs with the Tier 1s, and the player is still Tier 1 as long as those PNIs carry it
+
+#### Scenario: Loosening in time
+- **WHEN** the player sets the ratio back to None before the notice runs out
+- **THEN** the notice is withdrawn and peering continues
+
+### Requirement: Settlements received end when the reason does
+A settlement the player receives SHALL be priced again at each of the network's decisions and end when the ratio is
+back within the limit, when the player sets None or lets the network in (the same day), or at the network's next
+decision after the player stops being Tier 1.
+
+#### Scenario: Tier 1 lost
+- **WHEN** a player receiving three settlements stops being Tier 1
+- **THEN** each ends at that network's next decision with a line in the log
+
+#### Scenario: Back within the ratio
+- **WHEN** the player's own content grows until a paying network sends it under twice what it takes back
+- **THEN** the settlement ends at that network's next decision
+
+### Requirement: Settlements received are shown and saved
+Settlements the player receives SHALL be their own revenue line wherever the game lists money, and shown in the
+network's panel, on its PNI rows and in Transit Authority beside the settlements the player pays, with the networks
+that went around and until when. They survive saving and loading, and damaged values are repaired.
+
+#### Scenario: In the money views
+- **WHEN** two networks pay the player settlements
+- **THEN** the month's income shows them as ratio settlements, and Transit Authority lists both with their sums and
+  ratios
+
+#### Scenario: A damaged save
+- **WHEN** an imported save holds a negative settlement received, or one from a Tier 1
+- **THEN** it loads without it
+

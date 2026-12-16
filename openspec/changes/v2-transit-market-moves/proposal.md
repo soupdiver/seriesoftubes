@@ -85,6 +85,14 @@ frantically". In a Wholesale game:
   the Tier 1s; each network has its own tolerance and only one starts in any week.
 - **Thresholds with grace.** The fix that stopped peering offers flapping at a network's minimum (c7c7a35a) extends to
   the networks' own requests, the Tier 1 club (every game) and the player's rank for the policy.
+- **Things only a Tier 1 can do** (the designer, 2026-12-16; no price premium, since a Tier 1 here usually sells cheaper
+  than a Tier 2). While the player holds Tier 1: **tenders**, a new kind of big, well-paid business customer
+  (ministries, central banks, stock exchanges) that signs only with a Tier 1 carrier, with the requirement on the offer,
+  and that re-tenders 90 days after the label is lost unless it is won back; and **the ratio rule from the other side**,
+  a Ratio row on the policy card (None, 4:1, 2:1) with which networks that send the player far more than they take
+  back (in practice the big content networks) pay a monthly settlement, §29 mirrored, or go around with notice,
+  their traffic then crossing the player's PNIs with the Tier 1s. Settlements received are revenue in every money view
+  and in Transit Authority.
 
 Fixes from agent playtests, in every game (not only Wholesale), each with its own test: the bulk PNI order keeps the
 cash floor, a refused port names its POP, the game server's `advance` stops when a POP is cut off, the intern's router
@@ -104,6 +112,9 @@ Not in this slice, noted so they keep their place in the order:
   per region); several doors into the Tier 1 club; a network buying in more than one city; a Tier 1 refusing to peer
   with its own customer; leverage; per-customer "no transit via X". (Paid peering and the player's own exchange as the
   door are milestone 2 above.)
+- Parked by the designer (2026-12-16), two more things only a Tier 1 could do: **depeering as a sales tool** (only a
+  Tier 1 can cut a Tier 2 off so that it buys transit from the player, the "leverage" above) and **paid PNIs that only
+  stick for a Tier 1** (a PNI price a network pays only to a Tier 1, which it cannot route around).
 
 ## Capabilities
 
@@ -122,12 +133,14 @@ Not in this slice, noted so they keep their place in the order:
 - `own-exchange-market` (milestone 2): the player's exchange next to a public one, members joining and leaving on
   price against value, the member price level and DE-KICKS style, and public exchanges cutting their port price.
 - `transit-policy` (milestone 2, part two): the transit row on the policy card and the NOC intern carrying it out.
-- `tier1-status` (milestone 2, part two): Tier 1 held for a month with grace in a Wholesale game, and how far it is.
+- `tier1-status` (milestone 2, part two): Tier 1 held for a month with grace in a Wholesale game, and how far it is;
+  tenders, customers who sign only with a held Tier 1, and the cure period when it is lost.
 - `held-thresholds` (milestone 2, part two): bars that, once met, hold until the numbers fall 10% under them.
 - `single-points-of-failure` (milestone 2, part two, every game): links that alone connect POPs, and what hangs on
   them.
 
-`peering-disputes` (new in this change) also gains part two's money-first ratio rule.
+`peering-disputes` (new in this change) also gains part two's money-first ratio rule and, for a held Tier 1, the
+ratio rule from the other side (the card's Ratio row, settlements received, networks going around).
 
 ### Modified Capabilities
 
@@ -179,3 +192,9 @@ Not in this slice, noted so they keep their place in the order:
   only by the club's hold and the fixes. New strings in all eight languages; tests in `tests/wholesale-9.test.js` and
   the topic suites of the fixes; measured as everything else; judged by a 15-year run with the intern going
   transit-free.
+- **Only a Tier 1 can do this** (part two, §36): a new business kind `tender` and requirement `tier1`
+  (`40-progress/10-businesses.js`, `80-simulation/60-requirements.js`), tenders and the cure in `49-transit-policy.js`,
+  the Ratio row on the card, settlements received and going around in `48-peering-disputes.js`, a revenue line in
+  `compute()`, and one set read by the Tier 1 PNIs' exits (in the route cache's key). Saves: `S.tx.pp.rr`, `S.tx.ro`,
+  `S.tx.tb`, `S.tx.t1.l`, `rs`/`rd` on `S.tx.m`, all defaulted and repaired. A new gameplay rule (M18) with its test;
+  new strings in all eight languages; no new action (`txPol` takes the row, tenders are accepted as any offer).

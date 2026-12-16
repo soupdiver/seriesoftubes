@@ -728,7 +728,8 @@ instead of hard all-or-nothing rules"; "reaching the goal should have a value in
 should not go bankrupt or migrate frantically"; and of the rules met in play, "all those strict and harsh
 conditions". Four changes follow, in a Wholesale game (§27–§30), and fixes from the playtests that apply to every game
 (§31, §32). Specs: `transit-policy`, `tier1-status`, `held-thresholds`, `single-points-of-failure`, and the money-first
-ratio rule in `peering-disputes`.
+ratio rule in `peering-disputes`. The designer's answers of 2026-12-16 add §36, things only a held Tier 1 can do (Tier 1
+tenders in `tier1-status`, the ratio rule from the other side in `peering-disputes`).
 
 ### Context for part two
 
@@ -843,6 +844,7 @@ player who holds Tier 1 keeps the label and can lose it only by the grace rule. 
 the careful plan gets there with backup ports and the brief lapses any 80-POP network has. *Why no money of its own:*
 the user: the goal has a value in itself and may cost money. It already brings the win, the label, outranking every
 Tier 2 in shared PNIs (§6) and Only on my exchange's reach (§14), local breakout over PNIs and the rocket company.
+The designer later (2026-12-16) added two things only a held Tier 1 can do (§36), not a price on the label.
 *Alternatives:* no transit at all (today's rule, unreachable with 80 POPs); every city transit-free (one new POP on
 transit blocks it, where the 2% share lets new POPs start on transit); no transit only where the network peers with
 the Tier 1s (close, but harder to show and to count); a hold with no grace (a cut on day 29 restarts the month).
@@ -972,6 +974,14 @@ Tier 1 reached and held by the Global games, no bankruptcy, settlements before a
 game actions well under 340–590 a year. Constants are adjusted once if clearly off (`TP_N`, `T1_TX`, `T1_GRACE`,
 `TX_SETTLE`, `TX_ONNET`).
 
+With §36 built, the scripted player also accepts every Tier 1 tender its network can serve and, once Tier 1 is held,
+sets the card's ratio to 2:1 in the Global games (the broker games leave it at None, as a control). The report adds:
+tenders offered, signed and lost (and to which cure period), their revenue a year; settlements received by network and
+by year; networks that went around instead and what then crossed the Tier 1 PNIs, with any service lost there. What it
+must show: tenders and settlements together worth a few percent of a Tier 1's revenue, not a second business, and no
+Tier 1 lost to a network going around. `T1B_RATE`, `T1B_MAX`, `TX_AROUND` and the shared `TX_SETTLE` are adjusted once
+if clearly off.
+
 ### 34. Where the code goes (part two)
 
 | What | Where |
@@ -1005,6 +1015,142 @@ No file under `60-features/8*-fed*`, `89-fedplay-*` or `relay/` changes.
   over the POPs and links, once per routing graph. Measured on the big-network fixture against `main` and on the
   Wholesale game of 2.3 with Go transit-free running.
 
+### 36. Only a Tier 1 can do this
+
+Decided with the designer on 2026-12-16 (Open Questions 28, 29 and 31). Tier 1 gets no price premium: in this game a
+Tier 1 usually sells cheaper than a Tier 2 (no transit bill of its own under its price, and the street price follows
+the rivals' cuts, §8), and in life the big buyers pay a Tier 1 less per Gbps, not more. Instead, a held Tier 1 (§28's
+state, `isTier1()` in a Wholesale game, never the raw label or `t1Today()`) can do two things nobody else can. Both
+only behind `txOn()`; specs: `tier1-status` (tenders) and `peering-disputes` (the ratio from the other side).
+
+**1. Customers who sign only with a Tier 1.** Government, central bank and stock exchange tenders often ask for a
+"Tier 1 IP transit provider" by name. A new kind, not a requirement on an existing one:
+
+```
+BIZ_T.tender = {l: 'Tier 1 tender', opts: [10, 40, 100, 200], rate: T1B_RATE (350 $ a Gbps), t1: true, names: [...]}
+REQS.tier1   = {only: true, ip: true, bonus: 0, l: 'Only signs with a Tier 1 carrier', ok: t1Holds}
+t1Holds()    = isTier1() || S.day < S.tx.t1.l + T1B_CURE        (T1B_CURE 90 days, below)
+```
+
+- **Who.** Ministries, central banks, stock exchanges and the odd sovereign fund, by pun: Ministry of Silly Packets,
+  Department of Redundancy Department, Federal Bureau of Bandwidth, Central Bank of Packetland, Reserve Bank of
+  Routing, Too Big to Fail Savings & Loan, Bourse de Bits, The Ticker Tape Ex-Change, Bull & Bear Market Data, Sovereign
+  Wealth Fund of Bitstan (checked against N2's blocklist when built). A bank or an exchange picks a trading city (the
+  high-frequency list) where the player has a working POP, a ministry any city with one, by `hstr()`.
+- **What.** IP transit for the buyer's own network, so an IP customer like Enterprise DIA, bigger and at a lower rate per
+  Gbps (DIA is 1–10 Gbps at $600): 10–200 Gbps at $350, so $3.5k–70k a month, plus one more requirement drawn by hash
+  from `gen`, `routers` and `scrubbed` (tenders ask for redundancy and DDoS protection) with its usual bonus. The size is
+  the largest of the options the city has room for (§5's `txFits()`), so a tender is something the network can serve
+  (F3's spirit); none fits, no tender that time.
+- **How often.** The first comes 7–30 days after Tier 1 is first held, then one every 45–90 days (`hstr()` of the
+  salt and the day), at most one open at a time (30 days to answer; other offers wait 40) and at most `T1B_MAX` (6)
+  signed at once. At six, a Tier 1 earns from them up to about $0.5M a month: about 5–8% of the $73–90M a year the
+  Global games earned in years 11–15 (`simulate-15y-t1.md`). Worth holding the label for; not a second business.
+- **Where it shows.** An offer in Deals as any other, with the requirement in the offer's list (✓ while Tier 1 is
+  held); the kind is never in the random offer bag (`spawnOffer()`), never a sales desk kind or its automation (as
+  transit customers), never a specialist spot, and `bizKindOn()` keeps it to Wholesale games. Signed, it follows the
+  classic lifecycle (term, renewal, growth, service mood): a tender is a business customer, not a network.
+- **When Tier 1 is lost.** The day `isTier1()` turns false (§28: past the 14 days of grace) the game notes the day in
+  `S.tx.t1.l`, logs one line and toasts once, naming every tender customer and the day they re-tender: in
+  `T1B_CURE` (90) days, as a tender's compliance clause gives a supplier time to cure. Until then they stay and pay,
+  their requirement row amber with the date; winning Tier 1 back within the cure clears it (`l` = 0, a good line). Past
+  the cure each leaves at the end of that day with a log line, no mood path and no penalty. An open tender offer is
+  withdrawn the day the label goes. *Why a cure period:* the user's "money talks": not the same day, and not through
+  the service mood (−3 a day mixed with every other reason, warnings that say "fix service" when service is fine).
+
+**2. The ratio rule from the other side.** A held Tier 1 may ask the networks that send it far more than they take
+back for a settlement, as eyeball carriers asked streaming networks to pay for the excess in the paid peering fights
+of the 2010s. It is §29 mirrored, on the same scale and with the same machinery:
+
+```
+S.tx.pp.rr   0 None (default) | 1 4:1 | 2 2:1        TX_RR = [0, 4, 2], the policy card's Ratio row
+asked(n)     n peers with the player for free (txFreeOf(), not dark), n.share ≥ TX_BIG (1%), and n is not a Tier 1,
+             not pol 'paid', not the player's transit customer, not an exception (ovr), not paying a PNI fee (§20)
+in, out      txPair(n) turned around: in = what n sends the player over peering (R.demTo[id] less what the player's
+             caches of n serve), out = what the player sends n (§9's mix with §29's on-net rule)
+asks         in / out > lim × txTol(id) (§29's 1.3–1.7) and in − out × lim ≥ 1 Gbps
+rs           = round((in − out × lim) Gbps × TX_SETTLE (0.5) × the player's own quote per Gbps in its home city) a month
+around       = in × p(n) × TX_AROUND (0.5)    what reaching the player's users through its transit costs n a month
+             p(n): the ledger's pay (§1) for a network with a seller; for a content network the street price there
+pays         rs ≤ around × (1 − thrIn(n))    (a grudge raises thrIn, §4, so a network in a grudge goes around sooner)
+```
+
+- **Who is asked, in practice.** By §9's pair a Tier 2 sends the player at most 1.5 times what it takes and an eyeball
+  network at most 2 times, under either level with its tolerance (2.6:1 at the least), so the networks that cross are
+  the big content networks peering with a Tier 1 that has users of its own (NetChill at 5:1 against an eyeball-heavy
+  player). That is the real fight; the rule does not need a type list for it, and a future mix that changes the pair
+  changes who crosses.
+- **When.** At the network's own monthly decision (§5, step 3, beside §29's drift), so no day scans the networks: the
+  candidates built at load gain the big open networks that are not there yet (a handful). At most one of the player's
+  asks starts in any `TX_RATIO_GAP` (7) days across the game, counted on its own day `S.tx.ro`, beside §29's `S.tx.rg`.
+- **Pay.** `rs` and its start day `rd` on `S.tx.m[id]`, priced again at each of its decisions, booked as revenue
+  `V.rs` ("ratio settlements") beside peering fees (`V.pf`); mood `TX_MOOD.rs` (−5) once when it starts. It ends at a
+  decision where the ratio is within the limit itself (no tolerance, as §29's), the day the player sets None or lets the
+  network in, and at the network's next decision after Tier 1 is lost (a Tier 2 asks nobody; one line each).
+- **Go around.** Otherwise it gives notice through §9's machinery with a new reason `'rcv'` (would not pay the
+  player's ratio): 31 days, withdrawn at its next decision before then if the ask is gone (a looser level, None, an
+  exception, Tier 1 lost) or if paying now passes its test; then 180 days dark (`txDark()` treats `'rcv'` as `'ratio'`:
+  sessions refused everywhere, PNIs dark and unbilled) and §4's grudge. Its traffic does not vanish: a network with a
+  seller is reached through its upstream's cone, as today; a content network, which has no upstream in this game, is
+  reached over the player's PNIs with the Tier 1s while it is in a `'rcv'` dispute, as in life its transit hands it
+  over there (one set of networks read by those PNIs' exits and in the route cache's key; nothing else in routing).
+  The player then carries its traffic on the Tier 1 PNIs for nothing: a real cost when those PNIs fill (service falls,
+  and Tier 1 asks 97%), never a wall. After the dispute it peers again and decides at its next month as any other.
+- **Shown.** The Ratio row (None, 4:1, 2:1, one line each, its own fold on a phone, §13) only in a Wholesale game;
+  without a held Tier 1 it is greyed with "Only while you hold Tier 1" and asks nobody, the setting kept. Its preview
+  (§23) names the networks that would be asked, how each would answer (pay, with the sum, or go around), the month's
+  income, and for each that would go around the Gbps that would move onto the Tier 1 PNIs and whether they have room,
+  and asks for confirmation when any would. Settlements received show in the network's panel and PNI rows, in Transit
+  Authority (a "Settlements received" list beside §29's paid ones, and the networks gone around with their dates), in
+  the money views and the ledger as their own revenue line, and in the log (started, re-priced by more than 10%, ended).
+  The action is `txPol {k: 'rr', v}`, as every row.
+
+*Why mirrored:* the same formula, constant and pace as §29, so a player who has met the rule from below knows it from
+above, and the two cannot drift apart in tuning. *Why only content in practice:* it is where the money and the fights
+are, and the pair already says so. *Why a content network goes around over the Tier 1s:* without it, a content network
+that refused would be reachable only over transit, a 15% hole in the reach Tier 1 asks for: a wall the player could
+not see coming. Over the Tier 1 PNIs it is a cost the preview can name.
+
+State (all defaulted in `txNew()`, repaired in `txFix()`/`sanitize()`; an older build drops them and loads):
+`S.tx.pp.rr` (0; an index outside `TX_RR` → 0), `S.tx.ro` (0), `rs` (0..1e7, else dropped) and `rd` on `S.tx.m`
+entries, dropped for a network that is no longer `asked()`-able by kind (a Tier 1, `pol 'paid'`, merged); `'rcv'` among
+the grudge reasons; `S.tx.t1.l` (0 or a past day, else 0); `S.tx.tb` (the day the next tender may come, 0 = none yet;
+clamped to a year ahead); a `tender` customer or offer in a save that is not Wholesale is dropped with the kind
+(`bizKindOn()`), and an open tender offer while Tier 1 is not held is dropped.
+
+Cheap: tenders are one day comparison against `S.tx.tb` and the label; the ratio asks ride on the monthly decisions
+of networks already deciding, plus a handful; settlements received are summed once per compute over the entries that
+have one; the going-around set is empty outside a `'rcv'` dispute, and otherwise costs one `has()` per Tier 1 PNI exit and
+network. Measured with the rest of part two (§35).
+
+| What | Where |
+| --- | --- |
+| `BIZ_T.tender`, `REQS.tier1`, `t1Holds()` | `40-progress/10-businesses.js`, `80-simulation/60-requirements.js` |
+| `t1bDay()` (offers, cure, leaving), `S.tx.tb`, `S.tx.t1.l` | `49-transit-policy.js` with `t1Day()`; `bizKindOn()` in `43-transit-prospects.js` |
+| The Ratio row and its preview | `70-rules/40-peering-desk.js` (§13's card, `txPrev()`) |
+| `asked()`, the turned pair, `rs`, going around, `'rcv'`, `S.tx.ro` | `48-peering-disputes.js` beside §29; the revenue line in `80-simulation/30-compute.js`; the Tier 1 PNI exits in `compute()`'s exit list |
+| Panels and lists | the network panel, PNI rows, Transit Authority, the money views; Deals for tenders |
+| Agent: tenders in `offers`, `tier1.tenders` and `settlementsIn` in `status`, `rr` in `txPol`, the new state | `src/agent/40-read.js`, `20-commands.js`, `30-docs.js` |
+| Gameplay rule M18 (tenders only while Tier 1 is held, leaving only after the cure) | `.claude/skills/gameplay-rules/SKILL.md`, `tests/gameplay-rules.test.js` |
+
+*Alternatives rejected:*
+
+- **A price premium for buying from a Tier 1** (the question as first asked): a Tier 1 here is usually the cheaper
+  seller, a premium would turn the price ladder upside down, and real buyers pay a Tier 1 less at volume. What a Tier 1
+  really sells is eligibility, so that is the perk.
+- **A `tier1` requirement drawn on existing kinds** (Enterprise DIA, DDoS protection, SD-WAN): the random pool draws
+  with `Math.random` (milestone 2 draws none), it would be one random extra among many with nothing of a tender's
+  flavour, and it would put Tier-1-only offers in front of players who could never sign them.
+- **Tender customers leaving the day the label goes, or through the service mood**: a wall, or a warning about service
+  when service is fine.
+- **Charging the Tier 1s for ratio**: the club peers for free and Tier 1 asks a PNI with each that is not dark; a Tier 1
+  that could charge them would be leverage (parked).
+- **Moving to buying transit from the player as an answer**: content networks cannot be transit customers here
+  (`txKind()`: no seller of their own), and the networks that could never cross the ratio; it would never fire.
+- **Shifting part of the traffic away**: needs routing split per network; going around in full, with notice, says the
+  same in one rule.
+- **A settlement price the player sets**: one more knob, and the two directions would stop sharing one scale.
+
 ### Risks / trade-offs (part two)
 
 - **"Tier 1" with transit still bought** → 2% is the game's exaggeration of "transit-free"; backup ports carry next to
@@ -1019,6 +1165,13 @@ No file under `60-features/8*-fed*`, `89-fedplay-*` or `relay/` changes.
 - **The single-link warning becomes noise** → only POPs with business customers log, once until fixed; the rest is in
   panels.
 - **Fixes in every game** → each with its own test and CHANGELOG bullet; the classic run changes only as §35 says.
+- **Tenders become the late game's income** → at most six, $350 a Gbps on at most 200 Gbps, judged by §33's run
+  against a few percent of revenue; `T1B_RATE` and `T1B_MAX` are tuned there.
+- **A content network going around fills the Tier 1 PNIs** → the preview names the Gbps and the room before the
+  player confirms, the notice gives a month to loosen the ratio or let it in, and the 14 days of Tier 1 grace cover an
+  augment's wait for a short fill; §33's run must show no Tier 1 lost to it.
+- **Settlements received too small to notice** → they are the mirror of §29 on purpose; a price of its own is rejected
+  above, and `TX_SETTLE` is tuned for both directions by §33.
 
 ## Open Questions
 
@@ -1105,18 +1258,23 @@ chose 20, 21, 17 and 16 explicitly), so the specs and sections above stand as wr
 
 Settled with the user on 2026-12-15: the four directions (a transit policy the intern carries out, Tier 1 as a state
 held with grace, money before a ratio depeering, thresholds with grace) and the playtest fixes. The details below were
-filled in while writing them down; the text follows each recommendation. Those marked *open* need the designer.
+filled in while writing them down; the text follows each recommendation. 28, 29 and 31 were settled by the designer on
+2026-12-16 (§36 follows from 31); those still marked *open* need the designer.
 
 28. **Wholesale only?** Recommend §27–§29 only in a Wholesale game, as everything in this change, though the base game
-    has the same Tier 1 problem (`simulate-15y-t1.md`: the main games never reached it either). *Open:* bring the held
-    Tier 1 and the transit row to classic games in a later change once played here? It changes the base game's win.
+    has the same Tier 1 problem (`simulate-15y-t1.md`: the main games never reached it either). *Settled by the
+    designer (2026-12-16):* behind the Wholesale gate for now, as specced; the held Tier 1 and the transit row may come
+    to classic games in a later change once played here.
 29. **What counts as transit-free.** Recommend transit at most 2% of the traffic leaving the network, with a city
-    counted transit-free at 5% (§28), so backup ports and a new POP's first transit do not block it. *Open:* should a
-    Tier 1 hold no transit port at all in the end (`T1_TX` = 0, Tier 1 later)?
+    counted transit-free at 5% (§28), so backup ports and a new POP's first transit do not block it. *Settled by the
+    designer (2026-12-16):* keep the 2%; idle backup transit ports do not block Tier 1.
 30. **Hold and grace.** Recommend 30 days held at 97% served, 14 days in a row of grace, and a save that has won
     keeping the label (§28).
 31. **A value of its own.** Recommend no new money for Tier 1 (§28: it is the goal; it already outranks, unlocks and
-    wins). *Open:* should Tier 1 also carry a market perk, for example networks preferring to buy from a Tier 1?
+    wins). *Settled by the designer (2026-12-16):* not a price premium (a Tier 1 here usually sells cheaper than a
+    Tier 2), but two things only a held Tier 1 can do, in this part (§36): customers who sign only with a Tier 1
+    carrier, and the ratio rule from the other side on the player's own card. Depeering as a sales tool and paid PNIs
+    that only stick for a Tier 1 are parked (proposal.md).
 32. **Settlement price and who settles.** Recommend half the Tier 1's transit price per excess Gbps (`TX_SETTLE` 0.5),
     for every big network with a ratio limit (restrictive Tier 1s 2:1, large selective carriers 4:1), a notice only past
     3 times the limit or on refusal (§29).
@@ -1126,3 +1284,12 @@ filled in while writing them down; the text follows each recommendation. Those m
     the club hold in every game as c7c7a35a (§27, §30).
 35. **The bulk PNI order.** Recommend ordering what keeps the cash floor by default, with "order all" one click away
     (§31.1): the floor is the player's own setting, and a hand order may still go under it on purpose.
+36. **What a tender is worth.** Recommend 10–200 Gbps at $350 a Gbps, one every 45–90 days, at most six at once (§36):
+    up to about $0.5M a month, 5–8% of a late Tier 1's revenue. *Open:* bigger and rarer (real national tenders run
+    for years and much more), or as recommended?
+37. **The cure period.** Recommend 90 days after Tier 1 is lost before tender customers leave, the same for all, cleared
+    by winning Tier 1 back (§36).
+38. **A content network that will not pay.** Recommend it goes around with notice, reached over the player's Tier 1
+    PNIs during the dispute (a small routing rule, §36), so the player carries its traffic for nothing and the Tier 1
+    PNIs may fill. *Open:* is going around wanted at all, or should every asked network simply pay (no routing change,
+    no risk to the Tier 1 PNIs, and less of a decision)?

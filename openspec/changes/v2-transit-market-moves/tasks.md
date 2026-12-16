@@ -207,11 +207,13 @@ changes.
 
 ### Milestone 2, part two: steer, don't wall
 
-Design §27–§30, §33–§35 and the specs `transit-policy`, `tier1-status`, `held-thresholds` and `peering-disputes`
-(the money-first ratio rule). Decided with the user on 2026-12-15; the details follow design.md's recommendations
-28–35, three of which (28, 29, 31) are open for the designer and do not block 9.16. Tests in
-`tests/wholesale-9.test.js` unless a task names another suite; every new path in 9.16–9.20 asks `txOn()` first, except
-the club's hold (every game, as c7c7a35a).
+Design §27–§30, §33–§36 and the specs `transit-policy`, `tier1-status`, `held-thresholds` and `peering-disputes`
+(the money-first ratio rule, and the ratio from the other side). Decided with the user on 2026-12-15; the details
+follow design.md's recommendations 28–38; the designer settled 28, 29 and 31 on 2026-12-16 (§36 follows from 31), and
+36 and 38 are still open without blocking 9.16. Tests in `tests/wholesale-9.test.js` unless a task names another
+suite; every new path in 9.16–9.20 and 9.26–9.31 asks `txOn()` first, except the club's hold (every game, as
+c7c7a35a). 9.26–9.31 (only a Tier 1 can do this) are built before 9.23–9.25, which measure, simulate and hand over
+part two with them included.
 
 - [ ] 9.16 State (§27–§30, §35): `S.tx.pp.tr`, `S.tx.tw`, `S.tx.t1`, `S.tx.rg`, `sx`/`sd` on `S.tx.m` entries, `tp` on
       transit ports, the `club` and `t2` keys of `S.peerHeld`, in `txNew()`/`txFix()` and `sanitize()`; verify with
@@ -260,17 +262,74 @@ the club's hold (every game, as c7c7a35a).
       (`src/agent/40-read.js`), the new state in `30-docs.js`, `49-transit-policy.js` in `docs/ARCHITECTURE.md`;
       verify `npm test -- tests/tooling.test.js`
 - [ ] 9.23 Measure: `npm run perf -- --base-ref origin/main` on the big-network fixture, and the Wholesale game of 2.3
-      with Go transit-free running against 9.13's build; record both tables in the notes and the summary; anything
+      with Go transit-free running, a held Tier 1 at Ratio 2:1 and one content network going around, against 9.13's
+      build; record both tables in the notes and the summary; anything
       slower gets a reason or a fix
 - [ ] 9.24 Judge 1–4 by simulation (§33): `scripts/play-smart.js --aim t1 --t1-by policy`, the five v2 games of
       `simulate-15y-t1.md` for 15 years; write `simulate-15y-t1-policy.md` against that file's tables (tier by year,
       first Tier 1 and days held, transit's share and cities, steps and put-backs, settlements, notices and disputes
       and how far apart, cash at years 5, 10 and 15, player actions a year, bankruptcies); it must show Tier 1 reached
       and held in the Global games without bankruptcy, settlements before any ratio notice, notices spread out, and
-      late-game actions well under the old 340–590 a year; adjust `TP_N`, `T1_TX`, `T1_GRACE`, `TX_SETTLE` or
-      `TX_ONNET` once if clearly off, and record why
+      late-game actions well under the old 340–590 a year; with §36 (§33's last paragraph) the scripted player accepts
+      every tender it can serve and the Global games set Ratio 2:1 once Tier 1 is held, and the report adds tenders
+      offered, signed and lost (with their cure periods) and their revenue a year, settlements received by network and
+      year, and the networks that went around with what then crossed the Tier 1 PNIs and any service lost there; it
+      must show tenders and settlements together at a few percent of revenue and no Tier 1 lost to a network going
+      around; adjust `TP_N`, `T1_TX`, `T1_GRACE`, `TX_SETTLE`, `TX_ONNET`, `T1B_RATE`, `T1B_MAX` or `TX_AROUND` once if
+      clearly off, and record why
 - [ ] 9.25 Run the whole fast tier and the slow tier (`npm test`, `npm test -- --slow`), all green, and hand part two
-      to the user to play in the browser (`npm run dev`)
+      (9.26–9.31 included) to the user to play in the browser (`npm run dev`)
+
+#### Only a Tier 1 can do this (design §36)
+
+- [ ] 9.26 State (§36): `S.tx.pp.rr`, `S.tx.ro`, `S.tx.tb`, `S.tx.t1.l`, `rs`/`rd` on `S.tx.m` entries and `'rcv'` among
+      the grudge reasons, in `txNew()`/`txFix()` and `sanitize()`; `bizKindOn()` keeping `tender` to Wholesale games;
+      verify with tests that a save from before loads with Ratio None, no tender day and nothing lost, that a damaged
+      save (a ratio index out of range, a negative settlement received, one on a Tier 1 or a paid-policy network, a lost
+      day in the future, a tender customer or offer in a classic save, a tender offer while Tier 1 is not held) loads
+      repaired, and that a classic game's seeded run of a year is identical before and after
+- [ ] 9.27 Tenders (§36.1): `BIZ_T.tender` with pun names checked by N2's blocklist, `REQS.tier1` (`only`, `ip`)
+      reading `t1Holds()`, `t1bDay()` (the first 7–30 days after Tier 1 is first held, then every 45–90 days by hash,
+      one open, at most `T1B_MAX` signed, the size the city has room for, the second requirement by hash, the trading
+      cities for banks and exchanges), kept out of `spawnOffer()`, the sales desk and its automation and specialist
+      spots; the cure (`S.tx.t1.l`, one notice naming every tender customer and the date, the amber requirement row,
+      won back clears it, leaving at `T1B_CURE` with a log line), the open offer withdrawn when the label goes; verify
+      with tests that a game holding Tier 1 for a month gets a tender within 30 days with the requirement met, that a
+      network meeting the conditions for 20 days gets none, that a classic game at Tier 1 never gets one, that seven
+      held years never bring a seventh signed tender, that the same seed gives the same tenders on the same days, that
+      losing the label withdraws an open offer and gives one notice, that the customers pay through the cure and stay
+      when Tier 1 is back on day 60, and that they leave on day 90 without it and other customers stay; run
+      `npm test -- tests/gameplay-rules.test.js` before and after
+- [ ] 9.28 The ratio from the other side (§36.2): the Ratio row through `txPol {k: 'rr', v}` and its preview,
+      `asked()`, the turned pair net of the player's caches, `rs` at the network's decision with `TX_SETTLE`, the
+      player's quote and its tolerance, `S.tx.ro` and the seven-day gap, `V.rs` in `compute()`, the pay-or-go-around
+      test with `TX_AROUND` and `thrIn`, `'rcv'` notices and withdrawal through §9's machinery, `txDark()` for `'rcv'`,
+      the going-around set read by the Tier 1 PNIs' exits and the route cache's key, the end of settlements at None,
+      at an exception, back within the ratio and after Tier 1 is lost; verify with tests that an eyeball-heavy held
+      Tier 1 at 2:1 is paid every month by a big content network at 5:1 with its sessions and PNIs up, that a Tier 1, a
+      network under 1%, a paid-policy network, a transit customer, a let-in network and one paying a PNI fee are never
+      asked, that a cache's traffic does not count, that no two asks start within seven days, that a network in a
+      grudge gives notice and goes dark after it, that its traffic then crosses the Tier 1 PNIs and reach without
+      transit stays over 99.9%, that setting None during the notice withdraws it, that None ends every settlement the
+      same day, that losing Tier 1 ends each at the network's next decision, that a player that does not hold Tier 1
+      asks nobody, and that §29's settlements the player pays are unchanged
+- [ ] 9.29 Show it: the Ratio row (three choices, one line each, its own fold on a phone, greyed with "only while you
+      hold Tier 1" when not held) and its preview; tenders in Deals with the Tier 1 requirement row (✓, amber with the
+      date during the cure); the loss notice and leaving lines; settlements received in the network panel, on PNI rows,
+      in Transit Authority (a "Settlements received" list beside the paid ones, the networks gone around and until
+      when) and in every money view as their own revenue line; the log lines (started, re-priced by more than 10%,
+      ended, notice, gone around); strings in all eight languages (`scripts/i18n-add.js`, `node scripts/i18n-check.js`
+      clean); CHANGELOG bullets under `## [Unreleased]` (one for tenders, one for the ratio a Tier 1 sets; first
+      sentence standing on its own); verify by hand at 1440 px and 360 px (portrait and landscape) in two languages,
+      and through the game server's `panel`, `network`, `status` and `screen` reads
+- [ ] 9.30 The agent facade: `rr` among `txPol`'s keys in `src/agent/20-commands.js` (no new action: tenders are
+      accepted with `accept`), `tier1.tenders` (signed, open offer, cure ends) and `settlementsIn` in `status`
+      (`src/agent/40-read.js`), the settlement received on the `network` read, the new state and the `tender` kind in
+      `30-docs.js`; verify `npm test -- tests/tooling.test.js`
+- [ ] 9.31 Gameplay rule M18 in `.claude/skills/gameplay-rules/SKILL.md` ("A Tier 1 tender is offered only in a
+      Wholesale game while the player holds Tier 1, carries the Tier 1 requirement, and its customer leaves only after
+      the cure period once Tier 1 is lost"), enforced in `tests/gameplay-rules.test.js` on a seeded Wholesale game;
+      verify `npm test -- tests/gameplay-rules.test.js`
 
 ## 10. Fixes from agent playtests (every game)
 
@@ -317,6 +376,7 @@ seeded run changes only by 10.4.
   parked with the user's reasoning (proposal.md): it matters mostly in home-broadband games, whose balance is a
   base-game item for a later change.
 - Milestone 2, part two (steer, don't wall, and the playtest fixes) was decided with the user on 2026-12-15: 9.16–9.25
-  and group 10. Design.md's questions 28, 29 and 31 are open for the designer.
+  and group 10. The designer settled design.md's questions 28, 29 and 31 on 2026-12-16, which added 9.26–9.31 (§36);
+  questions 36 (what a tender is worth) and 38 (whether a content network may go around) are open for the designer.
 - Milestone 2 (charge for peering, and your own exchange as the door) was decided with the user on 2026-12-12 and is
   group 9; its open questions (design.md, 15–27) are settled before 9.1.

@@ -4,7 +4,8 @@
 
 Milestone 2, part two. In a Wholesale game Tier 1, the game's main goal, is a state the player reaches and holds, not a
 one-day check: it asks for the Tier 1 PNIs, the whole internet without transit, little traffic over transit and good
-service, held for a month, and forgives brief lapses. The game says how far the player is.
+service, held for a month, and forgives brief lapses. The game says how far the player is. Holding it brings customers who sign
+only with a Tier 1 carrier, as government, bank and stock exchange tenders ask.
 
 ## ADDED Requirements
 
@@ -81,3 +82,60 @@ before this change that has already won loads as holding Tier 1, so the label st
 #### Scenario: A damaged save
 - **WHEN** an imported save holds negative days held
 - **THEN** it loads with the count at 0
+
+### Requirement: Some customers sign only with a Tier 1
+In a Wholesale game, while the player holds Tier 1 (held for 30 days, not one day's check), tenders SHALL be offered:
+big, well-paid IP customers (ministries, central banks, stock exchanges) of 10 to 200 Gbps that the city can carry,
+about one every 45 to 90 days, at most one open and six signed at once. Each lists the requirement "only signs with a
+Tier 1 carrier"; no other offer carries it, and a game without Wholesale has none.
+
+#### Scenario: A held Tier 1 gets a tender
+- **WHEN** a Wholesale player has held Tier 1 for a month
+- **THEN** a tender appears in Deals within the next month, in a city where the player has a working POP, with the
+  Tier 1 requirement met and shown
+
+#### Scenario: Not yet Tier 1
+- **WHEN** a Wholesale network meets every Tier 1 condition today but has held them for 20 days
+- **THEN** no tender is offered
+
+#### Scenario: The label goes while an offer waits
+- **WHEN** a tender offer is open and the player stops being Tier 1
+- **THEN** the offer is withdrawn the same day
+
+#### Scenario: A classic game
+- **WHEN** a game without Wholesale reaches Tier 1
+- **THEN** no tender is ever offered
+
+#### Scenario: Never from the sales desk
+- **WHEN** a held Tier 1 has the sales desk and its automation working
+- **THEN** they never sell a tender, and random offers never carry the Tier 1 requirement
+
+### Requirement: Tender customers leave only after a cure period
+When the player stops being Tier 1, its tender customers SHALL be told once, by name, the day they will re-tender, 90
+days later; until then they stay and pay, and their requirement shows that date. Winning Tier 1 back before then
+keeps them. Past the date each leaves with a log line, without a penalty and without first losing mood over it.
+
+#### Scenario: Losing the label
+- **WHEN** a Tier 1 with three tender customers stops being Tier 1 after its 14 days of grace
+- **THEN** one notice names the three and the day 90 days ahead, and all three keep paying meanwhile
+
+#### Scenario: Won back in time
+- **WHEN** the player is Tier 1 again 60 days later
+- **THEN** the three tender customers stay and their requirement is met again
+
+#### Scenario: Not won back
+- **WHEN** the 90 days pass without Tier 1
+- **THEN** the three leave that day, each with a line in the log, and other customers are not affected
+
+### Requirement: Tenders are seeded and saved
+Which tender comes, when, where and how big SHALL follow the game's seed and days, never chance, and the next tender's
+day and the day Tier 1 was lost survive saving and loading, repaired when damaged.
+
+#### Scenario: The same game twice
+- **WHEN** the same Wholesale save is played the same way twice
+- **THEN** the same tenders come on the same days
+
+#### Scenario: A damaged save
+- **WHEN** an imported save has a tender customer in a game without Wholesale, or a day Tier 1 was lost in the future
+- **THEN** it loads with the tender customer gone and the lost day cleared
+
