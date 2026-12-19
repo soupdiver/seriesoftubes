@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- In Wholesale games you can now stop selling transit. A new setting on the policy card, Transit sales, turns requests off; networks that already buy from you stay and renew.
+- In Wholesale games, transit requests now come one every two weeks at most and fit your level: up to 40 Gbps at level 2, 100 at level 3, 400 at level 4, and 1.6 Tbps from level 6. A bigger network buys that part of its traffic from you.
+- In Wholesale games a transit customer now pays for its port, as you pay your upstream. It pays the port's monthly fee on top of its price per Gbps and the setup once on signing, and its port takes router ports, so on a full router the request waits.
 - In a Wholesale game you can now steer transit instead of cancelling it by hand: keep it, keep it only as a backup, or go transit-free. The NOC intern carries it out two cities a week, only where a city and its neighbours are served well, it has two links in separate trenches and room on its PNIs, exchange ports and links, and no network with a PNI there has given notice, watches each step for two weeks, and buys transit back where service falls; a city's panel says what it waits for.
 - In a Wholesale game Tier 1 is now a state you hold for 30 days: a working PNI with every Tier 1, everyone reached without transit, at most 2% of your traffic over transit and 97% served. Brief lapses are forgiven for 14 days in a row, losing the label never takes the win, and the Tier 1 card, Transit Authority and the reason it gives name every part still missing, with the cities left.
 - While you hold Tier 1 in a Wholesale game, ministries, central banks and stock exchanges now offer tenders that sign only with a Tier 1 carrier: 10 to 200 Gbps of IP transit, one at a time and at most six signed. Lose Tier 1 and they give you 90 days to win it back before they re-tender and leave.

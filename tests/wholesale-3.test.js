@@ -177,4 +177,60 @@ test('the Deals tab shows a prospect: network, city, Gbps, monthly price and why
   assert.ok(txt.includes(ev(`NET['${o.net}'].name`)) && txt.includes(ev(`fmt$(${o.bw * o.rate})`)), 'the agent reads it too');
   assert.deepEqual(errors, []);
 });
+// Selling on your terms (49-transit-sales.js): the switch, the pace, the size by level, the buyer's port.
+const decide = "for(const n of txCands().flat())txDecide(n,S.day)";
+const nOpen = ev => ev("S.offers.filter(o=>o.type==='tcust').length");
+
+test('transit sales: one request every two weeks at most and none bigger than the level allows; off, none opens and the waiting ones go', t => {
+  const { ev, errors } = game(t);
+  assert.equal(nOpen(ev), 1, 'every network decided on one day: one request');
+  assert.ok(ev("S.offers.every(o=>o.type!=='tcust'||o.bw<=40)&&NETS.some(n=>txKind(n)&&n.share*TX_VOL>100)"), 'at level 2 a big network asks for 40 Gbps at most');
+  ev(`S.day+=TX_PACE-1;${decide}`);
+  assert.equal(nOpen(ev), 1, 'none the day before two weeks are over');
+  ev(`S.day+=1;${decide}`);
+  assert.equal(nOpen(ev), 2, 'the next one two weeks later');
+  // Off: the waiting requests are withdrawn without a cool-down, nobody asks, and a customer stays.
+  ev(`ACT.accept({id:${first}.id})`);
+  const w = J(ev, "S.offers.filter(o=>o.type==='tcust').map(o=>o.net)");
+  ev("ACT.txPol({k:'sell',v:'off',ok:1})");
+  assert.equal(nOpen(ev), 0);
+  assert.equal(ev(`${JSON.stringify(w)}.some(id=>S.tx.no[id]>S.day)`), false, 'no cool-down for a withdrawn request');
+  ev(`S.day+=3*TX_PACE;${decide}`);
+  assert.equal(nOpen(ev), 0, 'not selling: nobody asks');
+  assert.equal(ev("S.biz.filter(b=>b.type==='tcust').length"), 1, 'the customer stays');
+  ev(`ACT.txPol({k:'sell',v:'on',ok:1});${decide}`);
+  assert.equal(nOpen(ev), 1, 'selling again: the next request');
+  const s = J(ev, 'packSave(S)');
+  ev(`S=migrate(JSON.parse(${JSON.stringify(JSON.stringify({ ...s, tx: { ...s.tx, po: 'x', pp: { ...s.tx.pp, sell: 7 } } }))}))`);
+  assert.deepEqual(J(ev, '[S.tx.pp.sell,S.tx.po]'), ['on', 0], 'a damaged save sells, with no request opened yet');
+  assert.deepEqual(errors, []);
+});
+
+test("a transit customer's port takes router ports, pays its setup once and its fee each month; without room the request waits", t => {
+  const { ev, errors } = game(t);
+  const o = J(ev, first), p = J(ev, `txPort('${o.city}',${o.bw})`), slots = ev(`txPortSlots(${JSON.stringify(p)})`);
+  assert.ok(p && slots > 0, 'the router takes a port for it');
+  // A full router: the request waits, and its card says so.
+  const pad = ev(`(()=>{const c='${o.city}',k=Math.floor(portsMax(c)-portsUsed(c)-${slots})+1;for(let i=0;i<k;i++)S.nni.push({id:'pad'+i,city:c,tier:1,n:1});return k;})()`);
+  assert.ok(pad > 0 && ev(`txPortLine(${first}).includes('⚠️')`));
+  ev(`ACT.accept({id:'${o.id}'})`);
+  assert.equal(ev("S.biz.some(b=>b.type==='tcust')"), false, 'no room: not signed');
+  assert.equal(ev(`S.offers.some(x=>x.id==='${o.id}')`), true, 'the request waits');
+  ev("S.nni=S.nni.filter(x=>!String(x.id).startsWith('pad'));compute()");
+  const was = J(ev, `({cash:S.cash,used:portsUsed('${o.city}'),rev:R.rev.business})`);
+  ev(`ACT.accept({id:'${o.id}'});compute()`);
+  const b = J(ev, "S.biz.find(b=>b.type==='tcust')"), fee = ev(`${p[1]}*PORT[${p[0]}].tmo`);
+  assert.deepEqual(b.pt, p);
+  assert.equal(ev('S.cash') - was.cash, ev(`${p[1]}*PORT[${p[0]}].setup`), 'the setup, once');
+  assert.equal(ev(`portsUsed('${o.city}')`) - was.used, slots, 'its port sits on your router');
+  assert.equal(ev(`bizMo(S.biz.find(b=>b.type==='tcust'))`), b.bw * b.rate + fee, 'what it pays a month has the port in it');
+  assert.ok(ev('R.rev.business') - was.rev >= fee, 'and so has the income');
+  // Saved and loaded it keeps its port; a customer signed before the rule has none and pays none.
+  ev(`S=migrate(JSON.parse(${JSON.stringify(JSON.stringify(J(ev, 'packSave(S)')))}))`);
+  assert.deepEqual(J(ev, "S.biz.find(b=>b.type==='tcust').pt"), p);
+  ev("delete S.biz.find(b=>b.type==='tcust').pt;compute()");
+  assert.equal(ev(`portsUsed('${o.city}')`), was.used);
+  assert.equal(ev("bizMo(S.biz.find(b=>b.type==='tcust'))"), b.bw * b.rate);
+  assert.deepEqual(errors, []);
+});
 })();

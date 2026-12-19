@@ -22,12 +22,12 @@ const TX_ASK=3,TX_WAR_STEP=0.1,TX_WAR_MAX=0.3,TX_GW=['dep','hike','ratio','vol',
 const TX_PNI=['free','share','paid','ix'],TX_MS=['list','dk'],TX_TR=['keep','backup','free'],TX_PNIF=[2000,5000,10000],TX_IXL=[0.6,1,1.6],TX_RR=[0,4,2];
 // Declined by the policy, kept 30 days (at most 20); a DE-KICKS style harmonisation's cap; Tier 1 held: days to hold, days of grace.
 const TX_DL=20,TX_DL_D=30,TX_DKH_MAX=2,T1_HOLD=30,T1_GRACE=14;
-const txPpNew=()=>({r:0,pni:'share',pf:0,mf:1,ms:'list',pdb:0,tr:'keep',rr:0});
+const txPpNew=()=>({r:0,pni:'share',pf:0,mf:1,ms:'list',pdb:0,tr:'keep',rr:0,sell:'on'});
 /* Sparse state of milestone 2: ixw public exchanges' cuts against your exchange ({'<exchange>': {n, d, p}}, as war);
    dl the networks the policy declined ({net, k, d}); tw the transit policy's watch and waits by city ({w, b, f, u, g}: 49-transit-policy.js);
    t1 Tier 1 held (r days held, m days in a row missed, l the day it was lost); rg and ro the days the last ratio step
    started (yours to pay, yours to ask); tb the day the next Tier 1 tender may come (0 none yet). */
-const txNew=()=>({cut:0,bar:0,no:{},m:{},war:{},ask:[],ovr:{},pp:txPpNew(),ixw:{},dl:[],tw:{},t1:{r:0,m:0,l:0},rg:0,ro:0,tb:0});
+const txNew=()=>({cut:0,bar:0,no:{},m:{},war:{},ask:[],ovr:{},pp:txPpNew(),ixw:{},dl:[],tw:{},t1:{r:0,m:0,l:0},rg:0,ro:0,tb:0,po:0});
 const txObj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
 // Is this save a Wholesale game (read from the raw save, as sanitize() will settle it)? txOn() for a save not yet loaded.
 const txSaveOn=s=>{const r=s.rules;return s.mode==='normal'&&!s.scn&&!!r&&typeof r==='object'&&Array.isArray(r.mods)&&r.mods.includes('wholesale')&&s.charter!=='hyper';};
@@ -59,7 +59,7 @@ function txFix(s){const o=txObj(s.tx),n=txNew(),day=s.day|0,ws=txSaveOn(s),ok=k=
 // nothing that points at a city, exchange or network that is not there; none of the sparse parts in a classic game.
 function txFix2(s,o,n,day,ws,ok){const p=txObj(o.pp),P=n.pp;
   P.r=int(p.r,0,2,0);P.pni=TX_PNI.includes(p.pni)?p.pni:'share';P.pf=int(p.pf,0,TX_PNIF.length-1,0);P.mf=int(p.mf,0,TX_IXL.length-1,1);
-  P.ms=TX_MS.includes(p.ms)?p.ms:'list';P.pdb=int(p.pdb,0,day,0);P.tr=TX_TR.includes(p.tr)?p.tr:'keep';
+  P.ms=TX_MS.includes(p.ms)?p.ms:'list';P.pdb=int(p.pdb,0,day,0);P.tr=TX_TR.includes(p.tr)?p.tr:'keep';P.sell=TX_SELL.includes(p.sell)?p.sell:'on';
   P.rr=Number.isInteger(+p.rr)&&+p.rr>=0&&+p.rr<TX_RR.length?+p.rr:0;
   // A cut stays only on a public exchange that is there.
   for(const [k,e] of Object.entries(txObj(o.ixw))){if(!txPubIx(k)||!e||typeof e!=='object')continue;
@@ -73,7 +73,7 @@ function txFix2(s,o,n,day,ws,ok){const p=txObj(o.pp),P=n.pp;
   // Tier 1 held: a save from before that has won holds it already, and can lose it only by the grace rule.
   const t=o.t1&&typeof o.t1==='object'&&!Array.isArray(o.t1)?o.t1:null;
   n.t1={r:t?int(t.r,0,T1_HOLD,0):ws&&s.won===true?T1_HOLD:0,m:t?int(t.m,0,T1_GRACE+1,0):0,l:t&&t.l>0&&t.l<=day?Math.round(t.l):0};
-  n.rg=int(o.rg,0,day,0);n.ro=int(o.ro,0,day,0);n.tb=int(o.tb,0,day+365,0);
+  n.rg=int(o.rg,0,day,0);n.ro=int(o.ro,0,day,0);n.tb=int(o.tb,0,day+365,0);n.po=int(o.po,0,day,0);
   // A tender is offered only while Tier 1 is held (its customers stay through the cure, 49-transit-policy.js).
   if(!(n.t1.r>=T1_HOLD&&n.t1.m<=T1_GRACE))s.offers=s.offers.filter(b=>!(BIZ_T[b.type]&&BIZ_T[b.type].t1));
   // On your exchanges: members' join days (an older save's members joined today, so none leaves in its first 90 days),
@@ -101,7 +101,9 @@ function txFix2(s,o,n,day,ws,ok){const p=txObj(o.pp),P=n.pp;
 function txBizFix(s){const on=txSaveOn(s),
   gone=id=>!!(s.merged&&typeof s.merged==='object'&&isFinite(s.merged[id])),seen=new Set(),
   ok=b=>(on||!BIZ_T[b.type].t1)&&(b.type!=='tcust'||on&&isNet(b.net)&&!NET[b.net].fed&&!gone(b.net)&&isCity(b.city)&&b.bw>0&&b.rate>0&&!seen.has(b.net)&&!!seen.add(b.net));
-  s.biz=s.biz.filter(ok);s.offers=s.offers.filter(ok);}
+  s.biz=s.biz.filter(ok);s.offers=s.offers.filter(ok);
+  // A transit customer's port on your router (49-transit-sales.js), in a Wholesale save only.
+  for(const b of s.biz)if('pt' in b){const p=on&&b.type==='tcust'?txPortFix(b.pt):null;if(p)b.pt=p;else delete b.pt;}}
 /* Street price (design §3): what a network would pay per Gbps a month to buy transit in a city on its own, from the
    cheapest seller there at the price you see, times its size. Not the bandwidth market (mkt()): your transit ignores it too. */
 // Per Gbps a small buyer pays more than a big one (research-prices.md): 4× at 1G to 1× at 100G, 0.85× from 400G, on log(bw).

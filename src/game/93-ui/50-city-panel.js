@@ -11,7 +11,7 @@ function txBuyers(c){const k=[S,R,S.day,S.offers.length,S.biz.length];
 function txCitySec(c,p){if(!txOn())return '';const G=v=>tr('city_panel.price_per_gbps_month',{price:v.toFixed(2)}),kv=(l,v)=>`<div class="kv"><span>${l}</span><b>${v}</b></div>`;
   const b=txBuyers(c),Ls=b.map(txLedger),w=b.reduce((a,n,i)=>a+txBuys(n,Ls[i]),0),cu=p?txCusts().filter(x=>x.city===c):[];
   // Networks here that would need more room than the city has: how much it has.
-  const why=!p?'':lvl()<BIZ_T.tcust.lv?tr('city_panel.tx_from_level_n',{n:BIZ_T.tcust.lv}):!(reachSolo()>0.99)||sfOf(R,c)<TX_SF?tr('city_panel.tx_serve_in_full')
+  const why=!p?'':!txSells()?tr('transit_sales.city_off'):lvl()<BIZ_T.tcust.lv?tr('city_panel.tx_from_level_n',{n:BIZ_T.tcust.lv}):!(reachSolo()>0.99)||sfOf(R,c)<TX_SF?tr('city_panel.tx_serve_in_full')
     :Ls.some(L=>L&&L.c===c&&!L.fit)?tr('city_panel.tx_room',{g:fmtG(txSpare(c))}):'';
   return `<section><h3>${tr('city_panel.selling_transit')}</h3>${kv(tr('city_panel.street_price_10g'),G(txPx().p[c]))}${p?kv(tr('city_panel.your_price_10g'),G(txQuote(c,TX_REF,null))):''}${txCutSec(c)}<div class="meta">${tr('city_panel.tx_size_note')}</div>
     ${kv(p?tr('city_panel.possible_buyers'):tr('city_panel.possible_buyers_with_a_pop'),b.length)}${b.length?`<div class="meta">${w?trn('city_panel.n_would_switch_at_your_price',w):tr('city_panel.none_would_switch_at_your_price')}</div>`:''}
