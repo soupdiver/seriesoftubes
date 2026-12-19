@@ -247,7 +247,7 @@ test("a network's panel says how it sees you, on a phone too and in the agent's 
   assert.ok(html.includes(t('net_ledger.how_they_see_you')));
   assert.ok(html.includes(ev(`tr(txPers('${id}').l)`)), 'its personality');
   assert.ok(html.includes(ev(`tr('net_ledger.grudge_until',{date:dateStr(txGrudge('${id}').gu),why:tr('net_ledger.g_dep')})`)), 'its grudge, why and until when');
-  assert.ok(html.includes(ev(`txFmt(txLedger(NET['${id}']).pay)`)), 'what it pays');
+  assert.ok(html.includes(ev(`txFmt(txLedger(NET['${id}']).payB)`)), 'what it pays for the part it would buy');
   const r = JSON.parse(ev(`JSON.stringify(TUBES.call('network',{network:'${id}'}))`)), m = (r.result || r).you.market;
   assert.equal(m.mood, ev(`txMd('${id}')`));
   assert.equal(m.grudge.why, 'dep');
