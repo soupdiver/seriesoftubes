@@ -802,6 +802,80 @@ test('the faster sales trial signs exactly the offers the two-pass trial signs',
 });
 })();
 
+// ─── single-points-of-failure ───────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// A link whose one cut alone takes POPs off the network is named with what hangs on it (spofOf(), 39-diverse-why.js):
+// in the city panel, the link panel, the NOC's list and the game server's hot_spots, and once in the log.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const pop = c => `if(!S.pops.${c})S.pops.${c}={day:0,bb:null,boost:0,down:0,routers:2,gen:false,rgen:3};`;
+const wave = (id, a, z, trench) => `S.links.push({id:'${id}',a:'${a}',b:'${z}',kind:'wave',tier:1,km:400,sub:false,cable:null,mo:1,trench:'${trench}',cut:0,day:0});`;
+const start = "ACT.start({});S.cash=1e9;S.lvl=5;S.nextFail=S.nextEvent=1e9;UI.speed=0;for(const g of GOALS)S.done[g.id]=0;S.links=[];ACT.buyTransit({city:'fra',net:'cog',tier:1});";
+const biz = (id, c) => `S.biz.push({id:'${id}',type:'dia',name:'Shop ${id}',city:'${c}',bw:10,rate:${600 + 100 * (+id.slice(1))},reqs:[],mood:80,since:0,day:0});`;
+const txt = (ev, id) => ev(`document.getElementById('${id}').textContent`);
+
+test('a POP on one link shows its customers and revenue; one trench still warns, a diverse path clears it', (t) => {
+  const h = load({ agent: true }); t.after(() => h.dom.window.close());
+  const { ev, errors } = h;
+  ev(start + pop('ams') + wave('fa', 'fra', 'ams', 'tFA') + [1, 2, 3, 4, 5, 6, 7].map(i => biz('b' + i, 'ams')).join('') + 'compute()');
+  const mo = ev("S.biz.reduce((a,b)=>a+bizMo(b),0)");
+  ev("UI.sel={type:'city',id:'ams'};UI.tab='links';renderAll()");
+  assert.match(txt(ev, 'panel'), new RegExp(`One cut on Frankfurt – Amsterdam cuts Amsterdam off: 7 business customers \\(${ev(`fmt$(${mo})`).replace('$', '\\$')} a month\\)`));
+  assert.ok(h.dom.window.document.querySelector('#panel [data-act="findLink"][data-args*="ams"]'), 'a button to add a second link');
+  ev("UI.sel={type:'link',id:'fa'};renderAll()");
+  assert.match(txt(ev, 'panel'), /One cut here cuts Amsterdam off from your network: 7 business customers/);
+  ev("UI.sel=null;UI.left='noc';UI.leftOpen=true;renderAll()");
+  assert.match(txt(ev, 'leftBody'), /Single points of failure.*Frankfurt – Amsterdam.*Cuts off Amsterdam: 7 business customers/s);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(apiHotSpots(10).singleLinks)')), [{ link: 'Frankfurt – Amsterdam', id: 'fa', cutsOff: ['Amsterdam'], businessCustomers: 7, businessPerMonth: mo, broadbandGbps: 0 }]);
+  // A second link in the same trench is no second path.
+  ev(wave('fa2', 'fra', 'ams', 'tFA') + 'compute()');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(spofOf().map(x=>x.pops))')), [['ams']]);
+  // Brussels joined to both: a ring, nothing hangs on one link any more.
+  ev(pop('bru') + wave('fb', 'fra', 'bru', 'tFB') + wave('ab', 'ams', 'bru', 'tAB') + "compute();UI.sel={type:'city',id:'ams'};UI.tab='links';renderAll()");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(spofOf())')), []);
+  assert.doesNotMatch(txt(ev, 'panel'), /One cut on/);
+  assert.deepEqual(errors, []);
+});
+
+test('the log says it once when a POP with customers comes to hang on one link, not for its next customer', (t) => {
+  const h = load(); t.after(() => h.dom.window.close());
+  const { ev, errors } = h;
+  // A notice repeated within a minute folds into the last one, with a count.
+  const said = () => ev("S.log.filter(e=>/hangs on one link/.test(e.t)).reduce((a,e)=>a+(e.n||1),0)");
+  ev(start + pop('ams') + wave('fa', 'fra', 'ams', 'tFA') + 'compute();dayTick()');
+  assert.equal(said(), 0, 'nothing hangs on it yet');
+  ev(biz('b1', 'ams') + 'dayTick()');
+  assert.equal(said(), 1);
+  assert.match(ev('S.log[0].t'), /Amsterdam hangs on one link\. One cut on Frankfurt – Amsterdam would cut it off: 1 business customer/);
+  ev(biz('b2', 'ams') + 'dayTick();dayTick()');
+  assert.equal(said(), 1, 'a second customer signing logs nothing new');
+  // Fixed, then broken again: said again.
+  ev(pop('bru') + wave('fb', 'fra', 'bru', 'tFB') + wave('ab', 'ams', 'bru', 'tAB') + "compute();dayTick();S.links=S.links.filter(l=>l.id!=='ab');compute();dayTick()");
+  assert.equal(said(), 2);
+  assert.deepEqual(errors, []);
+});
+
+test('a classic game plays the same days with the warning as without it', () => {
+  const run = (stub) => {
+    const { dom, ev, errors } = load();
+    try {
+      if (stub) ev('spofDay=()=>{}');
+      ev("ACT.start({});S.cash=1e7;for(const g of GOALS)S.done[g.id]=0;ACT.buildPop({city:'ams'});ACT.launchBB({city:'fra'});ACT.launchBB({city:'ams'});ACT.buyTransit({city:'fra',net:'cog',tier:1});UI.via=null;openLinkModal('fra','ams');ACT.buildLink({tier:1});closeModal();compute()");
+      ev("for(let i=0;i<120;i++){if(S.offers.length)ACT.accept({id:S.offers[0].id});dayTick();}");
+      assert.deepEqual(errors, []);
+      return JSON.parse(ev("JSON.stringify({hist:S.hist,cash:S.cash,biz:S.biz.map(b=>b.name+'@'+b.city),inc:S.stats.incidents,said:S.log.filter(e=>/hangs on one link/.test(e.t)).length})"));
+    } finally { dom.window.close(); }
+  };
+  const a = run(false), b = run(true);
+  assert.ok(a.said >= 1, 'the warning came up in the game played with it');
+  assert.equal(b.said, 0);
+  delete a.said; delete b.said;
+  assert.deepEqual(a, b);
+});
+})();
+
 // ─── specialist ────────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 const test = require('node:test');

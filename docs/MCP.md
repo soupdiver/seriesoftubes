@@ -152,7 +152,9 @@ results without it are unchanged. Only the agent facade adds this. The page play
 Every session has one of two clocks, and `schema` (section `mode`) says which:
 
 - **The agent's clock**: nothing happens between calls. `advance {days}` runs the days, one `dayTick()` each, as the
-  game loop runs them, and stops early when a window asks a question or the network goes bankrupt. Headless, this is
+  game loop runs them, and stops early when a window asks a question, the network goes bankrupt, or a day leaves one
+  of your POPs with no live link to the rest of your network (`stoppedBecause: 'a POP is cut off'`, with `cutOff`
+  naming the POPs and that day's incidents). Headless, this is
   the default. In the browser the player picks it in Settings ("The agent moves it"), and the days run on screen.
 - **A running clock**: one simulated day passes every so often whatever the agent does, and nothing can stop it, not
   even an open window. The agent decides while it runs, and `wait {days}` returns once that many days have passed (or
@@ -165,14 +167,14 @@ Every session has one of two clocks, and `schema` (section `mode`) says which:
 
 | Tool | What it does |
 |---|---|
-| `new_game` | Headless only. Start a network in any home city with a preset (`soft` for Best Effort, `freeze`, `oncall`, `bgp`, `sandbox`), a seed, your own ASN, and the sandbox's chaos dial |
+| `new_game` | Headless only. Start a network in any home city with a preset (`soft` for Best Effort, `freeze`, `oncall`, `bgp`, `sandbox`), a seed, your own ASN, the sandbox's chaos dial, and the title screen's challenge options (`mods`, e.g. `["wholesale"]`) |
 | `load_save`, `export_save` | Headless only. Load an exported save (a path or JSON text, migrated as the game does) or write one the real game can import |
-| `status` | Date, cash, revenue and costs by kind, level, tier and why it is not Tier 1, the goal, traffic, reach, POPs, incidents |
+| `status` | Date, cash, revenue and costs by kind, level, tier and why it is not Tier 1, the goal, traffic, reach, POPs, incidents; in a Wholesale game `tier1`: days held of 30, grace left, transit's share and the cities still over transit, and the tenders only a Tier 1 may sign |
 | `advance`, `wait` | Move time with the agent's clock, or let it pass with a running one. They return the log, new incidents and cash; `advance` also the time each day took |
 | `network`, `city`, `find` | The world: policies and what a network asks for, its PoPs, cone and price; a city's exchanges, transit sellers, cables; search by name, id or ASN |
 | `traceroute` | The looking glass: which exit wins to a network and why, with the AS path |
 | `peering_check` | Would this network peer with you over a PNI or at an exchange, and the game's reason if not |
-| `hot_spots` | The fullest links, transit ports and PNIs, the transit bill by carrier, and the biggest traffic still on transit with the way off it |
+| `hot_spots` | The fullest links, transit ports and PNIs, the transit bill by carrier, the biggest traffic still on transit with the way off it, and the single links whose one cut would take POPs and their customers off the network |
 | `schema` | The typed contract: the session (`mode`: headless or browser, the clock, what is held back), every action with its arguments, their domains and what it does; what is not available and why; a field-by-field reference of `state` and `results` |
 | `catalog` | The reference tables the arguments point at (cities, networks, ports, optics, interns…), plus the conference calendar with its keys, the RouteScript recipes with their scripts, and in Rival ISPs games the rivals worked out (shares, builds under way, who was first where, your broadband shares, bids and who fits better, price cuts on your routes) |
 | `state`, `results`, `ui` | The saved game itself (`S`), the last traffic computation (`R`) and the view state, as JSON, whole or by path (`pops.fra`, `loanOffers`, `links.<id>`) |

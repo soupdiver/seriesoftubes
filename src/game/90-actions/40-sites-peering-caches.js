@@ -20,13 +20,20 @@ Object.assign(ACT,{
    toast(lead?tr('sites_peering_caches.pni_with_net_ordered_eta_a',{net:esc(NET[net].name),eta:pniWhen(lead),dc:esc(siteName(city,'a'))}):tr('sites_peering_caches.pni_with_net_is_up_already',{net:esc(NET[net].name),dc:esc(siteName(city,'a'))}),'good');after();},
  pniAllOpen:({net})=>{pniAllModal(net);},
  pniAllSize:({v})=>{if(!UI.pniAll)return;pniAllModal(UI.pniAll.net,+v);$('modalCard').querySelector('[data-chg="pniAllSize"]')?.focus();},
- pniAll:({net,tier})=>{const b=pniBatch(net,tier);if(!b||!b.orders.length)return;if(!spend(b.cost))return;
-   for(const q of b.orders)pniPlace(q);UI.pniAll=null;closeModal();
-   toast(trn('pni_all.n_orders_with_net',b.orders.length,{net:esc(net===null?tr('common.all_networks'):NET[net].name),kept:b.kept,blocked:b.blocked.length}),'good');after();},
+ // all: every order, even under the cash floor; otherwise the most traffic first, as many as keep it.
+ pniAll:({net,tier,all})=>{const b=pniBatch(net,tier);if(!b||!b.orders.length)return;const f=pniFit(b),L=all?f.all:f.fit;
+   if(!L.length){toast(tr('pni_all.none_above_the_floor',{floor:fmt$(cashFloor())}),'bad');sfx('err');return;}if(!spend(all?b.cost:f.cost))return;
+   for(const q of L)pniPlace(q);UI.pniAll=null;closeModal();const left=b.orders.length-L.length;
+   toast(trn('pni_all.n_orders_with_net',L.length,{net:esc(net===null?tr('common.all_networks'):NET[net].name),kept:b.kept,blocked:b.blocked.length})+(left?' '+trn('pni_all.n_left_out_for_the_floor',left):''),'good');after();},
  pniChase:({id})=>{const p=S.pni.find(x=>x.id===id);if(!p||(pniOn(p)&&!p.up))return;const r=Math.random();
    if(r<0.15){if(p.up)p.up.ready=Math.max(S.day+1,p.up.ready-30);else p.ready=Math.max(S.day+1,p.ready-30);toast(tr('sites_peering_caches.your_account_manager_found_the_order'),'good');}
    else toast(pick([tr('sites_peering_caches.it_is_with_the_provisioning_team'),tr('sites_peering_caches.we_are_waiting_on_the_colo'),tr('sites_peering_caches.your_ticket_was_merged_into_another'),tr('sites_peering_caches.could_you_resend_the_loa_you'),tr('sites_peering_caches.your_account_manager_is_on_paternity')]));after();},
- peerPol:({p})=>{if(!PPOL.includes(p))return;S.ppol=p;after();},
+ peerPol:({p,bar,ok,ta})=>{if(!(txOn()?PPOL_TX:PPOL).includes(p))return;
+   // Wholesale: the policy comes with a bar (and Only on my exchange), and a change that ends sessions waits for a yes
+   // (ok) after its preview (txPolGo(), 49-paid-peering.js). ta: asked in Transit Authority, which the preview goes back to.
+   if(txOn()){const b=bar===undefined?S.tx.bar:bar;if(!Number.isInteger(b)||b<0||b>=TX_BAR.length||(p===ppol()&&b===S.tx.bar))return;
+     txPolGo({p,bar:b},ok,ta);return;}
+   S.ppol=p;after();},
  // One tap and Undo (74-undo.js), like a transit port.
  cancelPni:({id,ok})=>{const go=()=>{S.pni=S.pni.filter(p=>p.id!==id);UI.confirm=null;after();},p=S.pni.find(x=>x.id===id);
    if(ok||!p)return go();undoDo(go,['pni','inc'],tr('undo.pni_removed',{net:esc(NET[p.net]?NET[p.net].name:p.net),city:esc(CITY[p.city]?CITY[p.city].name:p.city)}));},

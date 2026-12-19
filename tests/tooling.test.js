@@ -637,6 +637,29 @@ test('reads the world and the network: networks, cities, search, traceroute, pee
   assert.deepEqual(s.errors(), []);
 });
 
+test('a Wholesale game: founded next to a public exchange, it is upgraded and renamed by its id', () => {
+  const s = createSession(), T = tools(s), ev = (x) => s.game.ev(x);
+  assert.deepEqual(TOOLS.find((t) => t.name === 'new_game').inputSchema.properties.mods.items.enum, JSON.parse(ev('JSON.stringify(GAME_MODS)')));
+  assert.throws(() => T('new_game', { preset: 'sandbox', mods: ['wholesale'] }), /not of the sandbox/);
+  assert.throws(() => T('new_game', { mods: ['nope'] }), /mods is a list of/);
+  T('new_game', { city: 'fra', seed: 7, mods: ['wholesale'] });
+  assert.equal(ev('txOn()'), true);
+  ev('S.cash=1e7;S.lvl=3');
+  const f = T('act', { action: 'foundIx', args: { city: 'fra' } });
+  assert.equal(f.outcome, 'applied');
+  assert.deepEqual(Object.keys(T('state', { path: 'myIx' })), ['fra~you'], 'next to DE-KICKS, keyed fra~you');
+  assert.equal(T('city', { city: 'fra' }).exchanges.find((x) => x.yours).id, 'fra~you', 'the city read names it');
+  assert.equal(T('act', { action: 'myIxUp', args: { city: 'fra~you' }, dryRun: true }).quote.setup, 60000);
+  assert.equal(T('act', { action: 'myIxUp', args: { city: 'fra~you' } }).outcome, 'applied');
+  assert.equal(T('state', { path: 'myIx.fra~you.fab' }), 1);
+  assert.equal(T('act', { action: 'ixRenameGo', args: { city: 'fra~you', name: 'Tubes Exchange' } }).outcome, 'applied');
+  assert.equal(T('state', { path: 'myIx.fra~you.name' }), 'Tubes Exchange');
+  assert.equal(T('state', { path: 'myIx.fra' }), null, 'nothing under the bare city');
+  assert.throws(() => T('act', { action: 'myIxUp', args: { city: 'ams~you' } }), /ixId/, 'an exchange you do not run');
+  assert.ok(T('status').tier1, 'status has the Tier 1 block in a Wholesale game');
+  assert.deepEqual(s.errors(), []);
+});
+
 test('saves go out and come back, and a bug report save loads as the game loads it', () => {
   const s = createSession(), T = tools(s);
   T('act', { action: 'launchBB', args: { city: 'fra' } });
@@ -739,7 +762,7 @@ test('every action in the game is in exactly one class, so a new one forces a de
 test('every declared argument is one the action really reads', () => {
   const { s } = sandbox({ pops: [] });
   // Confirmations act passes itself; args the game's own buttons pass (the intern's auto, the sheets' modal flag).
-  const injected = { cancelTransit: ['ok'], cancelPni: ['ok'], cancelIx: ['ok', 'sure'], accept: ['auto'], utilityKit: ['modal'], utilityCaches: ['modal'] };
+  const injected = { cancelTransit: ['ok'], cancelPni: ['ok'], cancelIx: ['ok', 'sure'], peerPol: ['ok'], txPol: ['ok'], txDepeer: ['ok'], accept: ['auto'], utilityKit: ['modal'], utilityCaches: ['modal'] };
   // What each action destructures, from its source (in the page the actions are wrapped for puzzle mode).
   const reads = actArgs(), sch = TOOLS.find((t) => t.name === 'schema').run(s, {}), bad = [];
   for (const [n, c] of Object.entries({ ...sch.commands, ...sch.view, ...sch.session })) {
@@ -904,7 +927,7 @@ test('a dry run prices every command that has a price, and changes nothing', () 
     hsLaunch: { cc: 'DE' }, hsRegion: { city: 'fra' }, hsEdge: { city: 'fra' }, hsfNpcEdge: { city: 'fra', net: 'dtk' }, hsJobTake: { id: 'none' }, hsTrain: { city: 'fra', k: 0 }, hsDrill: { city: 'fra' }, hsPrecool: { city: 'fra' }, pieRd: { k: 'reuse' }, pieAnt: { id: 'none' }, pieTower: { city: 'sin' },
     hsUtil: { city: 'fra' }, hsFund: { city: 'fra' }, hsHeat: { city: 'fra' }, hsGen: { city: 'fra', k: 'sol' },
     hsZone: { city: 'fra' }, hsColo: { city: 'ams' }, hsColoOut: { city: 'ams' },
-    hsRvMatch: { on: 1 }, hsrTake: { id: 'none' }, hsEgress: { v: 'cut' },
+    hsRvMatch: { on: 1 }, hsrTake: { id: 'none' }, hsEgress: { v: 'cut' }, peerPol: { p: 'closed' }, txPol: { k: 'pni', v: 'paid' }, txPdb: { on: true }, txDepeer: { net: 'gsl' },
   };
   const missing = quoted.filter((n) => !sample[n] && T('schema', { section: 'commands' })[n].args.some((a) => a.required));
   assert.deepEqual(missing, [], 'every priced command with arguments has a sample here');
@@ -937,6 +960,42 @@ test('new_game takes your own ASN and the sandbox chaos dial', () => {
   assert.throws(() => T('new_game', { chaos: 'calm' }), /sandbox/);
   assert.throws(() => T('new_game', { preset: 'sandbox', chaos: 'mayhem' }), /chaos is one of/);
   assert.notEqual(T('new_game', { city: 'fra' }).asn, 213337, 'the ASN does not stick to the next game');
+  assert.deepEqual(s.errors(), []);
+});
+
+test('advance stops on the day a cut leaves a POP with no link to the rest, and not when a second path is left', () => {
+  const s = createSession(), T = tools(s), ev = (x) => s.game.ev(x);
+  T('new_game', { city: 'fra', seed: 7 });
+  ev('S.cash=1e8');
+  act(T, 'buyTransit', { city: 'fra', net: 'cog', tier: 1 });
+  act(T, 'buildLink', { a: 'fra', b: 'ams', tier: 1 });
+  // The next failure, three days out, is a cut: of the only link there is.
+  const cutIn3 = "S.nextEvent=1e9;S.nextFail=S.day+3;";
+  ev(cutIn3 + "const f0=failureRun;failureRun=function*(){return yield* f0('cut');}");
+  const r = T('advance', { days: 10 });
+  assert.deepEqual([r.daysRun, r.stoppedBecause, r.cutOff.pops], [3, 'a POP is cut off', ['Amsterdam']]);
+  assert.match(r.cutOff.incidents[0], /Frankfurt–Amsterdam/);
+  // Mended, and Brussels joined to both: the next cut leaves a way round.
+  ev('S.links.forEach(l=>l.cut=0);S.inc=[];compute()');
+  act(T, 'buildLink', { a: 'fra', b: 'bru', tier: 1 });
+  act(T, 'buildLink', { a: 'ams', b: 'bru', tier: 1 });
+  ev(cutIn3);
+  const r2 = T('advance', { days: 10 });
+  assert.deepEqual([r2.daysRun, r2.stoppedBecause], [10, null]);
+  assert.equal(ev('S.links.filter(l=>l.cut>S.day).length'), 1, 'one link was cut');
+  assert.deepEqual(s.errors(), []);
+});
+
+test('pniAll keeps the cash floor unless all is set, and its dry run says what it leaves out', () => {
+  const { s, T, ev } = sandbox();
+  const b = JSON.parse(ev("JSON.stringify((b=>({n:b.orders.length,cost:b.cost,one:b.orders[0].cost}))(pniBatch(null,1)))"));
+  ev(`S.cash=${50000 + 3 * b.one + 100}`);
+  const q = act(T, 'pniAll', { net: null, tier: 1 }, true).quote;
+  assert.deepEqual([q.orders, q.leftOutForCashFloor, q.setup], [3, b.n - 3, 3 * b.one]);
+  assert.equal(act(T, 'pniAll', { net: null, tier: 1, all: true }, true).quote.orders, b.n);
+  act(T, 'pniAll', { net: null, tier: 1 });
+  assert.equal(ev('S.cash'), 50100, 'three ordered, the floor kept');
+  assert.equal(ev('S.pni.length'), 3);
   assert.deepEqual(s.errors(), []);
 });
 

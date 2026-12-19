@@ -290,6 +290,26 @@ test('big selective peers refuse in some cities, with a reason, and only for a w
   assert.deepEqual(errors, []);
 });
 
+test('a selective network that found your traffic big enough keeps saying yes until it falls 10% below its minimum', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  ev("compute();window.__n=NETS.find(n=>n.pol==='selective'&&!bigPeer(n)&&!noRemote(n.id)&&n.minIx>=10).id;window.__need=peerNeed(__n,'ix')");
+  const need = ev('__need');
+  const at = (dem, day) => ev(`R.demTo[__n]=${dem};${day ? 'peerHeldDay();' : ''}peerOk(__n,'ix','fra').ok`);
+  assert.equal(at(need * 0.95, true), false, 'below the minimum, never crossed');
+  assert.equal(at(need * 1.01, true), true);
+  assert.equal(at(need * 0.95, false), true, 'a dip just below the minimum, the same day');
+  assert.equal(at(need * 0.95, true), true, 'and after a day of it');
+  assert.equal(ev("sanitize(JSON.parse(JSON.stringify(S))).peerHeld[__n+':ix']"), 1, 'kept in the save');
+  assert.equal(at(need * 0.89, false), false, 'more than 10% below');
+  assert.equal(at(need * 0.89, true), false);
+  assert.equal(at(need * 0.95, true), false, 'after a day that far below, the full minimum again');
+  assert.equal(at(need * 0.99, true), false);
+  assert.equal(at(need, true), true);
+  assert.equal(ev("const o=JSON.parse(JSON.stringify(S));delete o.peerHeld;JSON.stringify(sanitize(o).peerHeld)"), '{}', 'older saves: nobody has crossed yet');
+  assert.deepEqual(errors, []);
+});
+
 test('DE-KICKS hides prices, haggles, harmonises upwards, auto-enrolls add-ons and fights to keep you', () => {
   const { ev, errors } = load();
   setup(ev);
@@ -340,6 +360,39 @@ test('a peer at a rival exchange can de-peer you without stopping the game', () 
   assert.equal(ev(`'ggl@${ix}' in S.peers`), false);
   assert.match(ev("document.getElementById('toasts').textContent"), new RegExp(`de-peered you at ${ev(`ixName('${ix}')`)} in ${ev(`CITY[ixCity('${ix}')].name`)}`));
   assert.deepEqual(errors, []);
+});
+})();
+
+// ─── peering-desk-snubs ─────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// A big network that ends its sessions at several exchanges in a week is one line in the peering desk's weekly report,
+// not a notice per session: each network once with its exchanges and the day it reconsiders, one pop-up a week.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('snubs at several exchanges fold into one weekly line, with one pop-up; a damaged list loads repaired', () => {
+  const { dom, ev, errors } = load();
+  ev("ACT.start({});S.cash=1e8;for(const g of GOALS)S.done[g.id]=0;S.nextFail=S.nextEvent=1e9;for(const c of ['ams','lon'])ACT.buildPop({city:c});" +
+    "for(const x of ['fra','ams','lon'])S.ixp[x]=1;for(const n of ['ggl','nfx'])for(const x of ['fra','ams','lon'])S.peers[n+'@'+x]=true;compute()");
+  // Goggle drops its three sessions on the first day of a week, NetChill its two outside London the day after.
+  ev("while(S.day%7!==6)dayTick();window.SNUB={ggl:['fra','ams','lon']};snub=(id,c)=>(SNUB[id]||[]).includes(c)?{all:false,why:'Port full.',until:S.day+40}:null;dayTick()");
+  const until = ev('S.day+40');
+  ev("SNUB={nfx:['fra','ams']};dayTick()");
+  assert.equal(ev("S.log.filter(e=>/de-peered you/.test(e.t)).reduce((a,e)=>a+(e.n||1),0)"), 1, 'one pop-up for the week');
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(Object.keys(S.peers).filter(k=>/^(ggl|nfx)@/.test(k)))")), ['nfx@lon'], 'the sessions are gone all the same');
+  ev("SNUB={};while(S.day%7!==0)dayTick();dayTick()");
+  const line = ev('pdeskLine(S.pdeskRep)');
+  assert.equal(line.match(/Goggle/g).length, 1);
+  assert.equal(line.match(/NetChill/g).length, 1);
+  assert.match(line, new RegExp(`Goggle at ${ev("pdeskList(['fra','ams','lon'].map(ixName))")} \\(reconsiders on ${ev(`dateStr(${until})`)}\\)`));
+  assert.ok(ev("S.log.some(e=>e.t===pdeskLine(S.pdeskRep))"), 'the line is in the NOC log');
+  // A damaged list in a save is repaired: unknown networks and exchanges go, one entry per network.
+  ev("const o=JSON.parse(JSON.stringify(S));o.pdesk.sn=[{net:'nope',ix:['fra']},{net:'ggl',ix:['nowhere','ams','ams'],until:'x'},{net:'ggl',ix:['lon']},5,{net:'nfx',ix:[]}];o.pdeskRep.sn='bad';sanitize(o);window.__o=o");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(__o.pdesk.sn)')), [{ net: 'ggl', ix: ['ams'], until: 0 }]);
+  assert.equal(ev("'sn' in __o.pdeskRep"), false);
+  assert.deepEqual(errors, []);
+  dom.window.close();
 });
 })();
 
@@ -471,6 +524,45 @@ test('insufficient funds refuse the entire eligible batch and execution rechecks
   ev("S.cash=1e8;ACT.pniAllOpen({net:'drz'});delete S.pops.ams;S.pops.fra.rgen=0;ACT.pniAll({net:'drz',tier:2})");
   assert.equal(ev('S.cash'), 1e8);
   assert.equal(ev('S.pni.length'), 0, 'deleted POPs and unsupported speeds are rechecked on click');
+  assert.deepEqual(errors, []);
+  dom.window.close();
+});
+
+test('a port a router cannot take names its POP in the bulk sheet', () => {
+  const { dom, ev, errors } = load();
+  setup(ev, ['ams']);
+  ev('S.pops.ams.rgen=0;compute()');
+  const b = JSON.parse(ev("JSON.stringify(pniBatch('drz',2))"));
+  assert.deepEqual(b.blocked.map(q => q.city), ['ams']);
+  assert.match(b.blocked[0].why, /Amsterdam/);
+  assert.deepEqual(b.orders.map(q => q.city), ['fra']);
+  assert.deepEqual(errors, []);
+  dom.window.close();
+});
+
+test('the bulk order keeps the cash floor with the most traffic first, with no intern; Order all goes under it', () => {
+  const { dom, ev, errors } = load();
+  setup(ev, ['ams', 'lon', 'par']);
+  ev("for(const c of ['fra','ams','lon','par'])ACT.launchBB({city:c});ACT.buyTransit({city:'fra',net:'cog',tier:2});compute()");
+  assert.equal(ev('opsHired()'), false);
+  // Ordering everything would leave $6.6k, under the $50k floor.
+  const b = JSON.parse(ev("JSON.stringify((b=>({n:b.orders.length,cost:b.cost}))(pniBatch(null,1)))"));
+  ev(`S.cash=${b.cost + 6600};ACT.pniAllOpen({net:null})`);
+  const btns = [...dom.window.document.querySelectorAll('#modalCard [data-act="pniAll"]')];
+  assert.equal(btns.length, 2, 'the default keeps the floor, Order all beside it');
+  assert.equal(JSON.parse(btns[1].dataset.args).all, true);
+  const want = "pniWant(q.city,q.net)", key = 'q=>q.city+"|"+q.net';
+  const all = JSON.parse(ev(`JSON.stringify(pniBatch(null,1).orders.map(q=>({k:(${key})(q),w:${want}})))`));
+  ev('ACT.pniAll({net:null,tier:1})');
+  const cash = ev('S.cash'), got = new Set(JSON.parse(ev('JSON.stringify(S.pni.map(p=>p.city+"|"+p.net))')));
+  assert.ok(cash >= 50000 && cash < 50000 + 2250, `stops just above the floor (${cash})`);
+  assert.ok(got.size > 0 && got.size < b.n);
+  const inW = all.filter(x => got.has(x.k)).map(x => x.w), outW = all.filter(x => !got.has(x.k)).map(x => x.w);
+  assert.ok(Math.min(...inW) >= Math.max(...outW), 'the biggest PNIs are the ones ordered');
+  // Order all orders every one that is left, under the floor.
+  ev('ACT.pniAll({net:null,tier:1,all:true})');
+  assert.equal(ev('S.pni.length'), b.n);
+  assert.equal(ev('S.cash'), 6600);
   assert.deepEqual(errors, []);
   dom.window.close();
 });

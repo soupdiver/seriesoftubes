@@ -20,7 +20,8 @@ const OPS_AHEAD=1.1,opsIs=id=>!!S&&!!S.ops&&S.ops.intern===id,opsAhead=()=>OPS_W
 const OPS=[
  {k:'transit',i:'📈',pop:1,cap:50000,t:N_('ops.o_transit'),d:N_('ops.o_transit_d'),p:{x:{d:1.5,v:[1.25,1.5,2,3],l:N_('ops.p_x'),f:v=>v+'×'},prov:{d:'cheap',ok:v=>v==='cheap'||v==='have'||(isNet(v)&&!!NET[v].price),l:N_('ops.p_prov')}}},
  {k:'ports',i:'🔌',pop:1,cap:50000,t:N_('ops.o_ports'),d:N_('ops.o_ports_d'),p:{x:{d:1.5,v:[1.25,1.5,2,3],l:N_('ops.p_x'),f:v=>v+'×'}}},
- {k:'routers',i:'🧠',pop:1,cap:250000,t:N_('ops.o_routers'),d:N_('ops.o_routers_desc'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},how:{d:'auto',v:['auto','add','swap'],l:N_('ops.p_how'),f:v=>tr({auto:N_('ops.how_auto'),add:N_('ops.how_add'),swap:N_('ops.how_swap')}[v])},
+ // auto: an unset budget is Auto, which always fits the dearest single job the order would do (rtrDear()).
+ {k:'routers',i:'🧠',pop:1,cap:250000,auto:()=>Math.max(250000,rtrDear()),t:N_('ops.o_routers'),d:N_('ops.o_routers_desc'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},how:{d:'auto',v:['auto','add','swap'],l:N_('ops.p_how'),f:v=>tr({auto:N_('ops.how_auto'),add:N_('ops.how_add'),swap:N_('ops.how_swap')}[v])},
    // A model to standardize on: every POP on a smaller one is swapped to it, busiest first, within the budget.
    model:{d:'next',ok:v=>v==='next'||(Number.isInteger(v)&&!!RG[v]),l:N_('ops.p_model'),f:v=>v==='next'?tr('ops.model_next'):RG[v].n}}},
  {k:'caches',i:'📦',pop:1,cap:5000,mo:1,t:N_('ops.o_caches'),d:N_('ops.o_caches_d'),p:{g:{d:5,v:[1,5,10,25,50],l:N_('ops.p_g'),f:v=>fmtG(v)},
@@ -60,7 +61,7 @@ const opsUse=k=>{const d=OPSK[k];return !opsModeOff(k)&&(!d.show||d.show());};
 const opsCtl=k=>own(OPSK,k)&&!opsModeOff(k)&&(opsTeam(k)||opsPst(k)?true:opsMine(k)&&opsHired());
 const OPS_TPL=['bb','transit','ix','kit'];
 // What the shift log can say. One line per day: "{name} did this, that and the other."
-const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),pair:N_('ops.l_pair'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),cacheup:N_('ops.l_cacheup'),optswap:N_('ops.l_optswap'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze')};
+const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),pair:N_('ops.l_pair'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),cacheup:N_('ops.l_cacheup'),optswap:N_('ops.l_optswap'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze'),tpb:N_('ops.l_tpb'),tpc:N_('ops.l_tpc'),tpput:N_('ops.l_tpput'),tpcash:N_('ops.l_tpcash')};
 // Fat fingers: rare, visible, harmless. Only the LAG one costs anything, and only a little.
 const OPS_FF=[N_('ops.ff_desc'),N_('ops.ff_hostname'),N_('ops.ff_typo'),N_('ops.ff_lag'),N_('ops.ff_ping')];
 const OPS_FF_RATE={oncall:1/150,bgp:1/60};
@@ -82,8 +83,10 @@ const opsCaps=k=>OPSK[k].caps||(OPSK[k].mo?OPS_CAPS_MO:OPS_CAPS);
 // now, Infinity for any, "no limit" included). A saved budget over it is held at the ceiling until the level allows it.
 const opsCapOk=(k,c)=>{const m=OPSK[k].capMax?OPSK[k].capMax():Infinity;return m===Infinity||c>0&&c<=m;};
 const opsCapsNow=k=>opsCaps(k).filter(c=>opsCapOk(k,c));
-function opsCap(k){const c=S.ops.cap[k],want=opsCaps(k).includes(c)?c:OPSK[k].cap||0;if(opsCapOk(k,want))return want;
+function opsCap(k){const c=S.ops.cap[k],want=opsCaps(k).includes(c)?c:c===undefined&&OPSK[k].auto?OPSK[k].auto():OPSK[k].cap||0;if(opsCapOk(k,want))return want;
   const L=opsCapsNow(k);return L.filter(x=>x<=(want||Infinity)).at(-1)??L[0]??want;}
+// The budget list the sheet shows: Auto first for an order that has one (a budget the player never set), then the amounts.
+const opsCapList=k=>OPSK[k].auto?['auto',...opsCapsNow(k)]:opsCapsNow(k),opsCapCur=k=>OPSK[k].auto&&S.ops.cap[k]===undefined?'auto':opsCap(k);
 const opsHere=(k,c)=>!(S.ops.skip[c]||[]).includes(k);
 // Lifeline (#556): the intern spends nothing at a POP cut off from home.
 const opsPops=k=>Object.keys(S.pops).filter(c=>opsHere(k,c)&&!homeCut(c));
@@ -114,7 +117,9 @@ function opsLogOk(e){if(!e||typeof e!=='object'||!own(INTERNS,e.i))return null;c
   return {d:int(e.d,0,1e7,0),i:e.i,r,...(f!==undefined&&isCity(e.c)?{f,c:e.c}:{}),...(up?{up}:{}),...(mo?{mo}:{})};}
 // A week's tally, for the shift report and the one NOC notice a week: {w: week, i: intern, n: {kind: count}, wh: {kind: [where…]}, up, mo, ff}.
 function opsWkOk(x){if(!x||typeof x!=='object'||Array.isArray(x)||!own(INTERNS,x.i))return null;const n={},wh={},xn=x.n&&typeof x.n==='object'?x.n:{},xw=x.wh&&typeof x.wh==='object'?x.wh:{};
-  for(const k of Object.keys(OPS_SAY)){if(own(xn,k)){const v=int(xn[k],0,1e6,0);if(v)n[k]=v;}if(own(xw,k)&&Array.isArray(xw[k])){const w=xw[k].filter(opsWhereOk).slice(0,3);if(w.length)wh[k]=w;}}
+  for(const k of Object.keys(OPS_SAY)){if(own(xn,k)){const v=int(xn[k],0,1e6,0);if(v)n[k]=v;}if(own(xw,k)&&Array.isArray(xw[k])){const w=xw[k].filter(opsWhereOk).slice(0,k==='broke'?OPS.length:3);if(w.length)wh[k]=w;}}
+  // Budgets reached are counted in orders (opsRun()); older saves counted one for every day an order stopped.
+  if(n.broke&&wh.broke)n.broke=Math.min(n.broke,wh.broke.length);
   // A tally of only the retired sales order says nothing any more.
   const ff=int(x.ff,0,7,0);if(Object.keys(xn).length&&!Object.keys(n).length&&!ff)return null;
   return {w:int(x.w,0,1e6,0),i:x.i,n,wh,up:int(x.up,0,1e12,0),mo:int(x.mo,-1e9,1e9,0),ff};}
@@ -147,7 +152,7 @@ function opsMoNow(){let m=cachesMo();
   for(const c in S.pops){const p=S.pops[c],rt=p.routers||1;m+=(rt-1)*ROUTER_MO+cageMo(rt)+rt*RG[p.rgen||0].mo;}
   for(const l of S.links)m+=(l.mo||0)+(l.kind==='df'?(l.spares?Math.round(150+(l.ch||[]).length*80):0)+(l.regen|0)*REGEN_MO:0);
   for(const t of S.transit)m+=transitMo(t,0);
-  for(const p of S.pni){const q=p.up||p,N=NET[p.net];m+=(q.g1?Math.round(PORT[0].pni/2):PORT[q.tier].pni)*(q.n||1)+(N.pol==='paid'&&!paidFree(N)?N.paidFee:0);}
+  for(const p of S.pni){const q=p.up||p,N=NET[p.net],v=(q.g1?Math.round(PORT[0].pni/2):PORT[q.tier].pni)*(q.n||1)+(N.pol==='paid'&&!paidFree(N)?N.paidFee:0);m+=p.sh&&txOn()?Math.round(v*(1-p.sh)):v;}
   for(const c in S.ixp)if(!S.myIx[c])m+=ixPortMo(c,S.ixp[c])*((S.ixn||{})[c]||1);
   return m;}
 const opsFFLine=e=>tr('ops.ff_line',{name:tr(INTERNS[e.i].s),what:tr(OPS_FF[e.f],{city:CITY[e.c].name})});
@@ -188,6 +193,17 @@ function rtrNext(c){const p=S.pops[c],rt=p.routers||1,nx=rgNext(p.rgen||0),swap=
 // How busy the intern finds a POP: forwarding load with its look-ahead, or the share of router ports in use (u, from
 // portsAt()), whichever is higher. It works on POPs at or over its "at" setting.
 const rtrLoad=(c,u)=>Math.max((R.nodeLoad[c]||0)*opsAhead()/(R.nodeCap[c]||nodeCap(c)||1),u/Math.max(1,portsMax(c)));
+/* The dearest single job the router order would do now (one swap or one add), with the order's own settings and the
+   same choices as its shift: from level 7 a swap costs more than any fixed budget below $1M, so Auto makes room for it.
+   Worked out once per day and routing (the shift asks for it before every job). */
+let RTR_DEAR=null;
+function rtrDear(){if(!S||!R||!R.nodeLoad)return 0;const key=[S,S.day,RW.gen];if(RTR_DEAR&&key.every((x,i)=>x===RTR_DEAR.k[i]))return RTR_DEAR.v;
+  const at=opsP('routers','at')/100,how=opsP('routers','how'),m=opsP('routers','model'),fix=m!=='next',cs=opsPops('routers'),pu=portsAt(cs);let v=0;
+  for(const c of cs){const p=S.pops[c],g=p.rgen||0,rt=p.routers||1;
+    if(fix&&rgOpen(m)&&g!==m&&RG[m].cap>RG[g].cap&&!modelFits(c,m)&&(rt>1||popIdle(c)))v=Math.max(v,swapCost(c,m));
+    if(rtrLoad(c,pu.get(c))<at)continue;const nr=rtrNext(c),swap=!fix&&nr.swap,doSwap=how==='swap'?swap:how==='add'?false:swap&&(rt>=4||!nr.add);
+    if(!doSwap&&(how==='swap'||!nr.add))continue;v=Math.max(v,doSwap?swapCost(c,nr.nx):routerCost(g,rt));}
+  RTR_DEAR={k:key,v};return v;}
 // The orders. Each takes the shift and does its jobs through the player's own actions. Most are generators: a yield
 // after a job is only a place where a long shift may let a frame through (opsRun()), nothing changes there.
 const OPS_RUN={
@@ -210,8 +226,9 @@ const OPS_RUN={
      const doSwap=how==='swap'?swap:how==='add'?false:swap&&(rt>=4||!add);if(!doSwap&&(how==='swap'||!add))continue;
      const cost=doSwap?swapCost(c,nx):addCost(c);if(!X.can('routers',cost))continue;
      if(X.pay('routers',()=>doSwap?ACT.upRouter({city:c,g:nx}):ACT.addRouter({city:c})))X.did('routers',c+(doSwap?' ⇧'+RG[nx].pn:' +1'));yield;}},
- *transit(X){if(scnRule('noTransit'))return;const N=opsP('transit','x');
-   for(const c of opsPops('transit')){let ts=S.transit.filter(t=>t.city===c);if(!ts.length)continue;
+ // Wholesale's transit policy steps first (tpDay(), 49-transit-policy.js); a port it set to backup (tp) is not grown for traffic.
+ *transit(X){if(scnRule('noTransit'))return;const N=opsP('transit','x');tpDay(X);
+   for(const c of opsPops('transit')){let ts=S.transit.filter(t=>t.city===c&&!t.tp);if(!ts.length)continue;
      // Thirty days of 95th-percentile-ish history per port; their peaks summed is a safe (high) estimate of the POP's peak.
      const peak=ts.reduce((a,t)=>a+(t.hist||[]).reduce((m,v)=>Math.max(m,v),0),0)*opsAhead();if(!(peak>0))continue;
      // "Already connected" (#227): only the providers you buy from here, the smallest first, never a new contract.
@@ -228,7 +245,7 @@ const OPS_RUN={
          else{const need=N*peak-cap,ok=PORT.map((P,i)=>i).filter(i=>portShown(i)&&portOk(c,i)),i=ok.find(i=>PORT[i].g>=need)??ok.at(-1);
            if(i!==undefined)job={cost:PORT[i].setup,go:()=>ACT.buyTransit({city:c,net:n.id,tier:i}),w:'+'+PORT[i].n};}}
        if(!job||!X.can('transit',job.cost)||!X.pay('transit',job.go))break;
-       X.did('transit',c+' '+job.w);ts=S.transit.filter(t=>t.city===c);yield;}}},
+       X.did('transit',c+' '+job.w);ts=S.transit.filter(t=>t.city===c&&!t.tp);yield;}}},
  // PNIs and IX ports keep Headroom times today's traffic, hottest first. One port at a POP with several routers gets a
  // second in a LAG, so it is not the only way out; anything else moves up to the smallest port size that fits. A PNI
  // augment lands weeks later, so that port waits for it. A flood fills ports for a day or two: not worth buying for.
@@ -475,7 +492,8 @@ function* opsRun(d){if(!opsHired())return;const O=S.ops;opsMonth(d);
   if(X.dirty)yield;
   if(e.r.length||e.f!==undefined){O.log.unshift(e);O.log.length=Math.min(O.log.length,OPS_LOG);}
   // The day's detail stays in the Ops sheet; the NOC gets one notice a week (above).
-  const W=O.wk;for(const [k,n,ws] of e.r){W.n[k]=(W.n[k]||0)+n;const a=W.wh[k]||(W.wh[k]=[]);for(const x of ws)if(a.length<3&&!a.includes(x))a.push(x);}
+  // Budgets reached are the orders that stopped this week, each named once: three that stop every day are 3, not 21.
+  const W=O.wk;for(const [k,n,ws] of e.r){const a=W.wh[k]||(W.wh[k]=[]),bk=k==='broke';for(const x of ws)if((bk||a.length<3)&&!a.includes(x))a.push(x);W.n[k]=bk?a.length:(W.n[k]||0)+n;}
   W.up+=e.up||0;W.mo+=e.mo||0;if(e.f!==undefined)W.ff=Math.min(7,W.ff+1);}
 // New POP from the template: price the whole bundle first, then click through it in one go.
 function opsTplQuote(c){if(!S||S.pops[c]||!cityOn(c)||(cnCity(c)&&!cnOk()))return null;const T=S.ops.tpl,parts=[];let cost=popCost(c),net=null,ix=null,kit=null;

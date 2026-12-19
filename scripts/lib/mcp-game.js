@@ -127,7 +127,8 @@ const TOOLS = [
     description: 'Start a new network, replacing the current one. Presets: soft (Best Effort, the gentlest: no DDoS, no cable ships, no conferences, instant PNIs, patient customers, a rescue loan instead of game over), freeze (Change Freeze, gentle), oncall (On-call, the classic game), bgp (BGP at 3 a.m., harsh), sandbox (endless money, every level; chaos sets how often things break, default none). Seeded, so the same seed and the same moves give the same game. Scenarios, puzzles and architect runs start with act (startScn, pzStart, pzArStart).',
     inputSchema: obj({ city: str('Home city: id (fra) or name (Frankfurt). Default Frankfurt.'), name: str('Network name (24 characters at most). Default: a random pun.'),
       preset: str('Rules preset', { enum: ['soft', 'freeze', 'oncall', 'bgp', 'sandbox'] }), seed: num('Random seed, default 12345.'),
-      asn: num('Your own AS number, as the title screen takes it. Default: a free one.'), chaos: str('Sandbox only: how often things break. Default none.', { enum: ['none', 'calm', 'normal', 'spicy'] }) }),
+      asn: num('Your own AS number, as the title screen takes it. Default: a free one.'), chaos: str('Sandbox only: how often things break. Default none.', { enum: ['none', 'calm', 'normal', 'spicy'] }),
+      mods: { type: 'array', items: { type: 'string', enum: ['autarky', 'geopolitics', 'lifeline', 'optics', 'outcast', 'perseverance', 'wholesale'] }, description: 'Challenge options of a normal game, as the title screen offers them: wholesale (named networks buy transit from you, and the transit market), optics (Real optics), lifeline, outcast, autarky, geopolitics, perseverance. Not with sandbox.' } }),
     run: (s, a) => s.headless('newGame', a),
   },
   {
@@ -153,13 +154,13 @@ const TOOLS = [
   },
   {
     name: 'status', modes: BOTH,
-    description: 'The network at a glance: date, cash, monthly revenue and costs by kind, level, tier and why it is not Tier 1 yet, the current goal, traffic, reach, counts, POPs and open incidents.',
+    description: 'The network at a glance: date, cash, monthly revenue and costs by kind, level, tier and why it is not Tier 1 yet, the current goal, traffic, reach, counts, POPs and open incidents. In a Wholesale game also tier1: held, days held of need, grace days left, missedInARow, holdsToday, why, transitShare against transitShareMax, served against servedNeed, citiesLeft (the cities still over transit, with Gbps) and tenders (signed, max, the open offer to accept by its id, cureEnds once Tier 1 is lost).',
     inputSchema: obj(),
     run: page('status'),
   },
   {
     name: 'advance', modes: BOTH,
-    description: 'With the agent\'s clock (schema mode.clock "agent"): run the game forward day by day, as the game loop does. Stops early when a window opens (then read it with screen and answer it with click or act; decision says when it is a question with options) or the network goes bankrupt. Returns what happened: log, toasts, new incidents, cash, and how long each simulated day took. With a running clock it is an error: use wait.',
+    description: 'With the agent\'s clock (schema mode.clock "agent"): run the game forward day by day, as the game loop does. Stops early when a window opens (then read it with screen and answer it with click or act; decision says when it is a question with options), the network goes bankrupt, or a day leaves one of your POPs with no live link to the rest of your network (stoppedBecause "a POP is cut off", and cutOff names the POPs and that day\'s incidents). Returns what happened: log, toasts, new incidents, cash, and how long each simulated day took. With a running clock it is an error: use wait.',
     inputSchema: obj({ days: num('Days to run, 1 to 3650. Default 1.') }),
     run: page('advance'),
   },
@@ -201,7 +202,7 @@ const TOOLS = [
   },
   {
     name: 'hot_spots', modes: BOTH,
-    description: 'Where it hurts: the fullest links, transit ports and PNIs, the transit bill by carrier, and the networks with the most traffic still over transit, each with the cheapest way to peer with it.',
+    description: 'Where it hurts: the fullest links, transit ports and PNIs, the transit bill by carrier, and the networks with the most traffic still over transit, each with the cheapest way to peer with it, and the single links (singleLinks): each link or trench whose one cut alone would cut POPs off from home, with the business customers, their revenue a month and the broadband behind it.',
     inputSchema: obj({ limit: num('How many of each, default 10.') }),
     run: page('hot_spots'),
   },
