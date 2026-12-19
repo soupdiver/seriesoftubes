@@ -206,7 +206,7 @@ function dfPanel(l){
 }
 // What stands between an offer and a happy customer beyond its requirements: a cloud tenant's bundle and wants, the full
 // internet, a scrubbing center. The same lines wherever the offer shows (#513).
-const offerWarn=o=>hsOfferNote(o)+(reachSolo()<0.99&&!BIZ_T[o.type].l2?`<div class="why">${tr('link_panels.they_need_the_full_internet_your',{pct:pct(reachSolo())})}</div>`:'')+(o.type==='scrub'&&!hasScrub()?`<div class="why">${tr('link_panels.needs_your_own_scrubbing_center')}</div>`:'');
+const offerWarn=o=>hsOfferNote(o)+obOfferNote(o)+(reachSolo()<0.99&&!BIZ_T[o.type].l2?`<div class="why">${tr('link_panels.they_need_the_full_internet_your',{pct:pct(reachSolo())})}</div>`:'')+(o.type==='scrub'&&!hasScrub()?`<div class="why">${tr('link_panels.needs_your_own_scrubbing_center')}</div>`:'');
 function offersHere(c){
   const os=S.offers.filter(o=>bCities(o).includes(c));if(!os.length)return '';
   return `<section><h3>${tr('common.offers_here')}</h3>${os.map(o=>{const sky=pieOfferWhy(o);return `<div class="row${o.id===UI.offerAt?' on':''}"><div class="grow"><div class="nm">${esc(o.name)}</div><div class="meta">${esc(BIZ_T[o.type].l)}${o.city2?` ${CITY[o.city].name} ⇄ ${CITY[o.city2].name}`:''} · ${bTerms(o)} · ${tr('ui.n_d_left',{n:o.exp-S.day})}</div>${spotWhy(o)}${offerWarn(o)}${bRisk(o)}${reqList(o)}${reqFixHtml(o)}${bHas(o)?'':`<div class="why">${tr('link_panels.needs_a_pop_in_cities_too',{cities:bCities(o).filter(x=>!S.pops[x]).map(x=>CITY[x].name).join(', ')})}</div>`}${sky}</div>${bHas(o)&&!rvMust(o)?btn(tr('common.accept'),'accept',{id:o.id},sky?'ghost sm':'green sm'):''}${btn(tr('common.no'),'decline',{id:o.id},'ghost sm')}</div>`;}).join('')}</section>`;

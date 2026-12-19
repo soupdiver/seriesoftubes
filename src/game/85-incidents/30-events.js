@@ -29,6 +29,7 @@ function fireEvent(){
   if(Object.keys(S.peers).some(k=>k.startsWith('drz@'))||Object.keys(S.rs).length)opts.push('cake');
   const e=pick(opts);
   if(hyper()&&!hsEvOk(e))return;// a Hyperscaler meets only the world events that touch a cloud (38-hyper-director.js)
+  if(calOn())calNewsFire(e);// breaking news for burstable customers (35-event-calendar.js)
   if(e==='gulf'){const dur=60+Math.floor(Math.random()*60);S.ev.gulf=S.day+dur;toast(tr('events.the_neighbours_have_fallen_out_a',{n:dur}),'bad');sfx('alert');}
   /* A wave supplier pushes one bad update to its optical control plane, and every wave it sells you in a
      region goes dark for a day or two. Your own dark fiber, subsea waves and fabric circuits keep working. */

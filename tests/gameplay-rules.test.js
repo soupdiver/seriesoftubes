@@ -760,6 +760,17 @@ test('M18: a Tier 1 tender comes only while Tier 1 is held, and its customer lea
 
 // ---------- Content ----------
 
+test('M19: burstable IP only in a Normal game started with the Burst option, never for a Hyperscaler', () => {
+  const begin = (mods) => `beginGame('Rules','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=3`;
+  assert.equal(ev(`${begin(['burst'])};burstOn()`), true);
+  for (const [why, setup] of [['without the option', begin([])], ['sandbox', `${begin(['burst'])};S.mode='sandbox'`],
+    ['scenario', `${begin(['burst'])};S.mode='scenario'`], ['Hyperscaler', "ACT.start({});ACT.charter({k:'hyper'});S.rules.mods=['burst'];S.lvl=3"]]) {
+    assert.equal(ev(`${setup};burstOn()||calOn()`), false, why);
+    assert.equal(ev("ACT.buildPop({city:'ams'});S.offers=[];for(let i=0;i<400;i++)spawnOffer();S.offers.filter(o=>o.type==='burst').length+calLive(S.day).length+calNext(400).length"), 0, why);
+  }
+  assert.deepEqual(errors, []);
+});
+
 test('C1: every scenario has a goal its card checks, and none is won on day 0', () => {
   const g = load();
   const ids = JSON.parse(g.ev('JSON.stringify(SCN.map(x=>x.id))'));
@@ -967,6 +978,61 @@ test('F10: growth goes sideways, plus one paid way up (#61, #323)', () => {
   assert.ok(Object.keys(per).length >= 30, `F10: campuses in at least 30 metros (${Object.keys(per).length})`);
   fail('F10', Object.entries(per).filter(([, n]) => n > 2).map(([c]) => c), 'no metro holds more than two campuses');
   fail('F10', J("MEGA.filter(m=>!CITY[m.c]).map(m=>m.c)"), 'campuses sit in real cities');
+});
+
+const burstGame = (e, home = 'fra') => e(`beginGame('Rules','${home}',{mode:'normal',preset:'oncall',rules:{mods:['burst']}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=3;S.nextFail=S.nextEvent=1e9;S.offers=[]`);
+// A signed burstable customer at the home POP: a 100G commit at $40, burstable to 400G, $60 per Gbps over the commit.
+const burstCust = (e, id) => e(`S.offers.push({id:'${id}',city:S.home,city2:null,name:'${id}',type:'burst',bw:100,port:400,rate:40,brate:60,why:'sport',base:0.7,reqs:[],exp:S.day+40});ACT.accept({id:'${id}'});S.biz.find(b=>b.id==='${id}')&&1`);
+
+test('F11: planned calendar events follow from the date alone and are on the calendar 14 days ahead; news only from world events', () => {
+  const plan = (e) => e("JSON.stringify([1,2,3,4,5,6,7,8].flatMap(y=>calYear(y).map(x=>[x.id,x.from,x.until,x.f].join(':'))))");
+  const other = load();
+  burstGame(ev);
+  other.ev('window.__reseed(99)');
+  burstGame(other.ev, 'nyc');
+  other.ev("ACT.buildPop({city:'chi'});S.asn=64999");
+  assert.equal(plan(ev), plan(other.ev), 'the same planned events in two different games');
+  const late = J("[1,2,3,4,5,6,7,8].flatMap(y=>calYear(y).filter(x=>x.from>=14).map(x=>{S.day=x.from-14;return calNext(14).some(n=>n.id===x.id)?null:x.id;})).filter(Boolean)");
+  assert.deepEqual(late, [], 'on the calendar 14 days before it starts');
+  const off = J("EVCAL.filter(x=>x.every).flatMap(x=>[1,2,3,4,5,6,7,8,9,10,11,12].filter(y=>calYear(y).some(c=>c.id===x.id+'@'+y)!==(y>=(x.y0||1)&&(y-(x.y0||1))%x.every===0)).map(y=>x.id+'@'+y))");
+  assert.deepEqual(off, [], 'events every few years only in their years');
+  ev("S.day=10;S.rules.chaos='none';S.nextEvent=0;for(let i=0;i<120;i++)dayTick()");
+  assert.equal(ev('S.calNews===undefined'), true, 'no world events, no news');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(other.errors, []);
+});
+
+test('F12: a burstable customer pays its commit plus the 95th percentile of what was carried above it, as transit is billed', () => {
+  burstGame(ev);
+  burstCust(ev, 'f12');
+  const bill = (hist, cur) => ev(`const b=S.biz.find(b=>b.id==='f12');b.hist=${JSON.stringify(hist)};burstBill(b,${cur})`);
+  const calm = Array(29).fill(70);
+  assert.equal(bill(calm, 400), 4000, 'one burst day in thirty is free: the commit only');
+  assert.equal(bill(calm.slice(2).concat([400, 400]), 400), 4000 + 300 * 60, 'three burst days: the burst price above the commit');
+  assert.equal(ev("const b=S.biz.find(b=>b.id==='f12');[33,150,400].every(x=>burstP95(b,x)===p95(b,x))"), true, 'counted as transit is');
+  // What could not be carried is never billed: half carried, half in the history.
+  ev("const b=S.biz.find(b=>b.id==='f12');b.hist=[];calStrength=()=>1;BURST_C.d=-1;compute();R.tgtF[b.id]=0.5;burstDay(S.day)");
+  assert.ok(ev("const b=S.biz.find(b=>b.id==='f12');Math.abs(b.hist[0]-burstToday(b)*sfOf(R,b.city)*0.5)<0.02&&b.hist[0]<burstToday(b)"));
+  assert.deepEqual(errors, []);
+});
+
+test('F13: a dropped burst costs mood and price, never the contract; overbooking limits only steer the desk', () => {
+  burstGame(ev);
+  burstCust(ev, 'kept');
+  burstCust(ev, 'twin');
+  ev("calStrength=(b)=>b.id==='kept'?1:0;for(let i=0;i<40;i++){S.day++;BURST_C.d=-1;compute();R.tgtF.kept=0;burstDay(S.day)}");
+  const k = J("(b=>({in:!!b,mood:b.mood,ask:clFair(b),twin:clFair(S.biz.find(x=>x.id==='twin'))}))(S.biz.find(b=>b.id==='kept'))");
+  assert.ok(k.in && k.mood >= 50, `still signed, mood ${k.mood}`);
+  assert.ok(k.ask < k.twin, 'asks for less at renewal than a well served twin');
+  // An offer far over every limit: the desk never signs it, whoever is there and whatever the override; the player can.
+  ev("calStrength=()=>0;S.offers=[{id:'over',city:S.home,city2:null,name:'over',type:'burst',bw:50,port:5e7,rate:40,brate:60,why:'news',base:0.7,reqs:[],exp:S.day+400}]");
+  for (const who of ['eng', 'shark', 'ceo']) for (const ob of [0, 1, 5]) {
+    ev(`if(slP()){ACT.salesFire();ACT.salesFire();}ACT.salesHire({id:'${who}'});closeModal();if(!S.slAuto.on)ACT.salesAuto();closeModal();if(${ob})S.slAuto.ob=${ob};else delete S.slAuto.ob;S.day++;slAutoDay(S.day)`);
+    assert.equal(ev("S.offers.some(o=>o.id==='over')&&!S.biz.some(b=>b.id==='over')"), true, `${who}, override ${ob}`);
+  }
+  ev("ACT.accept({id:'over'})");
+  assert.equal(ev("S.biz.some(b=>b.id==='over')"), true, 'signed by hand');
+  assert.deepEqual(errors, []);
 });
 
 test('D1: attack sizes come from the world, never from your network', () => {

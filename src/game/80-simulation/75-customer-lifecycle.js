@@ -26,7 +26,8 @@ function clTerm(b,from){const m=clPick(CL_TERMS[clKind(b.type)],{type:b.type,cit
 // What this customer's contract would be priced at today: its price moved by the market since it was signed.
 // A renewal moves at most 25% down or 10% up at once, so an old save is not repriced in one go.
 // A transit customer (Wholesale) renews at its signed price, or at yours that day when that is higher (txRenewPrice).
-const clFair=b=>b.type==='tcust'&&txOn()?txRenewPrice(b):rule('market')&&b.mk>0?Math.round(b.rate*clamp(mkt()/b.mk,0.75,1.1)):b.rate;
+// A burstable customer whose bursts were dropped asks for less (burstAsk(), 36-burst-deals.js).
+const clFair=b=>{if(b.type==='tcust'&&txOn())return txRenewPrice(b);const f=rule('market')&&b.mk>0?Math.round(b.rate*clamp(mkt()/b.mk,0.75,1.1)):b.rate;return isBurst(b)?Math.round(f*burstAsk(b)):f;};
 // Competition where the customer is: carriers selling transit there (a fiber or circuit customer counts both ends).
 const clComp=b=>{const cs=bCities(b);let n=0;for(const n2 of NETS)if(cs.some(c=>sellsAt(n2,c)))n++;return n;};
 

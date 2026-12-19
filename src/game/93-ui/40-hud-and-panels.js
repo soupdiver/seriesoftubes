@@ -81,6 +81,7 @@ function renderLeft(){checkLayer();
     if(sp.length)h+=`<h3 style="font-size:15px;margin:4px 0">${tr('spof.single_points_of_failure')}${nocCnt(sp)}</h3>`+nocList('spof',sp,x=>`<div class="row"><div class="grow"><div class="nm">${esc(spofName(x))}</div><div class="meta">${tr('spof.cuts_off_cities_what',{cities:esc(spofCities(x.pops)),what:spofWhat(x.h)})}</div></div>${S.links.includes(x.l)?btn(tr('common.inspect'),'selLink',{id:x.l.id},'ghost sm spofb'):''}</div>`);
     if(!S.inc.length&&!hot.length&&!hotR.length&&!slow.length&&!sp.length)h+=`<p class="empty">${tr('hud_and_panels.all_systems_green_enjoy_it_while')}</p>`;
     h+=`<div class="kv" style="margin-top:8px"><span>${tr('hud_and_panels.incidents_so_far')}</span><b>${S.stats.incidents}</b></div><div class="kv"><span>${tr('hud_and_panels.survived_with_no_impact')}</span><b>${S.stats.survived}</b></div>`;
+    if(burstOn())h+=`<div class="kv"><span>${tr('burst.burst_days_so_far')}</span><b>${S.stats.bursts||0}</b></div><div class="kv"><span>${tr('burst.carried_in_full')}</span><b>${S.stats.burstOk||0}</b></div>`;
   }else{
     h+=netsTab();
   }
