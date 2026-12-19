@@ -1,4 +1,48 @@
 /* ================= BUSINESSES ================= */
+/* Burstable IP (the Burst challenge option, 36-burst-deals.js): one kind, five kinds of buyer. Each bursts on its own
+   kind of calendar event (35-event-calendar.js): i its icon, l why it bursts, names its pun names, one per line. */
+const BURST_WHY={
+ game:{i:'🎮',l:N_('burst.why_game'),names:[
+  'Patch Notes Games',
+  'Day-One Download Depot',
+  'Respawn Point Studios',
+  'Hotfix Heroes',
+  'Pre-Load Plaza',
+  'Crunch Time Interactive',
+ ]},
+ news:{i:'📰',l:N_('burst.why_news'),names:[
+  'Breaking Bytes News',
+  'Headline Hopper',
+  'Doomscroll Daily',
+  'Live Ticker Times',
+  'Push Alert Press',
+  'The Evening Refresh',
+ ]},
+ shop:{i:'🛒',l:N_('burst.why_shop'),names:[
+  'Cart Wheel Shopping',
+  'Checkout Champions',
+  'Basket Case Retail',
+  'Add-to-Cart & Co.',
+  'Discount Datagrams',
+  'Doorbuster Digital',
+ ]},
+ show:{i:'🍿',l:N_('burst.why_show'),names:[
+  'Binge Watchers Inc.',
+  'Couch Potato Streaming',
+  'Cliffhanger Channel',
+  'Popcorn Packets',
+  'Spoiler Alert Streaming',
+  'Season Finale Films',
+ ]},
+ sport:{i:'⚽',l:N_('burst.why_sport'),names:[
+  'Offside Streams',
+  'Extra Time TV',
+  'Photo Finish Live',
+  'Long Odds Betting',
+  'Odds & Ends Sportsbook',
+  'Final Whistle Media',
+ ]},
+};
 const BIZ_T={
  dia:{l:tr('common.enterprise_dia'),opts:[1,2,5,10],rate:600},
  game:{l:tr('common.game_servers'),gaming:true,opts:[5,10,20,40],rate:120},
@@ -22,6 +66,8 @@ const BIZ_T={
  mwave:{l:tr('market.managed_wave'),opts:[1],rate:0,fiber:true,lv:2,names:['Lambda Lambda Lambda','Coherent Thoughts Inc.','Photon Express','Transponder Tribe','Sea Change Networks','Spectrum Spectacle','Wavelength Wanderers','Muxed Signals Ltd.']},
  dfpair:{l:tr('businesses.dark_fiber_pair_lease'),opts:[1],rate:0,fiber:true,lv:3,names:['A Hyperscaler Who Shall Not Be Named','Goggle Fiber Division','Faceplant Infra','Amazin’ Backbone Team','A Very Secretive Trading Firm']},
  scrub:{l:tr('businesses.ddos_protection_dia'),opts:[1,5,10,20],rate:900},
+ // Burstable IP (36-burst-deals.js): bw is the commit, b.port the most it can send, b.brate the price per Gbps over the commit.
+ burst:{l:tr('businesses.burstable_ip'),opts:[50,100,200,400],rate:40,burst:true,lv:3,names:Object.values(BURST_WHY).flatMap(w=>w.names)},
  aiwan:{l:tr('businesses.ai_wan_between_two_ai_factories'),opts:[3200,6400,12800],rate:0,l2:true,div:true,mega:true,km:0.45,lv:4,names:['Fairweather AI WAN','Planet-Scale Superfactory Link','Two Brains One Model Inc.','Distributed Godlike Compute','The Gigawatt Handshake']},
  mtrain:{l:tr('businesses.multi_site_training_run'),opts:[1600,3200,6400],rate:0,l2:true,sdwan:true,mega:true,lv:4,names:['Gem-in-Eye Ultra Training Run','Frontier Model 9000','The Very Big Model','Checkpoint-Free Training Co.','Model Too Big For One Building']},
  ingest:{l:tr('businesses.dataset_ingest_elephant_flow'),opts:[1600,3200,6400],rate:0,event:true,mega:true,lv:3,names:['Scrape-the-Whole-Web Ingest','Checkpoint Sync Storm','Video Dataset Firehose','Every Book Ever (allegedly licensed)','Synthetic Data Tsunami']},

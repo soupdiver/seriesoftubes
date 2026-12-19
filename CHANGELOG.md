@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The project follows
 ## [Unreleased]
 
 - India and Pakistan can now be linked over land: waves and dark fiber cross the border at Wagah–Attari, so Delhi–Islamabad or Mumbai–Karachi no longer has to go by sea. In Geopolitics games the border stays closed.
+- A new challenge option, Burst, brings burstable IP customers: each pays for a commit, gets a bigger port, and bursts on sports finals, shopping days, premieres, game releases or breaking news, billed on the 95th percentile like your own transit. An event calendar in the Deals tab shows what is coming and whom it touches, and your salesperson decides how far to overbook each POP unless you set the limit yourself.
 
 ## [5.15.0] — 2026-12-18
 

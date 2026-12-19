@@ -5,4 +5,6 @@ Object.assign(ACT,{
    if(UI.left!=='deals'||!UI.leftOpen){ACT.leftTab({t:'deals'});return;}renderLeft();},
  dealsF:({v}={})=>{if(!['all','ready','work'].includes(v))return;const D=dlState();D.f=D.f===v?'all':v;D.n=DL_PG;renderLeft();},
  dealsMore:()=>{const D=dlState();D.n+=20;renderLeft();},
+ // The event calendar's fold (the Burst option, 35-event-calendar.js): frame the POPs an event touches.
+ calFocus:({id}={})=>calFocus(id),
 });
