@@ -27,7 +27,7 @@ const txPpNew=()=>({r:0,pni:'share',pf:0,mf:1,ms:'list',pdb:0,tr:'keep',rr:0,sel
    dl the networks the policy declined ({net, k, d}); tw the transit policy's watch and waits by city ({w, b, f, u, g}: 49-transit-policy.js);
    t1 Tier 1 held (r days held, m days in a row missed, l the day it was lost); rg and ro the days the last ratio step
    started (yours to pay, yours to ask); tb the day the next Tier 1 tender may come (0 none yet). */
-const txNew=()=>({cut:0,bar:0,no:{},m:{},war:{},ask:[],ovr:{},pp:txPpNew(),ixw:{},dl:[],tw:{},t1:{r:0,m:0,l:0},rg:0,ro:0,tb:0,po:0});
+const txNew=()=>({cut:0,bar:0,no:{},m:{},war:{},ask:[],ovr:{},pp:txPpNew(),ixw:{},dl:[],tw:{},t1:{r:0,m:0,l:0},rg:0,ro:0,tb:0,po:-1});
 const txObj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
 // Is this save a Wholesale game (read from the raw save, as sanitize() will settle it)? txOn() for a save not yet loaded.
 const txSaveOn=s=>{const r=s.rules;return s.mode==='normal'&&!s.scn&&!!r&&typeof r==='object'&&Array.isArray(r.mods)&&r.mods.includes('wholesale')&&s.charter!=='hyper';};
@@ -73,7 +73,7 @@ function txFix2(s,o,n,day,ws,ok){const p=txObj(o.pp),P=n.pp;
   // Tier 1 held: a save from before that has won holds it already, and can lose it only by the grace rule.
   const t=o.t1&&typeof o.t1==='object'&&!Array.isArray(o.t1)?o.t1:null;
   n.t1={r:t?int(t.r,0,T1_HOLD,0):ws&&s.won===true?T1_HOLD:0,m:t?int(t.m,0,T1_GRACE+1,0):0,l:t&&t.l>0&&t.l<=day?Math.round(t.l):0};
-  n.rg=int(o.rg,0,day,0);n.ro=int(o.ro,0,day,0);n.tb=int(o.tb,0,day+365,0);n.po=int(o.po,0,day,0);
+  n.rg=int(o.rg,0,day,0);n.ro=int(o.ro,0,day,0);n.tb=int(o.tb,0,day+365,0);n.po=int(o.po,-1,day,-1);
   // A tender is offered only while Tier 1 is held (its customers stay through the cure, 49-transit-policy.js).
   if(!(n.t1.r>=T1_HOLD&&n.t1.m<=T1_GRACE))s.offers=s.offers.filter(b=>!(BIZ_T[b.type]&&BIZ_T[b.type].t1));
   // On your exchanges: members' join days (an older save's members joined today, so none leaves in its first 90 days),

@@ -67,18 +67,19 @@ const TX_PREM=0.25,TX_PREM_Q=0.125;
 const txPays=(id,s,c,bw)=>{const st=txStreet(c,bw,id);if(!s)return st;const l=txSeller(s,c,bw);return l>st?st+(l-st)*(txPers(id).k==='qual'?TX_PREM_Q:TX_PREM):l;};
 /* The ledger (design §1), worked out when asked and never stored:
    c its city (where you have a working POP, else its first); bw what it needs today; up its seller there; pay what it
-   pays per Gbps a month (its contract, txPays());
+   pays per Gbps a month (its contract, txPays()); buy the part of bw it would buy from you (all of it once your level
+   takes that, txBuyCap()) and payB what that part costs it per Gbps today, at the part's size;
    st the street price; mine your quote, or null where you cannot sell to it (who it is, your level, reach, service,
-   room: fit false where all else holds but c has no room for bw); peer what peering with you saves it a month; pni
+   room: fit false where all else holds but c has no room for buy), quoted at buy; peer what peering with you saves it a month; pni
    whether it peers with you at an exchange in c with traffic for a PNI; sf how well you serve c; g the gain of each
    option (share of its bill saved; null where there is none); ix the best exchange of yours it could join, with its
    worth, bill and gain (g.ix; 49-own-exchange-market.js). */
 function txLedger(n){const id=n.id,mc=txCity(n),c=mc||n.pops[0];if(!c||!R)return null;
-  const bw=txBwAt(n),st=txStreet(c,bw,id),up=txUpAt(n,c),pay=txPays(id,up,c,bw),
+  const bw=txBwAt(n),buy=Math.min(bw,txBuyCap()),st=txStreet(c,bw,id),up=txUpAt(n,c),pay=txPays(id,up,c,bw),payB=buy<bw?txPays(id,up,c,buy):pay,
     sf=sfOf(R,c),dem=R.demTo[id]||0,sv=Math.min(bw,dem),
-    ok=mc&&txKind(n)&&lvl()>=BIZ_T.tcust.lv&&reachSolo()>0.99&&sf>=TX_SF,fit=!ok||txFits(c,bw),mine=ok&&fit?txQuote(c,bw,id):null,
+    ok=mc&&txKind(n)&&lvl()>=BIZ_T.tcust.lv&&reachSolo()>0.99&&sf>=TX_SF,fit=!ok||txFits(c,buy),mine=ok&&fit?txQuote(c,buy,id):null,
     peer=txPeerFits(n,dem)?sv*pay:0,pni=n.minPni>0&&dem>=n.minPni&&Object.keys(S.ixp).some(x=>ixCity(x)===c&&ixSesHas(x,id));
-  return txLedgerIx(n,{c,bw,up,pay,st,mine,fit,peer,pni,sf,g:{tx:mine!=null&&pay>0?1-mine/pay:null,peer:peer>0?sv/bw:null}});}
+  return txLedgerIx(n,{c,bw,buy,up,pay,payB,st,mine,fit,peer,pni,sf,g:{tx:mine!=null&&payB>0?1-mine/payB:null,peer:peer>0?sv/bw:null}});}
 /* Room for more traffic in city c today: what its routers have left, and what its own exits (transit, PNIs, exchanges)
    and the links leaving it have spare. The first hop only: beyond it, the next city's own traffic shows its own room.
    Worked out once per routing and day (a city panel asks for every buyer there). */

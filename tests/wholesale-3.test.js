@@ -178,6 +178,7 @@ test('the Deals tab shows a prospect: network, city, Gbps, monthly price and why
   assert.deepEqual(errors, []);
 });
 // Selling on your terms (49-transit-sales.js): the switch, the pace, the size by level, the buyer's port.
+const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
 const decide = "for(const n of txCands().flat())txDecide(n,S.day)";
 const nOpen = ev => ev("S.offers.filter(o=>o.type==='tcust').length");
 
@@ -202,7 +203,7 @@ test('transit sales: one request every two weeks at most and none bigger than th
   assert.equal(nOpen(ev), 1, 'selling again: the next request');
   const s = J(ev, 'packSave(S)');
   ev(`S=migrate(JSON.parse(${JSON.stringify(JSON.stringify({ ...s, tx: { ...s.tx, po: 'x', pp: { ...s.tx.pp, sell: 7 } } }))}))`);
-  assert.deepEqual(J(ev, '[S.tx.pp.sell,S.tx.po]'), ['on', 0], 'a damaged save sells, with no request opened yet');
+  assert.deepEqual(J(ev, '[S.tx.pp.sell,S.tx.po]'), ['on', -1], 'a damaged save sells, with no request opened yet');
   assert.deepEqual(errors, []);
 });
 
