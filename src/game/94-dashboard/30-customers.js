@@ -1,5 +1,6 @@
 /* ---------- customers overview (#13, #14, #15) ---------- */
-const bizMo=b=>{const T=BIZ_T[b.type];return T.event?0:T.burst?burstMo(b):T.fiber?b.rate:b.bw*b.rate;};
+// A transit customer (Wholesale) also pays for its port (49-transit-sales.js).
+const bizMo=b=>{const T=BIZ_T[b.type];return T.event?0:T.burst?burstMo(b):T.fiber?b.rate:b.bw*b.rate+(b.pt?txPortMo(b):0);};
 // The bandwidth a customer buys from you: every site of an SD-WAN, the waves of a managed wave; dark fiber and spectrum carry none of yours.
 const bizGbps=b=>{const T=BIZ_T[b.type];return b.type==='mwave'?(b.g||0)*(b.slots||1):T.fiber?0:T.sdwan&&b.sites?b.bw*b.sites.length:b.bw||0;};
 // Why a customer is unhappy, in the same terms the daily mood update uses.

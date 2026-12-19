@@ -18,6 +18,8 @@ Object.assign(ACT,{
    // a huge deal signed by hand otherwise took the company under that evening (#571).
    const com=o.by==='shark'?Math.round(bizMo(customer)):0;
    if(com>0&&S.cash<com){toast(tr('sales.commission_no_cash',{cost:fmt$(com)}),'bad');sfx('err');return;}
+   // A transit customer's port goes on your router, or the request waits (49-transit-sales.js).
+   if(!txPortTake(o,customer,auto))return;
    S.offers=S.offers.filter(x=>x!==o);txAnswer(o,true);if(o.mk)customer.mk=o.mk;if(o.by)customer.by=o.by;S.biz.push(clSign(customer));
    if(com>0){S.cash-=com;toast(tr('sales.commission',{name:esc(o.name),cost:fmt$(com)}),'');}
    floater(CITY[o.city].x,CITY[o.city].y-30,tr('common.signed'),'#16A866');sfx('coin');after();},

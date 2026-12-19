@@ -113,7 +113,7 @@ test('at the street price a network on a dear seller becomes a prospect and one 
   assert.equal(o[0].rate, ev(`txC(txQuote('fra',${o[0].bw},'${a.id}'))`), 'quoted your price at its size');
   // Its card names the seller and what it pays there: its contract, as the ledger has it.
   const why = ev("txWhy(S.offers.find(o=>o.type==='tcust'))");
-  assert.ok(why.includes(ev(`esc(NET['${a.up}'].name)`)) && why.includes(ev(`txFmt(txLedger(NET['${a.id}']).pay)`)), why);
+  assert.ok(why.includes(ev(`esc(NET['${a.up}'].name)`)) && why.includes(ev(`txFmt(txLedger(NET['${a.id}']).payB)`)), why);
   assert.deepEqual(errors, []);
 });
 
@@ -122,7 +122,7 @@ test('a network that would move for less than nothing still never pays more to s
   t.after(() => dom.window.close());
   ev(WHOLE);
   // Fond of you, on the cheapest seller, at the street price: your quote is what it pays, and it needs less than nothing.
-  const id = ev("NETS.filter(n=>txKind(n)&&txCity(n)==='fra').find(n=>{S.tx.m[n.id]={md:100};const L=txLedger(n);return L.mine!=null&&L.mine>=L.pay&&thrIn(n.id)<-0.1}).id");
+  const id = ev("NETS.filter(n=>txKind(n)&&txCity(n)==='fra').find(n=>{S.tx.m[n.id]={md:100};const L=txLedger(n);return L.mine!=null&&L.mine>=L.payB&&thrIn(n.id)<-0.1}).id");
   ev(`txDecide(NET['${id}'],S.day)`);
   assert.ok(ev(`thrIn('${id}')`) < 0, 'still after its month');
   assert.equal(ev(`S.offers.some(o=>o.net==='${id}')`), false, 'no prospect at the same price');
@@ -138,7 +138,8 @@ test('a city without room for a network\'s Gbps gets no prospect from it, and ge
   t.after(() => dom.window.close());
   ev(WHOLE);
   // Two small transit ports instead of the big ones: the city is served in full, but with little room to spare.
-  ev("S.transit=[];ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buyTransit({city:'fra',net:'lvl',tier:1});compute()");
+  // Level 6, where a network asks for all it needs (TX_BUY).
+  ev("S.lvl=6;S.transit=[];ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buyTransit({city:'fra',net:'lvl',tier:1});compute()");
   assert.ok(ev("sfOf(R,'fra')") >= ev('TX_SF'), 'served in full');
   const id = ev("(()=>{const s=txSpare('fra');return NETS.find(n=>txKind(n)&&txCity(n)==='fra'&&txBwAt(n)>s&&txCan(n)&&txLedger(n).g.tx===null&&" +
     "(1-txQuote('fra',txBwAt(n),n.id)/txLedger(n).pay)>Math.max(0,thrIn(n.id))).id})()");

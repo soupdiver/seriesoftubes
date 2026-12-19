@@ -60,7 +60,7 @@ function clNote(k,why){const C=S.cl||(S.cl={odd:-1e9,mo:[]}),c=cal(S.day),m=c.y*
 // A new customer: its first term and the market it signed in.
 function clSign(b){if(!clOn(b))return b;b.mk=b.mk>0?b.mk:mkt();b.te=clTerm(b,S.day);clNote('won');return b;}
 // Whole dollars per Gbps, but cents for a transit customer (Wholesale), whose price is a few dollars.
-function clRenew(b,rate){b.rate=Math.max(0,b.type==='tcust'?txC(rate):Math.round(rate));b.mk=mkt();delete b.hag;delete b.hr;b.te=clTerm(b,b.te);}
+function clRenew(b,rate){b.rate=Math.max(0,b.type==='tcust'?txC(rate):Math.round(rate));b.mk=mkt();delete b.hag;delete b.hr;b.te=clTerm(b,b.te);txPortRefit(b);}
 // A transit customer that leaves gets no cool-down (Wholesale): its mood and your service decide when it comes back.
 function clGone(b,why){S.biz=S.biz.filter(x=>x!==b);clNote('lost',why);rvLeave(b);}
 const clWhere=b=>bCities(b).map(c=>CITY[c].name).join(' ⇄ ');
@@ -69,7 +69,7 @@ const clWhere=b=>bCities(b).map(c=>CITY[c].name).join(' ⇄ ');
 // A type with a most (max) never grows past it (#137).
 // A transit customer grows a port step at a time, up to what your customer level sells.
 function clGrow(b){const T=BIZ_T[b.type];if(T.fiber||(T.max&&b.bw>=T.max))return false;
-  if(T.net){const up=TX_STEP.find(x=>x>b.bw);if(!up||up>txCap())return false;b.bw=up;return true;}
+  if(T.net){const up=TX_STEP.find(x=>x>b.bw);if(!up||up>txBuyCap()||!txPortGrow(b,up))return false;b.bw=up;return true;}
   const up=(T.opts||[]).find(x=>x>b.bw);b.bw=T.max?Math.min(T.max,up||b.bw*2):up||b.bw*2;return true;}
 // Leaving, or one of the not-your-fault turns that keeps them. Returns what the log says.
 function clLeave(b,d,out){const T=BIZ_T[b.type],v={name:esc(b.name),city:esc(clWhere(b))};

@@ -133,8 +133,8 @@ function apiTxSees(n){const id=n.id,P=txPers(id),g=txGrudge(id),L=n.up&&n.up.len
     request:a?{id:a.id,kind:a.k,exchange:ixName(a.city),gbps:a.g,expires:dateStr(a.exp)}:undefined,// answer with txAsk
     yourTerms:(t=>t.length?t:undefined)(txPpSees(n,L).split('<br>').map(x=>apiText(x)).filter(Boolean)),canLetIn:txLetCan(n)||undefined,
     notice:nt?{depeersOn:dateStr(nt.ga),why:nt.gw,wants:txWant(n,nt.gw).replace(/<[^>]*>/g,'')}:undefined,exception:o?{kind:o.k,since:dateStr(o.d)}:undefined,dark:txDark(id)||undefined,canDepeer:txDepCan(n)||undefined,
-    ledger:L?{city:apiCityName(L.c),gbps:L.bw,seller:L.up&&NET[L.up]?NET[L.up].name:null,paysPerGbps:txC(L.pay),yourQuote:L.mine!=null?txC(L.mine):null,noRoom:L.fit?undefined:true,
-      buysUnderPerGbps:txKind(n)?txC(L.pay*(1-Math.max(0,thrIn(id)))):null,peeringSavesPerMonth:apiR1(L.peer)}:undefined};}
+    ledger:L?{city:apiCityName(L.c),gbps:L.buy,seller:L.up&&NET[L.up]?NET[L.up].name:null,paysPerGbps:txC(L.payB),yourQuote:L.mine!=null?txC(L.mine):null,noRoom:L.fit?undefined:true,
+      buysUnderPerGbps:txKind(n)?txC(L.payB*(1-Math.max(0,thrIn(id)))):null,peeringSavesPerMonth:apiR1(L.peer)}:undefined};}
 function apiNetwork(q){
   const n=apiNetOf(q),id=n.id,eg=R.netEg&&R.netEg[id];
   return {

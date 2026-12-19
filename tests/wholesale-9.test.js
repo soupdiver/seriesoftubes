@@ -39,7 +39,7 @@ test('a save from before milestone 2 loads with defaults that play as before: Ke
     } finally { dom.window.close(); }
   };
   const a = play(true), b = play(false);
-  assert.deepEqual(a.tx.pp, { r: 0, pni: 'share', pf: 0, mf: 1, ms: 'list', pdb: 0, tr: 'keep', rr: 0 }, 'every setting at milestone 1\'s behaviour');
+  assert.deepEqual(a.tx.pp, { r: 0, pni: 'share', pf: 0, mf: 1, ms: 'list', pdb: 0, tr: 'keep', rr: 0, sell: 'on' }, 'every setting at milestone 1\'s behaviour');
   for (const k of ['ixw', 'tw']) assert.deepEqual(a.tx[k], {}, k);
   assert.deepEqual(a.tx.dl, []);
   assert.deepEqual(a.tx.t1, { r: 0, m: 0, l: 0 }, 'Tier 1 not held, nothing lost');
@@ -89,7 +89,7 @@ test('a damaged save loads repaired: settings, cuts, declines, exchanges, PNIs, 
   s.biz.push({ ...tender, id: 'tb' }); s.offers.push(tender);
   reload(ev, s);
   const tx = J(ev, 'S.tx');
-  assert.deepEqual(tx.pp, { r: 2, pni: 'share', pf: 0, mf: 2, ms: 'dk', pdb: day, tr: 'keep', rr: 0 }, 'an unknown setting back to its default, levels clamped, a ratio out of range to None');
+  assert.deepEqual(tx.pp, { r: 2, pni: 'share', pf: 0, mf: 2, ms: 'dk', pdb: day, tr: 'keep', rr: 0, sell: 'on' }, 'an unknown setting back to its default, levels clamped, a ratio out of range to None');
   assert.deepEqual(tx.ixw, { fra: { n: 3, d: day, p: ev('TX_WAR_MAX') } }, 'a cut only for a public exchange that is there, no deeper than the most');
   assert.deepEqual(tx.dl, [{ net: 'sgt', k: 'peer', d: day - 2 }], 'declines of the last 30 days, of known networks and kinds');
   assert.deepEqual(tx.tw, { fra: { w: day + 365, b: 0, f: 8, u: 9 } }, 'a wait only where there is a POP, days, failures and days under the bar clamped, no negative peak');
@@ -587,7 +587,7 @@ test('unlisted, the policy declines a refused request the same day; listed, the 
   assert.ok(ev('pdeskLine({...S.pdesk,p:ppol()})').includes(ev("trn('peering_desk.n_own_asks_declined',1)")), "in the desk's weekly line");
   ev('S.day+=TX_SLOT'); decide(ev, a, 5000);
   assert.equal(ev(`S.offers.some(o=>o.net==='${a}')`), true, 'a month later it comes to buy');
-  ev('ACT.txPdb({on:1})');
+  ev('ACT.txPdb({on:1});S.tx.po=-1');
   decide(ev, b, 5000);
   assert.deepEqual(J(ev, `[S.offers.some(o=>o.net==='${b}'),txMd('${b}'),S.tx.dl.length]`), [true, 0, 1], 'listed: it comes to buy at once, nothing declined');
   assert.equal(ev('R.cost.pdb'), ev('TX_PDB'));
@@ -676,7 +676,7 @@ test('the card, the PNI row, the network panel and Transit Authority show the se
   dom.window.innerWidth = 360;
   ev("UI.fold={ppol:true};UI.left='nets';renderAll()");
   const card = ev('netsTab()');
-  assert.equal((card.match(/data-act="ppFold"/g) || []).length, 5, 'five rows (the transit row too), each its own fold');
+  assert.equal((card.match(/data-act="ppFold"/g) || []).length, 6, 'six rows (transit sales and transit too), each its own fold');
   assert.ok(!card.includes('data-act="txPol"'), 'folded');
   ev("ACT.ppFold({k:'pni'})");
   assert.ok(ev('netsTab()').includes('data-act="txPol"'), 'one row open');
