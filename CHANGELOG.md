@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Tapping a rival's line, a cable ship or the chaos monkey on the map now answers at once. Before, the answer queued behind the day's other notices, so on a busy day the tap seemed to do nothing.
+- A notice with several answers, such as a rival's threat to depeer you, now shows its buttons under the message. Before, three buttons squeezed the text into a column one word wide.
 - In a Wholesale game you can now steer transit instead of cancelling it by hand: keep it, keep it only as a backup, or go transit-free. The NOC intern carries it out two cities a week, only where a city and its neighbours are served well, it has two links in separate trenches and room on its PNIs, exchange ports and links, and no network with a PNI there has given notice, watches each step for two weeks, and buys transit back where service falls; a city's panel says what it waits for.
 - A new challenge option, Burst, brings burstable IP customers: each pays for a commit, gets a bigger port, and bursts on sports finals, shopping days, premieres, game releases or breaking news, billed on the 95th percentile like your own transit. An event calendar in the Deals tab shows what is coming and whom it touches, and your salesperson decides how far to overbook each POP unless you set the limit yourself.
 - In a Wholesale game Tier 1 is now a state you hold for 30 days: a working PNI with every Tier 1, everyone reached without transit, at most 2% of your traffic over transit and 97% served. Brief lapses are forgiven for 14 days in a row, losing the label never takes the win, and the Tier 1 card, Transit Authority and the reason it gives name every part still missing, with the cities left.
