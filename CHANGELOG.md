@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- A new challenge option, Burst, brings burstable IP customers: each pays for a commit, gets a bigger port, and bursts on sports finals, shopping days, premieres, game releases or breaking news, billed on the 95th percentile like your own transit. An event calendar in the Deals tab shows what is coming and whom it touches, and your salesperson decides how far to overbook each POP unless you set the limit yourself.
+
 ## [5.16.0] — 2026-12-19
 
 - Starting a new network is now three short steps: Build a network, pick your company and home city, then pick how real it gets. Couch Mode (Best Effort), Nine to Five (the classic game, On-call, and the default), Live in Prod (On-call with real optics, geopolitics and rival ISPs) and Dumpster Fire (BGP at 3 a.m. with all of that plus perseverance and lifeline) bundle today's rules, and Mad Scientist keeps a level's pace and lets you switch single challenges on or off. The company is no longer asked after the game starts, the next new game remembers your last choices, Sandbox is a smaller link on the title, and Puzzles and Scenarios stay where they were. Change Freeze is no longer offered for new games (networks that use it keep it), a Hyperscaler never has rival ISPs, and your network's level shows next to its AS number.
@@ -14,7 +16,6 @@ All notable changes to this project are documented here. The project follows
 - You can buy second-hand routers and keep spares on a shelf (#404, #339). Used routers cost less than half, but they come with no vendor support: they arrive four years old, crash more often, take days longer to come back and sell for next to nothing. They are only for POPs you already have. Spares go in first when you add or swap to their model, and fix a hardware fault in a day. A new setting keeps routers you remove or swap out as spares instead of selling them.
 - Pin your favourite router models (#404). The model list shows only them (with "Show all" for the rest), the next-model upgrade and the NOC intern's model choice prefer them.
 - India and Pakistan can now be linked over land: waves and dark fiber cross the border at Wagah–Attari, so Delhi–Islamabad or Mumbai–Karachi no longer has to go by sea. In Geopolitics games the border stays closed.
-- A new challenge option, Burst, brings burstable IP customers: each pays for a commit, gets a bigger port, and bursts on sports finals, shopping days, premieres, game releases or breaking news, billed on the 95th percentile like your own transit. An event calendar in the Deals tab shows what is coming and whom it touches, and your salesperson decides how far to overbook each POP unless you set the limit yourself.
 - The diverse paths requirement no longer fails when two independent routes exist but the shortest path borrows a hop from each of them (#588). Adding a link can no longer make a redundant network look like it lost its redundancy, whatever order the links were built in.
 
 ## [5.15.0] — 2026-12-18
