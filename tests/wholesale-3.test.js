@@ -83,7 +83,7 @@ test('open prospects never take the place of other offers', () => {
     const { ev, dom, errors } = load();
     try {
       ev(WHOLE + SETUP + ';S.tx.cut=3;S.offers=[];for(let i=0;i<4;i++)S.offers.push({id:"k"+i,city:"fra",city2:null,name:"Keep "+i,type:"dia",bw:1,rate:600,reqs:[],exp:1e6,mk:1});');
-      if (withTx) ev('for(const n of txCands().flat())txDecide(n,S.day);for(const o of S.offers)o.exp=1e6');
+      if (withTx) ev('for(const n of txCands().flat()){S.tx.po=-1;txDecide(n,S.day);}for(const o of S.offers)o.exp=1e6');
       else ev('for(const n of NETS)S.tx.no[n.id]=1e6');
       assert.equal(ev("S.offers.filter(o=>o.type==='tcust').length"), withTx ? ev('TX_OPEN') : 0);
       ev('__reseed(77)');
@@ -133,7 +133,7 @@ const { load } = require('./harness');
 
 const WHOLE = "beginGame('W','fra',{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip();closeModal();" +
   "S.cash=1e9;S.lvl=2;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;S.pops.fra.rgen=3;" +
-  "ACT.buyTransit({city:'fra',net:'cog',tier:3});ACT.buyTransit({city:'fra',net:'lvl',tier:3});compute();S.tx.cut=3;S.offers=[];for(const n of txCands().flat())txDecide(n,S.day)";
+  "ACT.buyTransit({city:'fra',net:'cog',tier:3});ACT.buyTransit({city:'fra',net:'lvl',tier:3});compute();S.tx.cut=3;S.offers=[];for(const n of txCands().flat()){S.tx.po=-1;txDecide(n,S.day);}";
 const game = (t, opts) => { const h = load(opts); t.after(() => h.dom.window.close()); h.ev(WHOLE); return h; };
 const first = "S.offers.find(o=>o.type==='tcust')";
 
@@ -184,6 +184,7 @@ const nOpen = ev => ev("S.offers.filter(o=>o.type==='tcust').length");
 
 test('transit sales: one request every two weeks at most and none bigger than the level allows; off, none opens and the waiting ones go', t => {
   const { ev, errors } = game(t);
+  ev(`S.offers=[];S.tx.no={};S.tx.po=-1;${decide}`);
   assert.equal(nOpen(ev), 1, 'every network decided on one day: one request');
   assert.ok(ev("S.offers.every(o=>o.type!=='tcust'||o.bw<=40)&&NETS.some(n=>txKind(n)&&n.share*TX_VOL>100)"), 'at level 2 a big network asks for 40 Gbps at most');
   ev(`S.day+=TX_PACE-1;${decide}`);

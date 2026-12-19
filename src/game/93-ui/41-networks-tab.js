@@ -18,7 +18,7 @@ function txSees(n){if(!txOn()||!R||n.fed)return '';const id=n.id,P=txPers(id),md
   let h=`<b>${tr(P.l)}</b>: ${tr(P.h)}<br>${tr('net_ledger.mood_line',{mood:tr(TX_MW.find(x=>md>=x[0])[1]),n:(md>0?'+':'')+md})}`;
   if(g)h+=`<br>${tr('net_ledger.grudge_until',{date:dateStr(g.gu),why:tr(TX_GWL[g.gw])})}`;h+=txNoticeL(n);
   const L=n.up&&n.up.length&&!txCust(id)?txLedger(n):null;h+=txPpSees(n,L||(!txCust(id)&&n.minPni>0?txLedger(n):null));// your terms (49-paid-peering.js)
-  if(L){const u=L.up&&NET[L.up],v={price:txFmt(L.pay),bw:fmtG(L.bw)};h+=`<br>${u?tr('net_ledger.pays_to',{...v,net:esc(u.name)}):tr('net_ledger.pays_far',v)}`;
+  if(L){const u=L.up&&NET[L.up],v={price:txFmt(L.payB),bw:fmtG(L.buy)};h+=`<br>${u?tr('net_ledger.pays_to',{...v,net:esc(u.name)}):tr('net_ledger.pays_far',v)}`;
     if(L.g.peer!=null&&L.g.peer>thrIn(id))h+=`<br>${tr('net_ledger.would_peer',{v:fmt$(L.peer)})}`;
     else if(txKind(n)){const w=L.payB*(1-Math.max(0,thrIn(id)));h+=`<br>${L.mine!=null?tr('net_ledger.would_buy_quote',{price:txFmt(w),mine:txFmt(L.mine)}):tr('net_ledger.would_buy',{price:txFmt(w)})}${L.fit?'':`<br>${tr('net_ledger.no_room',{city:CITY[L.c].name,bw:fmtG(L.buy)})}`}`;}}
   return `<p class="meta">🧭 <b>${tr('net_ledger.how_they_see_you')}</b><br>${h}</p>`;}

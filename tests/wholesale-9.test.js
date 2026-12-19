@@ -587,7 +587,7 @@ test('unlisted, the policy declines a refused request the same day; listed, the 
   assert.ok(ev('pdeskLine({...S.pdesk,p:ppol()})').includes(ev("trn('peering_desk.n_own_asks_declined',1)")), "in the desk's weekly line");
   ev('S.day+=TX_SLOT'); decide(ev, a, 5000);
   assert.equal(ev(`S.offers.some(o=>o.net==='${a}')`), true, 'a month later it comes to buy');
-  ev('ACT.txPdb({on:1})');
+  ev('ACT.txPdb({on:1});S.tx.po=-1');
   decide(ev, b, 5000);
   assert.deepEqual(J(ev, `[S.offers.some(o=>o.net==='${b}'),txMd('${b}'),S.tx.dl.length]`), [true, 0, 1], 'listed: it comes to buy at once, nothing declined');
   assert.equal(ev('R.cost.pdb'), ev('TX_PDB'));

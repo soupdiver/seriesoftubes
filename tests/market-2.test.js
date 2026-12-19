@@ -113,7 +113,7 @@ test('at the street price a network on a dear seller becomes a prospect and one 
   assert.equal(o[0].rate, ev(`txC(txQuote('fra',${o[0].bw},'${a.id}'))`), 'quoted your price at its size');
   // Its card names the seller and what it pays there: its contract, as the ledger has it.
   const why = ev("txWhy(S.offers.find(o=>o.type==='tcust'))");
-  assert.ok(why.includes(ev(`esc(NET['${a.up}'].name)`)) && why.includes(ev(`txFmt(txLedger(NET['${a.id}']).pay)`)), why);
+  assert.ok(why.includes(ev(`esc(NET['${a.up}'].name)`)) && why.includes(ev(`txFmt(txLedger(NET['${a.id}']).payB)`)), why);
   assert.deepEqual(errors, []);
 });
 
