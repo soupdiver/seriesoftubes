@@ -16,7 +16,7 @@ const txPaceOk=d=>txSells()&&!(S.tx.po>0&&d-S.tx.po<TX_PACE);
 // Off: the requests that wait are withdrawn, and those networks may ask again once it is on.
 function txSellFx(){if(S.tx.pp.sell!=='off')return;for(const o of S.offers)if(o.type==='tcust')delete S.tx.no[o.net];S.offers=S.offers.filter(o=>o.type!=='tcust');}
 TX_POL.sell={o:45,t:N_('transit_sales.row'),vals:TX_SELL,nm:v=>tr(TX_SELL_L[v][0]),
-  row:ta=>{if(!txOn())return null;const v=S.tx.pp.sell;return {s:tr(TX_SELL_L[v][0]),h:txSeg('sell',TX_SELL,x=>tr(TX_SELL_L[x][0]),ta)+`<p class="meta">${tr(TX_SELL_L[v][1],{n:TX_PACE})}</p>`};},,fx:()=>txSellFx()};
+  row:ta=>{if(!txOn())return null;const v=S.tx.pp.sell;return {s:tr(TX_SELL_L[v][0]),h:txSeg('sell',TX_SELL,x=>tr(TX_SELL_L[x][0]),ta)+`<p class="meta">${tr(TX_SELL_L[v][1],{n:TX_PACE})}</p>`};},fx:()=>txSellFx()};
 
 /* ---------- the buyer's port ---------- */
 /* The port for bw Gbps at city c: the cheapest port, or LAG of up to LAG_MAX, of a size that POP's router takes.
