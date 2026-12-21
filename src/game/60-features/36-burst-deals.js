@@ -44,7 +44,7 @@ function burstOf(b){let C=BURST_C;if(C.d!==S.day||C.a!==S.asn)C=BURST_C={a:S.asn
   return v;}
 function burstToday(b){return burstOf(b).g;}
 // The share of what b sends that the network carries, as compute() counts it for revenue.
-const burstSf=b=>R&&R.cityDem?sfOf(R,b.city)*((R.tgtF&&R.tgtF[b.id])??1):1;
+const burstSf=b=>R&&R.cityDem?sfBiz(R,b.city)*((R.tgtF&&R.tgtF[b.id])??1):1;
 // Rule F12: the commit, plus the 95th percentile of what was carried above it at the burst price, as transit (p95()).
 const burstP95=(b,cur)=>p95(b,cur);
 const burstBill=(b,cur)=>b.bw*b.rate+Math.max(0,burstP95(b,cur)-b.bw)*b.brate;

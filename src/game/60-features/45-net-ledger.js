@@ -76,7 +76,7 @@ const txPays=(id,s,c,bw)=>{const st=txStreet(c,bw,id);if(!s)return st;const l=tx
    worth, bill and gain (g.ix; 49-own-exchange-market.js). */
 function txLedger(n){const id=n.id,mc=txCity(n),c=mc||n.pops[0];if(!c||!R)return null;
   const bw=txBwAt(n),buy=Math.min(bw,txBuyCap()),st=txStreet(c,bw,id),up=txUpAt(n,c),pay=txPays(id,up,c,bw),payB=buy<bw?txPays(id,up,c,buy):pay,
-    sf=sfOf(R,c),dem=R.demTo[id]||0,sv=Math.min(bw,dem),
+    sf=sfBiz(R,c),dem=R.demTo[id]||0,sv=Math.min(bw,dem),
     ok=mc&&txKind(n)&&lvl()>=BIZ_T.tcust.lv&&reachSolo()>0.99&&sf>=TX_SF,fit=!ok||txFits(c,buy),mine=ok&&fit?txQuote(c,buy,id):null,
     peer=txPeerFits(n,dem)?sv*pay:0,pni=n.minPni>0&&dem>=n.minPni&&Object.keys(S.ixp).some(x=>ixCity(x)===c&&ixSesHas(x,id));
   return txLedgerIx(n,{c,bw,buy,up,pay,payB,st,mine,fit,peer,pni,sf,g:{tx:mine!=null&&payB>0?1-mine/payB:null,peer:peer>0?sv/bw:null}});}

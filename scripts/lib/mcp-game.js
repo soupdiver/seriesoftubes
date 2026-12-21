@@ -128,7 +128,7 @@ const TOOLS = [
     inputSchema: obj({ city: str('Home city: id (fra) or name (Frankfurt). Default Frankfurt.'), name: str('Network name (24 characters at most). Default: a random pun.'),
       preset: str('Rules preset', { enum: ['soft', 'freeze', 'oncall', 'bgp', 'sandbox'] }), seed: num('Random seed, default 12345.'),
       asn: num('Your own AS number, as the title screen takes it. Default: a free one.'), chaos: str('Sandbox only: how often things break. Default none.', { enum: ['none', 'calm', 'normal', 'spicy'] }),
-      mods: { type: 'array', items: { type: 'string', enum: ['autarky', 'burst', 'geopolitics', 'lifeline', 'optics', 'outcast', 'perseverance', 'rivals', 'wholesale'] }, description: 'Challenge options of a normal game, as the title screen offers them: wholesale (named networks buy transit from you, and the transit market), optics (Real optics), lifeline, outcast, autarky, geopolitics, perseverance. Not with sandbox.' } }),
+      mods: { type: 'array', items: { type: 'string', enum: ['autarky', 'burst', 'contracts', 'economics', 'geopolitics', 'gov', 'lifeline', 'optics', 'outcast', 'perseverance', 'rivals', 'wholesale'] }, description: 'Challenge options of a normal game, as the title screen offers them: wholesale (named networks buy transit from you, and the transit market), optics (Real optics), lifeline, outcast, autarky, geopolitics, perseverance. Not with sandbox.' } }),
     run: (s, a) => s.headless('newGame', a),
   },
   {

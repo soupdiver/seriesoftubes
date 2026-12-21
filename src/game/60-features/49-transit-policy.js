@@ -47,8 +47,9 @@ const tpCarry=ts=>ts.some(t=>t.pref!=='low'&&!(t.down>S.day));
    order's headroom times its transit peak (for the cancel step, the last week's: its backup ports have carried next to
    nothing since the watch passed). */
 function tpWhy(c,ts,adj,inc,cancel,xh){const x=S.tx.tw[c],d=S.day;
-  if(x&&x.w>d)return 'watch';if(x&&x.b>d)return 'wait';if(sfOf(R,c)<TP_SF)return 'sf';
-  for(const y of adj[c]||[])if(S.pops[y]&&sfOf(R,y)<TP_SF)return 'nb';
+  if(x&&x.w>d)return 'watch';if(x&&x.b>d)return 'wait';if(cancel&&ts.some(termLeft))return 'term';// Fine Print: the policy never pays a termination fee
+  if(sfBiz(R,c)<TP_SF)return 'sf';
+  for(const y of adj[c]||[])if(S.pops[y]&&sfBiz(R,y)<TP_SF)return 'nb';
   if(tpNear(c,adj,inc))return 'inc';if(S.pni.some(p=>p.city===c&&txNotice(p.net)))return 'notice';if(!tpTwo(c))return 'two';
   if(tpRoom(c)<xh*(cancel?tpPeak(ts,7):tpPeak(ts)))return 'room';return '';}
 // The cities that may step now, the least transit traffic first: [city, its ports, a backup step (else a cancel)].
@@ -75,9 +76,9 @@ function tpDay(X){if(!txOn())return;const v=S.tx.pp.tr,d=S.day,W=S.tx.tw;
   for(const c of cs){const x=W[c],ts=S.transit.filter(t=>t.city===c);
     if(x&&!(x.w>d)&&!(x.b>d)&&!x.f&&!x.u&&!x.g){delete W[c];continue;}// a watch passed, nothing to remember
     // The watch: the city or a neighbour under TP_SF two days in a row puts the step back.
-    if(x&&x.w>d){x.u=[c,...(adj[c]||[])].some(y=>S.pops[y]&&sfOf(R,y)<TP_SF)?(x.u||0)+1:0;if(x.u>=TP_BAD)tpBack(X,c,ts);continue;}
+    if(x&&x.w>d){x.u=[c,...(adj[c]||[])].some(y=>S.pops[y]&&sfBiz(R,y)<TP_SF)?(x.u||0)+1:0;if(x.u>=TP_BAD)tpBack(X,c,ts);continue;}
     // A city the policy took transit from, with none that carries, under TP_LOW for TP_LOW_D days: transit back.
-    if(tpCarry(ts)||!(ts.some(t=>t.tp)||x&&x.g)||sfOf(R,c)>=TP_LOW){if(x&&x.u)x.u=0;continue;}
+    if(tpCarry(ts)||!(ts.some(t=>t.tp)||x&&x.g)||sfBiz(R,c)>=TP_LOW){if(x&&x.u)x.u=0;continue;}
     const y=x||(W[c]={w:0,b:0,f:0});y.u=Math.min(9,(y.u||0)+1);if(y.u<TP_LOW_D)continue;
     // A held Tier 1 rides out an incident while its grace lasts: the repair ends it, not transit.
     if(isTier1()&&tpNear(c,adj,inc))continue;

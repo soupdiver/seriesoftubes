@@ -93,7 +93,7 @@ const BIZ_T={
  provedor:{l:tr('businesses.provedor_small_regional_isp'),opts:[5,10,20,40],rate:20,br:true,names:['Provedor Capivara Net','Fibra do Sertão','Rapidinho Telecom','Net Jabuticaba','Caipirinha Online','Wi-Fi do Zé','Pão de Queijo Fibra','Açaí Net','Tucano Telecom','Forró Fibra','Saci Net','Brigadeiro Banda Larga','Mandioca Online','Churrasco Connect']},
 };
 // Real economics: transit costs more, so whoever buys traffic by the Gbps from you pays more for it, resold transit most.
-const ECO_RATE={cgame:80,edu:120,game:150,gpu:100,host:90,isp:100,metav:70,provedor:120,stream:110};
+const ECO_RATE={burst:75,cgame:80,edu:120,game:150,gpu:100,host:90,isp:100,metav:70,provedor:120,stream:110};
 for(const k in ECO_RATE){const r=BIZ_T[k].rate;Object.defineProperty(BIZ_T[k],'rate',{get:()=>realEco()?ECO_RATE[k]:r,enumerable:true});}
 const LEVELS=[
  {n:tr('common.local_isp'),q:tr('businesses.your_network_diagram_is_a_photo'),req:tr('common.start_here'),unlock:tr('businesses.enterprises_game_servers_hosting')},
