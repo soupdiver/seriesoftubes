@@ -8715,6 +8715,7 @@
 "transit_policy.city_reach":"Mantém seu último trânsito enquanto algumas redes só forem alcançadas por trânsito.",
 "transit_policy.city_room":"Precisa de mais folga primeiro: seus PNIs, portas de exchange e capacidade livre dos links levam menos de {x} o pico de trânsito ({g}).",
 "transit_policy.city_sf":"Espera a cidade ser atendida a {p} ou mais.",
+"transit_policy.city_term":"O trânsito aqui está sob contrato até {date}. O estagiário espera esse dia para você não pagar multa.",
 "transit_policy.city_two":"Precisa de um segundo link primeiro: o estagiário só reduz o trânsito onde dois links em valas separadas alcançam outros POPs.",
 "transit_policy.city_wait":"Um passo aqui foi desfeito: o estagiário tenta de novo em {date}.",
 "transit_policy.city_watch":"Trânsito reduzido aqui: em observação até {date}.",

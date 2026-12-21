@@ -8715,6 +8715,7 @@
 "transit_policy.city_reach":"Tiene il suo ultimo transit finché alcune reti si raggiungono solo via transit.",
 "transit_policy.city_room":"Prima serve più spazio: i suoi PNI, le porte exchange e la capacità libera dei link portano meno di {x} il suo picco di transit ({g}).",
 "transit_policy.city_sf":"Aspetta che la città sia servita al {p} o meglio.",
+"transit_policy.city_term":"Il transit qui è sotto contratto fino al {date}. Lo stagista aspetta quel giorno, così non paghi penali.",
 "transit_policy.city_two":"Prima serve un secondo link: lo stagista riduce il transit solo dove due link in scavi separati raggiungono altri POP.",
 "transit_policy.city_wait":"Un passo qui è stato annullato: lo stagista ci riprova il {date}.",
 "transit_policy.city_watch":"Transit ridotto qui: sotto osservazione fino al {date}.",

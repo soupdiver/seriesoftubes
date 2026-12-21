@@ -45,12 +45,12 @@ function burstOf(b){let C=BURST_C;if(C.d!==S.day||C.a!==S.asn)C=BURST_C={a:S.asn
 function burstToday(b){return burstOf(b).g;}
 // The share of what b sends that the network carries, as compute() counts it for revenue.
 const burstSf=b=>R&&R.cityDem?sfBiz(R,b.city)*((R.tgtF&&R.tgtF[b.id])??1):1;
-// Rule F12: the commit, plus the 95th percentile of what was carried above it at the burst price, as transit (p95()).
+// Rule F16: the commit, plus the 95th percentile of what was carried above it at the burst price, as transit (p95()).
 const burstP95=(b,cur)=>p95(b,cur);
 const burstBill=(b,cur)=>b.bw*b.rate+Math.max(0,burstP95(b,cur)-b.bw)*b.brate;
 function burstRev(b,sf){return b.bw*b.rate*Math.min(1,sf/0.95)+Math.max(0,burstP95(b,burstToday(b)*sf)-b.bw)*b.brate;}
 function burstMo(b){return burstBill(b,burstToday(b)*burstSf(b));}
-// Rule F13: dropped bursts make the renewal ask lower (clFair(), 75-customer-lifecycle.js), at most by BURST_CUT_MAX.
+// Rule F17: dropped bursts make the renewal ask lower (clFair(), 75-customer-lifecycle.js), at most by BURST_CUT_MAX.
 const burstAsk=b=>isBurst(b)&&b.drop>0?1-Math.min(BURST_CUT_MAX,BURST_CUT*b.drop):1;
 /* The day: what was carried goes into b.hist (30 days, as t.hist); a burst carried under BURST_OK raises b.drop (it
    fades) and costs mood in proportion, less what the mood loop takes for the same day, and never below BURST_FLOOR, so

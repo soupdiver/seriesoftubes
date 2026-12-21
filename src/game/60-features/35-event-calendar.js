@@ -7,7 +7,7 @@
    calNext(within): planned events starting within that many days, soonest first. calTouches(e,c): e touches city c.
    calStrength(b,d): the strongest event of b's kind (b.why) touching b.city on day d, 0 to 1, a game studio's own patch
    day included. calNewsFire(e): fireEvent() picked world event e. calDay(d): the day tick. calFix(s): saves.
-   Rule F11: planned events follow from the date alone (no state, the same in every game); news comes only from the
+   Rule F15: planned events follow from the date alone (no state, the same in every game); news comes only from the
    world events the game fires, so it follows the chaos rule. */
 const calOn=()=>burstOn();
 /* Planned events, one per line: m month (0 January), d day, dur days, f strength, every/y0 only in years y0, y0+every…
@@ -102,7 +102,7 @@ function calPlen(b){let r=calR(`${b.name}|${b.city}|${b.since}|${b.patch}|len`)*
 // A call-order-free roll on a stable key (customer ids come from the clock), as the sales desk's slR().
 const calR=q=>hstr(((S&&S.asn)||0)+'|cal|'+q)%100000/100000;
 const calWk=(n,w)=>n+((w-n%7)+7)%7;
-// The planned events of year y. Pure (F11): the same in every game, so each year is worked out once.
+// The planned events of year y. Pure (F15): the same in every game, so each year is worked out once.
 const CAL_Y=new Map();
 function calYear(y){let l=CAL_Y.get(y);if(l)return l;l=[];
   if(y>0)for(const e of EVCAL){const y0=e.y0||1;if(e.every&&(y<y0||(y-y0)%e.every))continue;let n=dayOf(y,e.m,e.d);if(e.wk!=null)n=calWk(n,e.wk);

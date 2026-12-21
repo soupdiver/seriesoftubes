@@ -8715,6 +8715,7 @@
 "transit_policy.city_reach":"Conserva su último tránsito mientras algunas redes solo se alcancen por tránsito.",
 "transit_policy.city_room":"Primero necesita más margen: sus PNI, puertos de exchange y capacidad libre de enlaces llevan menos de {x} su pico de tránsito ({g}).",
 "transit_policy.city_sf":"Espera a que la ciudad esté servida al {p} o más.",
+"transit_policy.city_term":"El tránsito aquí tiene contrato hasta el {date}. El becario espera a ese día para que no pagues penalización.",
 "transit_policy.city_two":"Primero necesita un segundo enlace: el becario solo baja el tránsito donde dos enlaces en zanjas separadas llegan a otros POP.",
 "transit_policy.city_wait":"Un paso aquí se deshizo: el becario lo vuelve a intentar el {date}.",
 "transit_policy.city_watch":"Tránsito bajado aquí: en observación hasta el {date}.",

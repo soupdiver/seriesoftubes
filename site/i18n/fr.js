@@ -8715,6 +8715,7 @@
 "transit_policy.city_reach":"Garde son dernier transit tant que certains réseaux ne sont atteints que par le transit.",
 "transit_policy.city_room":"Il faut d’abord plus de marge : ses PNI, ports d’exchange et la capacité libre de ses liens portent moins de {x} son pic de transit ({g}).",
 "transit_policy.city_sf":"Attend que la ville soit servie à {p} ou mieux.",
+"transit_policy.city_term":"Le transit ici est sous contrat jusqu’au {date}. Le stagiaire attend ce jour pour vous éviter des frais de résiliation.",
 "transit_policy.city_two":"Il faut d’abord un deuxième lien : le stagiaire ne réduit le transit que là où deux liens dans des tranchées séparées atteignent d’autres POP.",
 "transit_policy.city_wait":"Une étape ici a été annulée : le stagiaire réessaie le {date}.",
 "transit_policy.city_watch":"Transit réduit ici : sous surveillance jusqu’au {date}.",

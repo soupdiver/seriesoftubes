@@ -8716,6 +8716,7 @@
 "transit_policy.city_reach":"Keeps its last transit while some networks are reached only over transit.",
 "transit_policy.city_room":"Needs more room first: its PNIs, exchange ports and spare link capacity carry less than {x} its transit peak ({g}).",
 "transit_policy.city_sf":"Waits until the city is served at {p} or better.",
+"transit_policy.city_term":"Transit here is under contract until {date}. The intern waits for that day, so you pay no termination fee.",
 "transit_policy.city_two":"Needs a second link first: the intern steps transit down only where two links in separate trenches reach other POPs.",
 "transit_policy.city_wait":"A step here was put back: the intern tries again on {date}.",
 "transit_policy.city_watch":"Transit stepped down here: watched until {date}.",

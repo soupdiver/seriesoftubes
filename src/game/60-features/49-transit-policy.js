@@ -103,7 +103,7 @@ function tpPrev(V){const v=S.tx.pp.tr;if(!R||!R.useT)return;
   if(v==='keep'){const n=S.transit.filter(t=>t.tp).length;if(n)V.note.push(trn('transit_policy.prev_keep',n));return;}
   const L=tpCands(v,Object.keys(S.pops),tpAdj(),tpIncs());
   if(!L.length)V.note.push(v==='free'&&!(R.reachNT>0.999)&&S.transit.length&&S.transit.every(t=>t.pref==='low')?tr('transit_policy.prev_reach'):tr('transit_policy.prev_none',{p:pct(TP_SF)}));
-  else{const mo=L.reduce((a,[,ts])=>a+ts.reduce((s,t)=>s+transitMo(t,Math.max(0,...(t.hist||[]))),0),0);
+  else{const pk=t=>Math.max(0,...(t.hist||[])),mo=realEco()?txSaved(L.flatMap(([,ts])=>ts.map(t=>[t,pk(t),pk(t)]))):L.reduce((a,[,ts])=>a+ts.reduce((s,t)=>s+transitMo(t,pk(t)),0),0);
     V.note.push(trn('transit_policy.prev_step',L.length,{mo:fmt$(mo),list:esc(L.slice(0,3).map(x=>CITY[x[0]].name).join(', '))}));}
   if(!opsHired())V.note.push(tr('transit_policy.no_intern'));}
 TX_POL.tr={o:50,t:N_('transit_policy.row'),vals:TX_TR,nm:v=>tr(TP_L[v][0]),
@@ -117,7 +117,7 @@ function tpCityLine(c){if(!txOn()||S.tx.pp.tr==='keep'||!S.pops[c]||!R||!R.useT)
     if(!up&&S.tx.pp.tr!=='free')t=ts.some(t=>t.tp)?tr('transit_policy.city_backup'):'';
     else if(!up&&!(R.reachNT>0.999))t=tr('transit_policy.city_reach');
     else{const xh=opsP('transit','x'),w=tpWhy(c,ts,tpAdj(),tpIncs(),!up,xh);
-      t=w==='two'?tr('transit_policy.city_two'):w==='room'?tr('transit_policy.city_room',{x:xh+'×',g:fmtG(tpPeak(ts))}):w==='sf'?tr('transit_policy.city_sf',{p:pct(TP_SF)}):w==='nb'?tr('transit_policy.city_nb',{p:pct(TP_SF)}):w==='notice'?tr('transit_policy.city_notice'):w==='inc'?tr('transit_policy.city_inc'):tr('transit_policy.city_next');}}
+      t=w==='term'?tr('transit_policy.city_term',{date:dateStr(Math.max(...ts.map(t=>t.tEnd||0)))}):w==='two'?tr('transit_policy.city_two'):w==='room'?tr('transit_policy.city_room',{x:xh+'×',g:fmtG(tpPeak(ts))}):w==='sf'?tr('transit_policy.city_sf',{p:pct(TP_SF)}):w==='nb'?tr('transit_policy.city_nb',{p:pct(TP_SF)}):w==='notice'?tr('transit_policy.city_notice'):w==='inc'?tr('transit_policy.city_inc'):tr('transit_policy.city_next');}}
   return t?`<p class="why">${t}</p>`:'';}
 
 // ---------- Tier 1 held (§28) ----------

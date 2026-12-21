@@ -8717,6 +8717,7 @@
 "transit_policy.city_reach":"트랜짓으로만 닿는 네트워크가 있는 동안 마지막 트랜짓을 유지해요.",
 "transit_policy.city_room":"먼저 여유가 필요해요: PNI, 익스체인지 포트, 링크 여유 용량이 트랜짓 피크({g})의 {x}보다 적어요.",
 "transit_policy.city_sf":"도시 처리율이 {p} 이상이 될 때까지 기다려요.",
+"transit_policy.city_term":"이곳의 트랜짓은 {date}까지 계약 중이에요. 해지 수수료를 내지 않도록 인턴이 그날까지 기다려요.",
 "transit_policy.city_two":"먼저 두 번째 링크가 필요해요: 인턴은 서로 다른 관로의 링크 두 개가 다른 POP에 닿는 곳에서만 트랜짓을 줄여요.",
 "transit_policy.city_wait":"여기서의 단계가 되돌려졌어요: 인턴이 {date}에 다시 시도해요.",
 "transit_policy.city_watch":"여기 트랜짓을 줄였어요: {date}까지 지켜봐요.",

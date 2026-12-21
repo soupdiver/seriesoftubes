@@ -40,7 +40,7 @@ function txPpG(n,L,p){const t=p?(S.tx.pp.pni==='paid'&&txPpAsked(n)?'paid':null)
   const id=n.id,dem=R.demTo[id]||0;let mo,set=0;
   if(p)mo=(p.g1?Math.round(PORT[0].pni/2):PORT[p.tier].pni)*(p.n||1);
   else{let k=pniMin(id);while(k+1<PORT.length&&portShown(k+1)&&PORT[k].g<dem)k++;mo=PORT[k].pni;set=1500+PORT[k].setup/2;}
-  const sh=t==='paid'?1:t==='free'?0:txAskSh({net:id}),fee=t==='paid'?TX_PNIF[S.tx.pp.pf]:0,cost=fee+sh*(mo+set/TX_PAYBACK),v=L.pay*TX_PEERV*Math.min(L.bw,dem);
+  const sh=t==='paid'?1:t==='free'?0:txAskSh({net:id}),fee=t==='paid'?txPnif(S.tx.pp.pf):0,cost=fee+sh*(mo+set/TX_PAYBACK),v=L.pay*TX_PEERV*Math.min(L.bw,dem);
   return {t,fee,sh,cost,v,g:(v-cost)/(L.pay*L.bw)};}
 // Could it ask for a new PNI with you: its own minimum met in its city, where you have a POP and an exchange port (a
 // request names one), no PNI yet, and it would take one (peerOk()).
@@ -67,7 +67,7 @@ function txPpNotice(n,w,d){if(!txGrudgeStart(n.id,w,d+TX_NOTICE))return;
    it a month later. Then a big network pushed off the public exchanges with nowhere to go gives notice. Says whether
    the month was spent. */
 function txPpMonth(n,L,d){const id=n.id;if(txDark(id)||txNotice(id))return false;
-  const ps=S.pni.filter(p=>p.net===id&&pniOn(p)),paid=S.tx.pp.pni==='paid'&&txPpAsked(n),lv=TX_PNIF[S.tx.pp.pf],v={net:esc(n.name)};let did=false;
+  const ps=S.pni.filter(p=>p.net===id&&pniOn(p)),paid=S.tx.pp.pni==='paid'&&txPpAsked(n),lv=txPnif(S.tx.pp.pf),v={net:esc(n.name)};let did=false;
   const back=ps.filter(p=>'q' in p&&!(paid&&!(p.fee>=lv)));
   if(back.length){for(const p of back)delete p.q;toast(tr('paid_peering.back',v),'good');}
   const due=paid?ps.filter(p=>!(p.fee>=lv)):[];
@@ -81,7 +81,7 @@ function txPpMonth(n,L,d){const id=n.id;if(txDark(id)||txNotice(id))return false
 // Step 2 for a notice over price or the policy: withdrawn once your terms fit it again (you charge less or not at all,
 // it would pay, you let it in, the policy no longer pushes it, or it found its own way to you).
 function txPpBack(n,L,e,d){const id=n.id;let ok;
-  if(e.gw==='fee'){const lv=TX_PNIF[S.tx.pp.pf],due=S.tx.pp.pni==='paid'&&txPpAsked(n)?S.pni.filter(p=>p.net===id&&!(p.fee>=lv)):[];
+  if(e.gw==='fee'){const lv=txPnif(S.tx.pp.pf),due=S.tx.pp.pni==='paid'&&txPpAsked(n)?S.pni.filter(p=>p.net===id&&!(p.fee>=lv)):[];
     const P=due.length?txPpG(n,L,due[0]):null;ok=!due.length||P&&P.g>0;if(ok&&P)for(const p of due){p.fee=lv;p.sh=1;delete p.q;}}
   else ok=!txPushed(n)||txFreeOf(id);
   if(!ok)return;txGrudgeEnd(id);toast(tr('paid_peering.withdrawn',{net:esc(n.name)}),'good');}
@@ -110,7 +110,7 @@ const TX_POL={
  ppol:{o:10,t:N_('paid_peering.row_ix'),row:ta=>txRowIx(ta),prev:(V,s0)=>txPrevMine(V,s0)},
  r:{vals:[0,1,2],nm:v=>tr(TX_REACH_L[v]),prev:(V,s0)=>txPrevMine(V,s0)},
  pni:{o:20,t:N_('paid_peering.row_pni'),vals:TX_PNI,nm:v=>tr(TX_PNI_L[v]),row:ta=>txRowPni(ta),prev:(V,s0)=>txPrevPni(V,s0),fx:()=>txPpFees()},
- pf:{vals:[0,1,2],nm:v=>tr('common.price_mo',{price:fmt$(TX_PNIF[v])}),prev:(V,s0)=>txPrevPni(V,s0),fx:()=>txPpFees()},
+ pf:{vals:[0,1,2],nm:v=>tr('common.price_mo',{price:fmt$(txPnif(v))}),prev:(V,s0)=>txPrevPni(V,s0),fx:()=>txPpFees()},
  mf:{o:30,t:N_('paid_peering.row_my'),vals:[0,1,2],nm:v=>tr(TX_IXL_L[v]),row:ta=>txRowMy(ta),prev:(V,s0)=>txPrevMy(V,s0)},
  ms:{vals:TX_MS,nm:v=>tr(TX_MS_L[v]),prev:(V,s0)=>txPrevMy(V,s0)},
  pdb:{o:40,t:N_('paid_peering.row_pdb'),vals:[0,1],get:()=>S.tx.pp.pdb>0?1:0,set:v=>{S.tx.pp.pdb=v?Math.max(1,S.day):0;},nm:v=>v?tr('paid_peering.pdb_sub_t'):tr('paid_peering.pdb_cancel_t'),row:ta=>txRowPdb(ta)},
@@ -138,7 +138,7 @@ function txPolPrev(ch){const s0=txPolSnap(),v=txPrev(()=>txPolPut(ch),()=>txPolB
 // The change itself, with what follows at once (fx).
 function txPolSet(ch){const s0=txPolSnap();txPolPut(ch);for(const k of txPolKeys(ch)){const e=TX_POL[k];if(e&&e.fx)e.fx(s0);}}
 // A lower PNI level or leaving paid lowers or ends the fees at once.
-function txPpFees(){const lv=TX_PNIF[S.tx.pp.pf],paid=S.tx.pp.pni==='paid';
+function txPpFees(){const lv=txPnif(S.tx.pp.pf),paid=S.tx.pp.pni==='paid';
   for(const p of S.pni)if('fee' in p){if(!paid||!txPpAsked(NET[p.net]))delete p.fee;else if(p.fee>lv)p.fee=lv;}}
 /* A change of any setting (peerPol and txPol): straight away when it ends nothing, else its preview first and a yes
    (ok). ta: asked in Transit Authority, which the preview goes back to. */
@@ -167,7 +167,7 @@ function txPrevMy(V,s0){const m=txPrevMembers(S.tx.pp.mf,S.tx.pp.ms);if(!m)retur
 /* The PNI setting: the networks it asks to pay (and their PNIs) and how many of them would pay, stop using them or give
    notice (named), each line saying whether it counts networks or PNIs,
    the month's PNI income before and after, and what the networks giving notice would add to the transit bill dark. */
-function txPrevPni(V,s0){const lv=TX_PNIF[S.tx.pp.pf],paid=S.tx.pp.pni==='paid',by=new Map();
+function txPrevPni(V,s0){const lv=txPnif(S.tx.pp.pf),paid=S.tx.pp.pni==='paid',by=new Map();
   for(const p of S.pni)if(pniOn(p)&&!txDark(p.net)&&NET[p.net]){if(!by.has(p.net))by.set(p.net,[]);by.get(p.net).push(p);}
   let mo0=0,mo1=0,re=0,na=0,pay=0,stop=0;const nt=[];
   for(const [id,ps] of by){const n=NET[id],asked=paid&&txPpAsked(n);for(const p of ps)if(txPniUse(p))mo0+=p.fee||0;
@@ -211,8 +211,8 @@ function txRowIx(ta){const p=ppol(),a=x=>ta?{...x,ta:1}:x,P=S.tx.pp;
   if(p==='mine'&&!Object.keys(S.myIx).length)h+=`<p class="note">${tr('paid_peering.no_exchange')}</p>${txFoundB(ta)}`;
   return {s:tr(PPOL_N[p])+(p==='selective'?` · ${txBarL(S.tx.bar)}`:p==='mine'?` · ${tr(TX_REACH_L[P.r])}`:''),h};}
 function txRowPni(ta){const P=S.tx.pp;let h=txSeg('pni',TX_PNI,v=>tr(TX_PNI_L[v]),ta);
-  if(P.pni==='paid')h+=`<div class="meta">${tr('paid_peering.level')}</div>${txSeg('pf',[0,1,2],i=>tr('common.price_mo',{price:fmt$(TX_PNIF[i])}),ta)}`;
-  return {s:tr(TX_PNI_L[P.pni])+(P.pni==='paid'?` · ${tr('common.price_mo',{price:fmt$(TX_PNIF[P.pf])})}`:''),h:h+`<p class="meta">${tr(TX_PNI_D[P.pni])}</p>`};}
+  if(P.pni==='paid')h+=`<div class="meta">${tr('paid_peering.level')}</div>${txSeg('pf',[0,1,2],i=>tr('common.price_mo',{price:fmt$(txPnif(i))}),ta)}`;
+  return {s:tr(TX_PNI_L[P.pni])+(P.pni==='paid'?` · ${tr('common.price_mo',{price:fmt$(txPnif(P.pf))})}`:''),h:h+`<p class="meta">${tr(TX_PNI_D[P.pni])}</p>`};}
 function txRowMy(ta){const P=S.tx.pp,n=Object.keys(S.myIx).length;
   if(!n)return {s:tr('paid_peering.none_run_s'),h:`<p class="meta">${tr('paid_peering.none_run')}</p>${txFoundB(ta)}`};
   const pct=v=>new Intl.NumberFormat(LANG,{style:'percent'}).format(v);

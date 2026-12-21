@@ -8718,6 +8718,7 @@
 "transit_policy.city_reach":"トランジットでしか届かないネットワークがある間は、最後のトランジットを残します。",
 "transit_policy.city_room":"まず余裕が必要：PNI、エクスチェンジポート、リンクの空きが、トランジットのピーク（{g}）の{x}に足りません。",
 "transit_policy.city_sf":"都市の提供率が{p}以上になるまで待機。",
+"transit_policy.city_term":"ここのトランジットは{date}まで契約中です。解約料がかからないよう、インターンはその日まで待ちます。",
 "transit_policy.city_two":"まず2本目のリンクが必要：インターンがトランジットを減らすのは、別々の溝を通る2本のリンクが他のPOPに届く都市だけです。",
 "transit_policy.city_wait":"ここでのステップは元に戻されました：インターンは{date}に再挑戦します。",
 "transit_policy.city_watch":"ここのトランジットを減らしました：{date}まで監視中。",

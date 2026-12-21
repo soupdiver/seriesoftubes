@@ -984,7 +984,7 @@ const burstGame = (e, home = 'fra') => e(`beginGame('Rules','${home}',{mode:'nor
 // A signed burstable customer at the home POP: a 100G commit at $40, burstable to 400G, $60 per Gbps over the commit.
 const burstCust = (e, id) => e(`S.offers.push({id:'${id}',city:S.home,city2:null,name:'${id}',type:'burst',bw:100,port:400,rate:40,brate:60,why:'sport',base:0.7,reqs:[],exp:S.day+40});ACT.accept({id:'${id}'});S.biz.find(b=>b.id==='${id}')&&1`);
 
-test('F11: planned calendar events follow from the date alone and are on the calendar 14 days ahead; news only from world events', () => {
+test('F15: planned calendar events follow from the date alone and are on the calendar 14 days ahead; news only from world events', () => {
   const plan = (e) => e("JSON.stringify([1,2,3,4,5,6,7,8].flatMap(y=>calYear(y).map(x=>[x.id,x.from,x.until,x.f].join(':'))))");
   const other = load();
   burstGame(ev);
@@ -1002,7 +1002,7 @@ test('F11: planned calendar events follow from the date alone and are on the cal
   assert.deepEqual(other.errors, []);
 });
 
-test('F12: a burstable customer pays its commit plus the 95th percentile of what was carried above it, as transit is billed', () => {
+test('F16: a burstable customer pays its commit plus the 95th percentile of what was carried above it, as transit is billed', () => {
   burstGame(ev);
   burstCust(ev, 'f12');
   const bill = (hist, cur) => ev(`const b=S.biz.find(b=>b.id==='f12');b.hist=${JSON.stringify(hist)};burstBill(b,${cur})`);
@@ -1016,7 +1016,7 @@ test('F12: a burstable customer pays its commit plus the 95th percentile of what
   assert.deepEqual(errors, []);
 });
 
-test('F13: a dropped burst costs mood and price, never the contract; overbooking limits only steer the desk', () => {
+test('F17: a dropped burst costs mood and price, never the contract; overbooking limits only steer the desk', () => {
   burstGame(ev);
   burstCust(ev, 'kept');
   burstCust(ev, 'twin');

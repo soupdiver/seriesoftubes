@@ -20,6 +20,8 @@ const TX_ASK=3,TX_WAR_STEP=0.1,TX_WAR_MAX=0.3,TX_GW=['dep','hike','ratio','vol',
    ms the pricing style of your exchanges, pdb the day the PearingDB listing started (0 none), tr transit (the intern
    steps), rr the ratio a held Tier 1 asks (TX_RR, 0 none). The defaults are milestone 1's behaviour exactly. */
 const TX_PNI=['free','share','paid','ix'],TX_MS=['list','dk'],TX_TR=['keep','backup','free'],TX_PNIF=[2000,5000,10000],TX_IXL=[0.6,1,1.6],TX_RR=[0,4,2];
+// A paid PNI's price at level i: a fee is weighed against the transit it saves, so it moves with transit in Real economics.
+const txPnif=i=>TX_PNIF[i]*(realEco()?TX_MUL:1);
 // Declined by the policy, kept 30 days (at most 20); a DE-KICKS style harmonisation's cap; Tier 1 held: days to hold, days of grace.
 const TX_DL=20,TX_DL_D=30,TX_DKH_MAX=2,T1_HOLD=30,T1_GRACE=14;
 const txPpNew=()=>({r:0,pni:'share',pf:0,mf:1,ms:'list',pdb:0,tr:'keep',rr:0,sell:'on'});

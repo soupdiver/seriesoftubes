@@ -69,7 +69,7 @@ function txAskPni(a){const g=Math.max(a.g,R&&R.demTo[a.net]||0);let t=pniMin(a.n
 const txNetRank=n=>n.type==='t1'?1:n.type==='t2'?2:3;
 const txAskSh=a=>+tierLabel().slice(5)<txNetRank(NET[a.net])?1:.5;
 // The terms a PNI request is accepted on, by your PNI setting when you say yes (§20): sh its share, fee its fee a month.
-const txAskT=a=>{const t=txPniT(NET[a.net]);return t==='free'?{t,sh:0,fee:0}:t==='paid'?{t,sh:1,fee:TX_PNIF[S.tx.pp.pf]}:{t:'share',sh:txAskSh(a),fee:0};};
+const txAskT=a=>{const t=txPniT(NET[a.net]);return t==='free'?{t,sh:0,fee:0}:t==='paid'?{t,sh:1,fee:txPnif(S.tx.pp.pf)}:{t:'share',sh:txAskSh(a),fee:0};};
 /* Your answer (ACT.txAsk). Yes to peering starts the session, as an exception where your policy refuses the network
    (S.tx.ovr, read by txRefuses()); yes to a PNI orders it as you would by hand, you paying your part (sh on the PNI:
    its share), and a reason it cannot be ordered (no free port, no cash) leaves the request waiting. No: txAskNo(). */

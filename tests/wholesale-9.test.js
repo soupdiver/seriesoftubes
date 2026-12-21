@@ -530,6 +530,22 @@ test('Tier 1s and networks that charge never pay; a small network does not pay a
   assert.deepEqual(errors, []);
 });
 
+test('Real economics and Fine Print: a paid PNI is priced with the transit it saves, homes missing the hand-over close no market, and the policy pays no termination fee', t => {
+  const { ev, errors } = game(t);
+  const flat = ev('txPnif(1)');
+  ev("S.rules.mods=['contracts','economics','wholesale'];S.transit=[];ACT.buyTransit({city:'fra',net:'cog',tier:1});compute()");
+  assert.equal(ev('txPnif(1)'), flat * ev('TX_MUL'));
+  // Homes in fra miss a tenth on the way to content, no port is full: a network still buys there, and the step waits for the term, not the service.
+  ev('R.eve=R.eve||{};R.hoL=R.hoL||{};R.citySrv.fra=R.cityDem.fra;R.latF=R.latF||{};R.latF.fra=0.9;R.hoL.fra=0.1');
+  assert.ok(ev("sfOf(R,'fra')<TX_SF&&sfBiz(R,'fra')>0.99"));
+  assert.ok(ev("txLedger(NET.pst).sf>0.99"));
+  const why = () => ev("tpWhy('fra',S.transit,tpAdj(),tpIncs(),true,1)");
+  assert.equal(why(), 'term');
+  ev('S.day=S.transit[0].tEnd');
+  assert.notEqual(why(), 'term');
+  assert.deepEqual(errors, []);
+});
+
 test('re-pricing: a network that finds the fee worth it pays, a small one stops using its PNI, and a lower price takes the notice back', t => {
   const { ev, errors } = game(t);
   pni(ev, 'bgs'); pni(ev, 'pst');

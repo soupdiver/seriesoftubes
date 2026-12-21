@@ -8717,6 +8717,7 @@
 "transit_policy.city_reach":"Behält den letzten Transit, solange manche Netze nur über Transit erreicht werden.",
 "transit_policy.city_room":"Braucht erst mehr Platz: PNIs, Exchange-Ports und freie Link-Kapazität tragen weniger als {x} ihres Transit-Peaks ({g}).",
 "transit_policy.city_sf":"Wartet, bis die Stadt zu {p} oder besser bedient ist.",
+"transit_policy.city_term":"Der Transit hier läuft unter Vertrag bis {date}. Der Praktikant wartet diesen Tag ab, damit keine Kündigungsgebühr anfällt.",
 "transit_policy.city_two":"Braucht erst einen zweiten Link: der Praktikant fährt Transit nur dort herunter, wo zwei Links in getrennten Gräben andere POPs erreichen.",
 "transit_policy.city_wait":"Ein Schritt hier wurde zurückgenommen: der Praktikant versucht es am {date} wieder.",
 "transit_policy.city_watch":"Transit hier heruntergefahren: unter Beobachtung bis {date}.",
