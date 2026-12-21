@@ -182,11 +182,14 @@ function sanitize(s){
   // The template for new fibers (#383): a line system and optic of this game, or none.
   {const t=s.fibTpl;s.fibTpl=t&&typeof t==='object'&&own(DF_SYS,t.sys)&&(!DF_SYS[t.sys].rw||rw0)?{sys:t.sys,o:own(OPT,t.o)?t.o:'',n:own(OPT,t.o)?int(t.n,0,TPL_MAX,0):0,spares:t.spares===true}:null;}
   specSanitize(s);lcSanitize(s);
+  repSanitize(s);// after the rules and the charter
+  termSanitize(s);// supplier terms (#561): an old save's services are past their term
   cmFix(s);
   optxFix(s);
   caiFix1(s);
   pieSanitize(s);pieIncFix(s);volFix(s);pstFix(s);
   txFix(s);// Wholesale's rule, bar and cool-downs (60-features/42-transit-market.js)
+  govFix(s);// public sector: null until the first government business (80-simulation/61-gov.js)
   fedSanitize(s);// multiplayer: null unless this save joined (60-features/86-fed-state.js)
   fedpSanitize(s);// other players' networks and this one's published terms (60-features/89-fedplay-*.js)
   rvFix(s);// Rival ISPs: null unless the modifier is on (60-features/38-rival-isps.js)

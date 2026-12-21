@@ -34,8 +34,9 @@ Object.assign(ACT,{
    if(txOn()){const b=bar===undefined?S.tx.bar:bar;if(!Number.isInteger(b)||b<0||b>=TX_BAR.length||(p===ppol()&&b===S.tx.bar))return;
      txPolGo({p,bar:b},ok,ta);return;}
    S.ppol=p;after();},
- // One tap and Undo (74-undo.js), like a transit port.
- cancelPni:({id,ok})=>{const go=()=>{S.pni=S.pni.filter(p=>p.id!==id);UI.confirm=null;after();},p=S.pni.find(x=>x.id===id);
+ // One tap and Undo (74-undo.js), like a transit port; two taps and the fee in its first month (37-supplier-terms.js).
+ cancelPni:({id,ok})=>{const go=()=>{S.pni=S.pni.filter(p=>p.id!==id);UI.confirm=null;after();},p=S.pni.find(x=>x.id===id),fee=p?etfP(p):0;
+   if(fee>0){if(!ok&&UI.confirm!==id){UI.confirm=id;renderPanel();return;}if(!etfPay(fee))return;return go();}
    if(ok||!p)return go();undoDo(go,['pni','inc'],tr('undo.pni_removed',{net:esc(NET[p.net]?NET[p.net].name:p.net),city:esc(CITY[p.city]?CITY[p.city].name:p.city)}));},
  cache:({city,net})=>{const n=NET[net];if(!n||!n.cache||!S.pops[city]||hyper())return;if((R.demTo[net]||0)<n.cache.min){toast(tr('sites_peering_caches.net_says_not_yet_send_them',{net:esc(n.name),min:n.cache.min}),'bad');sfx('err');return;}const hv=S.caches.filter(x=>x.city===city&&x.net===net),nb=hv.filter(x=>x.site==='b').length,site=S.pops[city].site2&&nb<hv.length-nb?'b':'a';const box={site,...cacheBox(city)};if(!portGate(city,cachePortsAdd(city,[box])))return;
    S.caches.push({id:uid(),city,net,...box});toast(tr('sites_peering_caches.cache_installed_in_city_net_shipped',{cache:esc(n.cache.name),city:CITY[city].name,net:esc(n.name),mo:fmt$(cacheMo(box))}),'good');sfx('build');after();},
