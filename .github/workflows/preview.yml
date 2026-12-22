@@ -1,0 +1,50 @@
+# The playable preview of this branch, https://wholesale.tubes.0x23.me: every push builds it and puts it on this fork's
+# GitHub Pages. The custom domain is set in the repository's Pages settings; site/CNAME is the official game's.
+name: Preview
+
+on:
+  push:
+    branches: [wholesale]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'soupdiver/seriesoftubes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      # The official relays refuse a page from another address, so the preview lists no servers.
+      - run: |
+          mkdir "$RUNNER_TEMP/no-servers"
+          node scripts/registry.js build "$RUNNER_TEMP/no-servers" _site/federation/servers.json
+          echo wholesale.tubes.0x23.me > _site/CNAME
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
