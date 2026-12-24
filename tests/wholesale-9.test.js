@@ -1007,3 +1007,22 @@ test('losing Tier 1 withdraws the open tender and tells the customers once; they
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── Scrub Shift ───────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+test('a flood on a transit customer is fought as one on a network, and its fight can be handed over', () => {
+  const { ev, errors } = load();
+  ev(`beginGame('Both','fra',{mode:'normal',preset:'oncall',rules:{mods:['burst','scrubshift','wholesale']}});if(UI.pendGame)ACT.pitchSkip();closeModal();
+    S.cash=1e9;S.lvl=4;S.nextFail=S.nextEvent=1e9;S.stats.wrQ=1;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});
+    const n=NETS.find(n=>!n.fed&&n.type==='eye');S.biz.push({id:'t',type:'tcust',net:n.id,name:n.name,city:'fra',bw:10,rate:20,mood:80,since:0,reqs:[]});S.day=60;compute();
+    const a={id:'x1',city:'fra',tgt:'t',vec:'ntp',gbps:1,start:S.day,until:S.day+2,bh:false,carpet:false};wrNewAttack(a);S.ev.ddos=a;compute();runNow(ddosNewsRun());`);
+  assert.equal(ev('wrActive()&&wrFight().tk'), 'isp');
+  ev('wrTick(5);renderAll();wrHandAll();dayTick()');
+  assert.equal(ev('wrActive()'), false);
+  assert.ok(ev("S.biz.some(b=>b.id==='t')"), 'the customer is still there');
+  assert.deepEqual(errors, []);
+});
+})();
