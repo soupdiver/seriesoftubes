@@ -24,6 +24,7 @@ function dayTick(){dayGo(dayRun());}
 function dayPre(){const g=dayPreRun();for(;;){const s=g.next();if(s.done)return s.value;}}
 function* dayPreRun(){
   if(!S||S.lost||!rule('clock'))return false; // no clock (puzzles): no days, no bills, nothing fires
+  wrHandAll(); // a day forced past an open War Room: the night shift takes over first
   S.day++;
   const d=S.day;
   // Each part of the day says what its notices are about (NCAT, 30-settings.js): the settings decide what pops up.
@@ -178,7 +179,10 @@ function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells clou
   const fabC=mine.filter(c=>FABS.some(f=>f.cities.includes(c)));if(lv>=2&&fabC.length){types.push('fabip','fabip');if(mine.length>=2)types.push('fabl2');}
   // What your network can already serve calls too, at a lower weight and the smallest size (#187).
   const sp=spots(),spT=[...new Set(sp.map(s=>s.t))],bq=charter()==='boutique';for(const x of spT){types.push(x);if(x==='hft'&&bq)types.push(x,x);}if(bq&&lv>=2)types.push('hft','hft');
-  types.push(...coreProducts(mine));txDrop(types);
+  types.push(...coreProducts(mine));
+  // Scrub Shift: the customers floods love call more often (gamers three times, hosting and scrubbing twice), always at your level.
+  if(wrOn())for(const x of types.slice())if(DD_W[x])types.push(...Array(DD_W[x]>=5?2:1).fill(x));
+  txDrop(types);
   const t=pick(types),T=BIZ_T[t];
   if(T.lv>lv&&spT.includes(t)){spawnSpot(t,pick(sp.filter(s=>s.t===t)));return;}
   if(T.burst){spawnBurst();return;}
@@ -187,7 +191,7 @@ function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells clou
     const base=pick(BIZ_N.filter(n=>!S.usedNames.includes(n)).concat(BIZ_N)).replace(/ (Inc\.|Co\.|Ltd)$/,'');const name=tr('day_tick.name_via_fab',{name:base,fab:FAB[prov].name});useName(base);
     const rate=T.l2?Math.round((150+kmBetween(city,city2)*0.08)*T.km):T.rate;
     S.offers.push({id:uid(),city,city2,prov,name,type:t,bw,rate,reqs:['nni'],exp:S.day+40});return;}
-  let city=(Math.random()<0.65&&mine.length)?pick(mine):pick(OFFC.concat(cnOk()?['pek','sha']:[])),city2=null;
+  let city=(Math.random()<0.65&&mine.length)?pick(mine):pick(cnOk()?OFFC.concat(cnOpen):OFFC),city2=null;
   if(T.l2){city=pick(mine);const pool=(Math.random()<(T.lv>=3?0.8:0.6)?mine:OFFC).filter(c=>c!==city);city2=pick(pool.length?pool:OFFC.filter(c=>c!==city));}
   let bw=T.lv>=2?pick(T.opts):pick(T.opts.slice(0,mine.length>=4?4:3));
   const list=(T.names||BIZ_N).filter(n=>!S.usedNames.includes(n));

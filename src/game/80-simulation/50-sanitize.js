@@ -193,7 +193,10 @@ function sanitize(s){
   fedSanitize(s);// multiplayer: null unless this save joined (60-features/86-fed-state.js)
   fedpSanitize(s);// other players' networks and this one's published terms (60-features/89-fedplay-*.js)
   rvFix(s);// Rival ISPs: null unless the modifier is on (60-features/38-rival-isps.js)
-  if(s.te){if(typeof s.te!=='object')s.te=null;else{s.te.on=!!s.te.on;s.te.l2=s.te.l2===true;s.te.script=typeof s.te.script==='string'?s.te.script.slice(0,4000):'';}}
+  wrSanitize(s);// Scrub Shift (16-scrub-shift-fight.js)
+  if(s.te){if(typeof s.te!=='object')s.te=null;else{s.te.on=!!s.te.on;s.te.l2=s.te.l2===true;s.te.script=typeof s.te.script==='string'?s.te.script.slice(0,4000):'';
+    // Which city each name in the script stands for; older saves get what it meant when it was deployed.
+    const a=s.te.at;s.te.at=a&&typeof a==='object'&&!Array.isArray(a)?Object.fromEntries(Object.entries(a).filter(([,c])=>isCity(c)).slice(0,120)):teParse(s.te.script,TE_WAS).at;}}
   IXWS=IXSV=null;return s;}
 function migrate(s){sanitize(s);
   // Older saves have one contract per broker sale: fold a carrier's alien waves on one fiber into one contract.

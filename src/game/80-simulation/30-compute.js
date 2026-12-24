@@ -76,7 +76,7 @@ function compute(){RW.gen++;fedNetsSync();
   // Who reaches whom and each network's exit lists, kept while the exits are the same (XC, 29-route-cache.js).
   // A backhaul through a dish changes a cut-off POP's distances: lists kept in order (29-route-cache.js) only for the same one.
   const BHK=PX&&PX.bh.length?PX.bh.map(e=>e.bh.city+'>'+e.bh.land).join(','):'';
-  const XK=RCON?rcExitKey(GK,E,(depeer?1:0)+'|'+leak+'|'+(snd?1:0)+'|'+(rp?ev.rpki.nets.join(','):'')+'|'+(TRX?S.te.script:'')+'|'+BHK):null,XC=XK!==null&&RC.xk===XK?RC.x:null;
+  const XK=RCON?rcExitKey(GK,E,(depeer?1:0)+'|'+leak+'|'+(snd?1:0)+'|'+(rp?ev.rpki.nets.join(','):'')+'|'+(TRX?TRX.key:'')+'|'+BHK):null,XC=XK!==null&&RC.xk===XK?RC.x:null;
   // coneOf: does exit e reach network n only through a peer's customer cone (#85)?
   const coneOf=(e,n)=>e.k==='p'?e.net!==n:!!e.dir&&!e.dir.has(n);
   // ok() cannot change during one compute, so ask each exit once per network, not once per flow and rank.
@@ -204,7 +204,8 @@ function compute(){RW.gen++;fedNetsSync();
     const {path,ni}=walkI(SPP[B],Bi,Ai);let amt=g;for(const l of path)amt=Math.min(amt,l.res);for(const i of ni)if(HAS[i])amt=Math.min(amt,NRES[i]);amt=Math.max(0,amt);if(amt<=1e-9)return 0;
     if(!R2.egDesc[ek])R2.egDesc[ek]={lab:clean?labOf(N_('compute.scrubbed_traffic_from_city'),'city',CITY[A].name):labOf(N_('compute.attack_entering_in_city'),'city',CITY[from].name),city:B,k:'l2'};
     for(const i of ni)if(HAS[i])nodeTake(i,amt);for(const l of path){l.res-=amt;l.ld+=amt;if(!clean){l.jk=(l.jk||0)+amt;JK=1;}carry(l,ek,clean?NN+2:NN,Bi,amt);}return amt;};
-  const DD=ddosLoad({E,okBy,R2,autoBh:!!(TRX&&TRX.blackhole),haul,ms:msOf,spd:SPD});
+  const pathOf=(A,B)=>{const Ai=CIDX[A],Bi=CIDX[B];if(!SPD[B]||!(SPD[B][Ai]<Infinity))return null;return walkI(SPP[B],Bi,Ai).path;};
+  const DD=ddosLoad({E,okBy,R2,autoBh:!!(TRX&&TRX.blackhole),haul,ms:msOf,spd:SPD,path:pathOf});
   // The charter's cold potato (37-content-core.js): each job rides the backbone from its site (o) to the POP where it leaves
   // (v) before IP routing, as far as links and routers have room; its flows there keep only what arrived. J.ms: the path's latency.
   // With Auto-TE, a haul spills like everything else (#453): the circuit router places it, each path carrying its share of every flow.
@@ -258,6 +259,8 @@ function compute(){RW.gen++;fedNetsSync();
   if(DD){let rem=0,jf=0;for(let i=0;i<NF;i++)if(FREM[i]>1e-6)rem+=FREM[i];if(JK)for(const k in edges){const e=edges[k];if(e.res<=1e-6&&e.jk)jf+=e.jk;}
     ddosAfter(DD,{E,R2,squeeze:Math.min(rem,jf),
       lost:(ci,x,y,e)=>{SRV[ci]-=x;R2.served-=x;const c=CITIES[ci].id;if(y)R2.bizSrv[c]-=y;R2.egT[e.k]-=x;if(e.rank<=2)R2.peered-=x;}});}
+  // Scrub Shift: rules left behind drop real traffic that matches them, every day (16-scrub-shift-fight.js).
+  {const WD=S.wrRules&&S.wrRules.length&&wrOn()?wrDayLoss():null;if(WD){R2.wrLoss={};for(const c in WD){const i=CIDX[c],x=SRV[i]>0?SRV[i]*WD[c]:0;if(x<=0)continue;SRV[i]-=x;R2.served-=x;if(R2.bizSrv[c])R2.bizSrv[c]*=1-WD[c];R2.wrLoss[c]=x;}}}
   // A charter's bulk classes (37-content-core.js): only what every interactive flow left, never pushing one aside.
   if(CX_BULK.length&&cxBulkOn()){cxBulk(R2,{edges,adj,SPD,SPP,HAS,NRES,nodeTake,carry,NN,routes:l2Routes,
     te:()=>l2TE||(TE?l2TeRouter({adj,HAS,NRES,CORE,OUT,TR,REACH,SPD,nodeTake,carry,NN,R2}):null)});for(const i of NORD)R2.nodeLoad[CITIES[i].id]=NLOAD[i];}

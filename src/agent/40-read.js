@@ -114,6 +114,7 @@ function apiStatus(){
     pops:Object.keys(S.pops).map(apiCityName),
     incidents:S.inc.map(i=>({id:i.id,type:i.type,what:apiIncText(i),until:i.until!==undefined?dateStr(i.until):undefined,rushRepairCost:i.cost||undefined})),
     lost:!!S.lost,won:!!S.won,
+    ...(apiWrOpen()?{warRoom:apiWrOpen()}:{}),
   };}
 
 // Wholesale: Tier 1 held (49-transit-policy.js): days held of the month, the grace left, transit's share and the cities
