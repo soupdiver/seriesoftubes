@@ -8,10 +8,13 @@ Object.assign(ACT,{
  salesFire:()=>{const p=slP();if(!p||p==='ceo')return;if(UI.confirm!=='salesFire'){UI.confirm='salesFire';salesModal();return;}UI.confirm=null;const nm=slCap();S.sales.p=null;
    toast(tr('sales.fired',{name:esc(nm)}),'');after();salesModal();},
  // The CEO cannot be fired. A board meeting (and its catering) can get you a VP of Sales, who takes over a month later.
- // Signing for you (39-sales-auto.js): on or off, and the minimum under which offers are declined.
+ // Signing for you (39-sales-auto.js): on or off, the minimum under which offers are declined, the engineer's limit, and
+ // declining what the network cannot serve.
  salesAuto:()=>{if(!slP())return;const A=S.slAuto||(S.slAuto=slAutoNew());A.on=!A.on;sfx('click');after();salesModal();},
  salesRen:()=>{if(!slP())return;const A=S.slAuto||(S.slAuto=slAutoNew());if(A.ren)delete A.ren;else A.ren=true;sfx('click');after();salesModal();},
  salesMin:()=>{if(!slP())return;const A=S.slAuto||(S.slAuto=slAutoNew());A.min=opsCycle(SL_MINS,A.min);sfx('click');after();salesModal();},
+ salesMax:()=>{if(slP()!=='eng')return;const A=S.slAuto||(S.slAuto=slAutoNew());A.max=opsCycle(SL_MAXS,slMax());sfx('click');after();salesModal();},
+ salesCant:()=>{if(!slP())return;const A=S.slAuto||(S.slAuto=slAutoNew());A.cant=!A.cant;sfx('click');after();salesModal();},
  // Which kinds of deal the desk may sign (#497): All or Custom, a whole category, one kind, and a category's fold.
  salesKinds:({m})=>{if(!slP())return;if(m==='all'){if(S.slAuto)delete S.slAuto.no;UI.slCust=null;UI.slCat=null;}else if(m==='custom')UI.slCust=S;else return;sfx('click');after();salesModal();},
  salesCat:({c})=>{if(!slP()||!SL_CATS.includes(c))return;const A=S.slAuto||(S.slAuto=slAutoNew()),ks=Object.keys(BIZ_T).filter(t=>slCat(t)===c&&bizKindOn(t)&&!BIZ_T[t].t1),vis=slKinds().filter(t=>slCat(t)===c);

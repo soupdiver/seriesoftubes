@@ -730,7 +730,7 @@ test('#493 Dave neither signs nor declines a giant; the player signs it and the 
   const id = ev(giant);
   assert.ok(id);
   // A small offer next to it, below the minimum: the desk still declines that one.
-  ev("(()=>{for(let i=0;i<5000;i++){const n=S.offers.length;spawnOffer();mktPrice(n);salesShape(n);const o=S.offers[n];if(o&&!salesBig(o.type)&&!BIZ_T[o.type].event&&bizMo(o)<SL_MINS.at(-1)){o.exp=S.day+30;return;}S.offers.length=n;}})()");
+  ev("(()=>{for(let i=0;i<5000;i++){const n=S.offers.length;spawnOffer();mktPrice(n);salesShape(n);const o=S.offers[n];if(o&&!salesBig(o)&&!BIZ_T[o.type].event&&bizMo(o)<SL_MINS.at(-1)){o.exp=S.day+30;return;}S.offers.length=n;}})()");
   assert.equal(ev('S.offers.length'), 2);
   ev('runNow(slAutoRun(S.day))');
   assert.deepEqual(JSON.parse(ev('JSON.stringify(S.offers.map(o=>o.id))')), [id], 'the small one declined, the giant untouched');

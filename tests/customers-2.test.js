@@ -524,7 +524,7 @@ test('an old save whose intern ran the sales order loads cleanly: the order is g
   assert.equal(ev("JSON.stringify(S.ops.log)"), '[{"d":2,"i":"kevin","r":[["repair",1,[]]]},{"d":1,"i":"kevin","r":[]}]', 'a day of only deals has nothing left to say');
   assert.equal(ev("JSON.stringify(S.ops.wk)"), '{"w":0,"i":"kevin","n":{"repair":1},"wh":{},"up":0,"mo":0,"ff":0}');
   assert.equal(ev('S.ops.rep'), null, 'a report of only deals goes');
-  assert.equal(ev('JSON.stringify(S.slAuto)'), '{"on":true,"min":5000,"wk":null,"rep":null}', 'the switch and the minimum moved to the sales desk');
+  assert.equal(ev('JSON.stringify(S.slAuto)'), '{"on":true,"min":5000,"max":100000,"cant":false,"wk":null,"rep":null}', 'the switch and the minimum moved to the sales desk, the rest at its defaults');
   // Nobody runs sales in that save, so nothing signs on its own yet: the player signs by hand, as without the intern.
   assert.equal(ev('slP()'), null);
   offer(ev, 'tiny', { rate: 600 }); offer(ev, 'ready');
@@ -543,8 +543,8 @@ test('an old save whose intern ran the sales order loads cleanly: the order is g
   ev("S.ops.intern=null;S.ops.on.sales=true;delete S.slAuto;S=migrate(JSON.parse(JSON.stringify(S)))");
   assert.equal(ev('S.slAuto.on||S.slAuto.min'), 0);
   // Junk at the desk is repaired.
-  ev("S.slAuto={on:'yes',min:1234,wk:{w:'x',p:'pirate'},rep:{w:2,p:'eng',n:-4,rev:9e99,x:3,y:'a'}};S=migrate(S)");
-  assert.equal(ev('JSON.stringify(S.slAuto)'), '{"on":false,"min":0,"wk":null,"rep":{"w":2,"p":"eng","n":0,"rev":10000000000,"x":3,"y":0}}');
+  ev("S.slAuto={on:'yes',min:1234,max:99,cant:1,wk:{w:'x',p:'pirate'},rep:{w:2,p:'eng',n:-4,rev:9e99,x:3,y:'a'}};S=migrate(S)");
+  assert.equal(ev('JSON.stringify(S.slAuto)'), '{"on":false,"min":0,"max":100000,"cant":false,"wk":null,"rep":{"w":2,"p":"eng","n":0,"rev":10000000000,"x":3,"y":0}}');
   assert.deepEqual(errors, []);
 });
 
@@ -552,7 +552,7 @@ test('the engineer signs only what the trial says the network can serve: one tri
   const { ev, errors } = game(t, 'eng');
   ev('ACT.salesAuto();ACT.salesMin();ACT.salesMin()');
   assert.equal(ev('S.slAuto.on&&S.slAuto.min'), 5000);
-  offer(ev, 'tiny', { rate: 600 }); offer(ev, 'gen', { reqs: ['gen'] }); offer(ev, 'huge', { bw: 1e5, rate: 600 }); offer(ev, 'ok');
+  offer(ev, 'tiny', { rate: 600 }); offer(ev, 'gen', { reqs: ['gen'] }); offer(ev, 'huge', { bw: 1e5, rate: 0.6 }); offer(ev, 'ok');
   ev("window.__t=0;window.__a=autoOffer;autoOffer=o=>{__t++;return __a(o)}");
   desk(ev);
   assert.equal(ev('__t'), 1, 'one routing trial a day');
@@ -567,6 +567,55 @@ test('the engineer signs only what the trial says the network can serve: one tri
   assert.equal(ev('__t'), 3);
   ev('autoOffer=__a');
   assert.deepEqual(errors, []);
+});
+
+test('Dave signs up to your limit, small public-sector deals too; what pays more, and any giant, is yours', t => {
+  const { ev, errors } = game(t, 'eng');
+  ev("ACT.buildPop({city:'ber'});S.links.push({id:'w1',a:'fra',b:'ber',kind:'wave',tier:2,km:500,sub:false,cut:0,mo:1000,trench:'T1'});compute()");
+  ev('ACT.salesAuto();ACT.salesMin();closeModal()');
+  offer(ev, 'council', { type: 'govloc', sites: ['fra', 'ber'], rate: 2400, reqs: ['incountry'] });
+  offer(ev, 'big', { bw: 20, rate: 6000 });
+  offer(ev, 'giant', { type: 'aiwan', city2: 'ber', rate: 1000 });
+  offer(ev, 'nopop', { city: 'par', bw: 20, rate: 6000 });
+  ev('ACT.salesCant();closeModal()');
+  for (let i = 0; i < 3; i++) { desk(ev); ev('S.day++'); }
+  assert.deepEqual(ids(ev, 'biz'), ['council'], 'a level 4 kind at $2.4k a month is his');
+  assert.deepEqual(ids(ev, 'offers'), ['big', 'giant', 'nopop'], 'neither signed nor declined, whatever they pay, need or lack');
+  const card = id => ev(`dlOffer(S.offers.find(o=>o.id==='${id}'),2)`);
+  assert.match(card('big'), /Over your \$100k limit for Dave/);
+  assert.match(card('giant'), /Too big for Dave/);
+  // One step up the big one is his too; the giant never is.
+  ev('ACT.salesMax();closeModal()');
+  assert.equal(ev('S.slAuto.max'), 250000);
+  desk(ev);
+  assert.deepEqual(ids(ev, 'biz'), ['council', 'big']);
+  assert.deepEqual(ids(ev, 'offers'), ['giant'], 'and the one without a POP is his to decline');
+  assert.deepEqual(errors, []);
+});
+
+test('"Decline what we can\'t serve": each salesperson declines what they cannot sign, with signing off as well', t => {
+  for (const who of ['eng', 'shark', 'ceo']) {
+    const { ev, errors } = game(t, who);
+    // Names whose handshake roll is known: the CEO already shook hands on "shook", not on "gen".
+    const roll = (n, extra) => ev(`slR('veto|'+slKey(${lit({ city: 'fra', type: 'dia', bw: 1, exp: 60, ...extra, name: n })}))<0.33`);
+    const name = want => { for (let i = 0; ; i++) if (roll(`Co ${i}`) === want) return `Co ${i}`; };
+    const all = () => {
+      offer(ev, 'nopop', { city: 'par' }); offer(ev, 'gen', { name: name(false), reqs: ['gen'] }); offer(ev, 'shook', { name: name(true), reqs: ['gen'] });
+      offer(ev, 'misfit', { bw: 1e3, rate: 60 }); offer(ev, 'mine', { type: 'game', city: 'par' });
+      offer(ev, 'tender', { type: 'tender', reqs: ['tier1'] }); offer(ev, 'orbit', { type: 'pizza', reqs: ['skyfull'] });
+    };
+    all(); ev("ACT.salesKind({t:'game'});closeModal()"); desk(ev);
+    assert.equal(ev('S.offers.length'), 7, 'off by default');
+    ev('ACT.salesCant();closeModal()'); desk(ev);
+    const left = ['misfit', 'mine', 'tender', 'orbit'];
+    assert.deepEqual(ids(ev, 'offers'), who === 'shark' ? ['gen', 'shook', ...left] : left, who);
+    assert.deepEqual(ids(ev, 'biz'), who === 'ceo' ? ['shook'] : [], who);
+    assert.equal(ev('JSON.stringify([S.slAuto.wk.x,S.slAuto.wk.y])'), { eng: '[3,0]', shark: '[1,0]', ceo: '[3,1]' }[who]);
+    // A POP that is down is still a POP, and what it cannot offer until it is up is no reason to decline.
+    ev("S.offers=[];S.pops.fra.down=S.day+3"); offer(ev, 'wait', { reqs: ['gen'] }); desk(ev);
+    assert.deepEqual(ids(ev, 'offers'), ['wait']);
+    assert.deepEqual(errors, []);
+  }
 });
 
 test('the shark signs every offer the moment it lands, promises and all, while the cash covers the commission', t => {
@@ -749,7 +798,7 @@ test('saves: the kinds that are off survive a reload, junk is repaired, and an o
   assert.equal(ev("'no' in S.slAuto"), false);
   ev("S.slAuto.no=[];S=migrate(S)");
   assert.equal(ev("'no' in S.slAuto"), false, 'an empty list is not saved');
-  assert.equal(ev('JSON.stringify(slAutoNew())'), '{"on":false,"min":0,"wk":null,"rep":null}', 'a new game signs every kind');
+  assert.equal(ev('JSON.stringify(slAutoNew())'), '{"on":false,"min":0,"max":100000,"cant":false,"wk":null,"rep":null}', 'a new game signs every kind');
   assert.deepEqual(errors, []);
 });
 })();

@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- You now set how big a deal Dave may sign at the sales desk: up to $10k, $25k, $50k, $100k or $250k a month, $100k to start with. Before, he left whole kinds of customer to you whatever they paid, so small public-sector contracts counted as too big for him. What pays more than your limit still waits for you, and so does every giant; the offer says which it is.
+- The sales desk can now decline what your network can't serve. Switch it on in the sales desk, and offers in a city without a POP, or with a requirement you don't meet today, no longer fill your list. Chad still signs the ones with unmet requirements, and the CEO still signs some of what he should decline.
+
 ## [5.21.0] — 2026-12-26
 
 - Planning a cable system no longer covers the map: the planner opens in the side panel, or in a sheet from the bottom on a phone. Its stops are numbered on the map with the route between them, and you add a stop by picking a city on the map. The game goes on while you plan, so you can wait for the money with your plan open. A plan you close is kept, and planning the same two cities again goes on with it.

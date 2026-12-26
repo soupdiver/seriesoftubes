@@ -168,7 +168,7 @@ The day:
    throws is paused; the day goes on. The NOC gets one notice a week. The orders plan for every POP each day, so what
    they count is counted for all POPs in one pass (`portsAt()`, `cachePlan()`, `pniFlows()`, `pniBatch()`), never one
    pass over the network per POP.
-   Then the sales desk (`slAutoDay()`), if someone runs sales and the player lets them sign: deals are Sales', never
+   Then the sales desk (`slAutoDay()`), if someone runs sales and the player lets them sign or decline: deals are Sales', never
    the intern's. Each salesperson signs in their own style (a routing trial a day, or the shark's sign-everything).
 5. Updates customer mood, churn and new offers; IX members join; loans tick.
 6. Every 30 days: bills the month (revenue minus costs) and checks for bankruptcy.

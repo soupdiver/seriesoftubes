@@ -1,26 +1,33 @@
 /* ---------- The sales desk signs deals for you ----------
    Deals belong to Sales, not to the NOC intern. With someone at the desk, the player can let them sign offers once a
-   game day (S.slAuto.on) and decline the ones that pay less than a minimum (S.slAuto.min). How they sign is who they are:
+   game day (S.slAuto.on), decline the ones that pay less than a minimum (S.slAuto.min) and decline what the network
+   cannot serve (S.slAuto.cant, slCant). How they sign is who they are:
    - the engineer signs only what the network can serve: #185's trial (autoOffer, a full routing pass), at most
-     SL_TRIALS a day, and an offer that did not fit waits SL_RETRY days. The huge deals (salesBig) are not theirs to
-     sign or decline: those wait for the player (#493);
+     SL_TRIALS a day, and an offer that did not fit waits SL_RETRY days. Giants (#493) and what pays more than the
+     player's limit (S.slAuto.max) are not theirs to sign or decline (salesBig): those wait for the player;
    - the shark signs every offer whose POPs are up the moment it lands, promises and all: no trial, an unkept promise is
      the customer's problem. The commission is paid as on any shark deal, so only while the cash covers it;
    - the CEO signs like the engineer, and a decline is a handshake away (salesOverride: about one in three he signs anyway).
    Orbit offers need no routing pass: like the player's offer card, the desk passes on what the sky cannot deliver today
    (pieOfferFit: a crust over the city, a dish to land it, room on both for all of it). The shark only needs the landing.
    The player can take kinds of deal off the desk (S.slAuto.no, #497): some networks sell only transit, some only transport.
-   Those offers wait for the player, neither signed nor declined, as the huge ones wait for the engineer.
+   Those offers wait for the player, neither signed nor declined, as the big ones do with the engineer at the desk.
    Nobody at the desk, nothing automatic: every deal is signed by hand. No random numbers are drawn here. */
-const SL_MINS=[0,2000,5000,10000,25000,50000],SL_TRIALS=1,SL_RETRY=7;
-const slAutoNew=()=>({on:false,min:0,wk:null,rep:null});
+const SL_MINS=[0,2000,5000,10000,25000,50000],SL_MAXS=[10000,25000,50000,100000,250000],SL_MAX0=100000,SL_TRIALS=1,SL_RETRY=7;
+const slAutoNew=()=>({on:false,min:0,max:SL_MAX0,cant:false,wk:null,rep:null});
 // Is the desk signing or declining anything today?
-const slAutoOn=()=>!!(S&&S.slAuto&&slP()&&(S.slAuto.on||S.slAuto.min));
+const slAutoOn=()=>!!(S&&S.slAuto&&slP()&&(S.slAuto.on||S.slAuto.min||S.slAuto.cant));
+// What an offer pays, as the minimum and the engineer's limit compare it: an event's fee, else a month.
+const slPay=o=>BIZ_T[o.type].event?(o.fee||0):bizMo(o);
+const slMax=()=>(S.slAuto&&S.slAuto.max)||SL_MAX0;
+// What nobody at the desk can sign today: a city without a POP, or a requirement not met, which does not stop the shark.
+// Requirements only count once every POP is up: many cannot be met while one is still down. Orbit offers wait for the sky.
+const slCant=(o,p)=>!BIZ_T[o.type].orbit&&(!bHas(o)||(p!=='shark'&&bCities(o).every(popUp)&&!reqOk(o)));
 // A week's tally: {w: week, p: who was at the desk, n: signed, rev: what they pay a month, x: declined, y: of those, signed anyway}.
 function slWkOk(x){if(!x||typeof x!=='object'||Array.isArray(x)||!own(SALES,x.p))return null;const n=v=>int(v,0,1e6,0);return {w:n(x.w),p:x.p,n:n(x.n),rev:int(x.rev,0,1e10,0),x:n(x.x),y:n(x.y)};}
 const slWkAny=x=>!!x&&(x.n>0||x.x>0);
 function slAutoFix(s){const a=s.slAuto&&typeof s.slAuto==='object'&&!Array.isArray(s.slAuto)?s.slAuto:{};
-  s.slAuto={on:a.on===true,min:SL_MINS.includes(a.min)?a.min:0,wk:slWkOk(a.wk),rep:slWkOk(a.rep)};if(a.ren===true)s.slAuto.ren=true;
+  s.slAuto={on:a.on===true,min:SL_MINS.includes(a.min)?a.min:0,max:SL_MAXS.includes(a.max)?a.max:SL_MAX0,cant:a.cant===true,wk:slWkOk(a.wk),rep:slWkOk(a.rep)};if(a.ren===true)s.slAuto.ren=true;
   const no=Array.isArray(a.no)?[...new Set(a.no.filter(t=>typeof t==='string'&&own(BIZ_T,t)))].sort():[];if(no.length)s.slAuto.no=no;}
 // The kinds of deal the desk leaves to the player (#497). The sheet asks only "All or Custom?"; Custom fans the kinds out
 // in a few categories (SL_CATS), each switched as a whole or kind by kind. A category is read off the kind's flags, so a
@@ -35,9 +42,9 @@ function slKinds(){const L=lvl(),seen=new Set([...S.offers,...S.biz].map(x=>x.ty
 // Custom is on while any kind is off, or once the player picked it (for this game, until they pick All).
 const slCustom=()=>!!(S.slAuto&&S.slAuto.no)||UI.slCust===S;
 // An old save whose intern ran the sales order: the same switch and minimum, now at the sales desk (they run once someone is there).
-function slAutoFrom(s,on,p){if(!on||(s.slAuto&&typeof s.slAuto==='object'))return;s.slAuto={on:p.acc!==false,min:SL_MINS.includes(p.min)?p.min:0,wk:null,rep:null};}
-// "This week Dave signed 3 customers (+$41k/mo), declined 17 tiny offers."
-function slWeekLine(x,last){const parts=[];if(x.n)parts.push(trn('sales.w_signed',x.n,{rev:opsMo$(x.rev)}));if(x.x)parts.push(trn('sales.w_declined',x.x));if(x.y)parts.push(trn('sales.w_anyway',x.y));
+function slAutoFrom(s,on,p){if(!on||(s.slAuto&&typeof s.slAuto==='object'))return;s.slAuto=Object.assign(slAutoNew(),{on:p.acc!==false,min:SL_MINS.includes(p.min)?p.min:0});}
+// "This week Dave signed 3 customers (+$41k/mo), declined 17 offers."
+function slWeekLine(x,last){const parts=[];if(x.n)parts.push(trn('sales.w_signed',x.n,{rev:opsMo$(x.rev)}));if(x.x)parts.push(trn('sales.w_declined_n',x.x));if(x.y)parts.push(trn('sales.w_anyway',x.y));
   const v={name:tr(SALES[x.p].s),list:parts.join(', ')};return last?tr('sales.w_last',v):tr('sales.w_now',v);}
 // Like a day, the desk is a generator: a routing trial is a step the day answers (in play, the route worker does).
 const slAutoDay=d=>dayGo(slAutoRun(d),(g,v)=>g.next(v));
@@ -49,8 +56,8 @@ function* slAutoRun(d){if(!slAutoOn())return;const A=S.slAuto,p=slP(),w=Math.flo
   const won=o=>{if(S.offers.includes(o))return false;W.n++;W.rev+=Math.round(bizMo(o));dirty=true;return true;};
   for(const o of S.offers.slice()){
     // What this offer needs, muted: nothing, or a routing trial (b), which the day answers between the two quiet steps.
-    let b;const todo=opsQuiet(()=>{if(!S.offers.includes(o))return;const T=BIZ_T[o.type];if(!T||T.t1||!(o.exp>d)||(p==='eng'&&salesBig(o.type))||slNo(o.type))return;const v=T.event?(o.fee||0):bizMo(o);
-      if(A.min&&v<A.min){const b0=S.biz.length;ACT.decline({id:o.id});W.x++;if(S.biz.length>b0){W.y++;W.rev+=Math.round(bizMo(o));dirty=true;}return;}
+    let b;const todo=opsQuiet(()=>{if(!S.offers.includes(o))return;const T=BIZ_T[o.type];if(!T||T.t1||!(o.exp>d)||(p==='eng'&&salesBig(o))||slNo(o.type))return;
+      if((A.min&&slPay(o)<A.min)||(A.cant&&slCant(o,p))){const b0=S.biz.length;ACT.decline({id:o.id});W.x++;if(S.biz.length>b0){W.y++;W.rev+=Math.round(bizMo(o));dirty=true;}return;}
       if(!A.on)return;
       if(T.orbit){const f=pieOfferFit(o,used),k=f.key;if((f.w&&!(p==='shark'&&f.w.k==='room'))||(p==='shark'&&S.cash<bizMo(o)))return;ACT.accept({id:o.id});if(won(o))used.set(k,(used.get(k)||0)+o.bw);return;}
       if(!bCities(o).every(popUp))return;

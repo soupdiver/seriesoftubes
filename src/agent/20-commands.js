@@ -11,7 +11,7 @@
    unless it was open; undefined: the sheet itself is the answer); watch (extra fingerprint paths, #name
    filled from args); quote (the dry run, priced with the game's own helpers); doc. */
 const apiOptxNow=()=>({size:S.optx.size,mode:S.optx.mode,budget:S.optx.bud||'no limit',paybackMonths:S.optx.pay});
-const apiDeskNow=()=>{const a=S.slAuto||{};return {signs:!!a.on,renews:!!a.ren,min:a.min,notKinds:a.no||[]};};
+const apiDeskNow=()=>{const a=S.slAuto||{};return {signs:!!a.on,renews:!!a.ren,min:a.min,max:a.max,declinesUnservable:!!a.cant,notKinds:a.no||[]};};
 const API_CMD={
 /* ---------- multiplayer gameplay: deals with other players (a joined save; requests are signed and sent) ---------- */
  fpReq:{args:[['key','string'],['deal','string'],['via','string',false],['at','string',false],['mbps','integer',false],['term','integer',false],['share','integer',false],['nodes','integer',false]],watch:['fed.deals'],doc:'Ask a player network (its key, from state fedn.nets[].k) for a deal on its published terms: deal peering (via ix or pni, at a city), transit (at a city where you both have POPs, mbps the commit), pni (at, mbps a port size it sells), port (on the exchange it runs, at its city), swap (at "cityA|cityB", a route of your links where it has POPs at both ends), wave (at "cityA|cityB", a route on its wave card, mbps the size: 100000, 400000, 800000 or 1600000; you need POPs and routers for that size at both ends), cofound (invite it to co-found the exchange you run at at: share in per mille, 100, 200, 250, 333 or 500, term 90, 180 or 365 days; it pays that share of founding and of the fabric, gets a port and earns that share of member fees), edge (Hyperscaler only: nodes edge nodes, 1 up to its cap, in a city its edge card lists, where you launched; the users behind it there get their static quarter served in its network), onramp (not a Hyperscaler: a private port of mbps into a Hyperscaler\'s region at at, a city where you have a POP; your onramp customers ending there pay 25% more). A Hyperscaler never sells transit and declines every transit request. What its conditions still miss comes back as a notice; with automatic acceptance the deal runs at once.'},
@@ -371,7 +371,7 @@ const API_CMD={
  decline:{args:[['id','entityId']],
   doc:'Throw an offer away.'},
  salesHire:{args:[['id','salesPersona']],sheet:true,
-  doc:'Put one salesperson at the sales desk: eng (engineer turned salesdroid: books every NOG at the usual ticket price, more small and mid deals, never the huge ones, customers stay longer), shark (bigger deals at higher prices plus a month of commission, oversells promises, no nerdy customers, peering desks want more traffic) or ceo (free, signs huge discounted deals on the golf course, sometimes signs what you declined, cannot be fired). One at a time; from customer level 2.'},
+  doc:'Put one salesperson at the sales desk: eng (engineer turned salesdroid: books every NOG at the usual ticket price, more small and mid deals, never the giants or what pays more than the limit you set with salesMax, customers stay longer), shark (bigger deals at higher prices plus a month of commission, oversells promises, no nerdy customers, peering desks want more traffic) or ceo (free, signs huge discounted deals on the golf course, sometimes signs what you declined, cannot be fired). One at a time; from customer level 2.'},
  salesFire:{args:[],now:()=>({salesperson:slP()||null}),confirm:'double',
   doc:'Let the salesperson go (not the CEO: ask the board for a VP of Sales instead).'},
  salesVp:{args:[],now:()=>({vpDay:S.sales&&S.sales.vp||null}),
@@ -388,6 +388,10 @@ const API_CMD={
   doc:'Switch whether the sales desk answers renewal haggles for you, 3 days after each opens (only while someone runs sales). The engineer gives business customers their discount and keeps nerdy ones at the market price; the shark holds the old price (sometimes with a new promise, billing a month of the saving) but some walk; the CEO gives 10% more off for a double term, says yes, or picks a fight and loses them.'},
  salesMin:{args:[],watch:['slAuto'],now:()=>apiDeskNow(),
   doc:'Step the minimum monthly value under which the sales desk declines offers: never, 2k, 5k, 10k, 25k, 50k. With the CEO, about one decline in three is signed anyway.'},
+ salesMax:{args:[],watch:['slAuto'],now:()=>apiDeskNow(),
+  doc:'Only with the engineer (eng) at the sales desk: step the most a deal may pay a month (an event: its fee) for them to handle it: 10k, 25k, 50k, 100k, 250k. What pays more is left to you, neither signed nor declined; so are giants (mega kinds), whatever they pay.'},
+ salesCant:{args:[],watch:['slAuto'],now:()=>apiDeskNow(),
+  doc:'With someone at the sales desk: switch declining what you cannot serve on or off, also while automatic signing is off. Once a game day they decline offers in a city without a POP and, except the shark, offers with a requirement you do not meet today. Orbit offers, Tier 1 tenders, kinds taken off the desk and what is not the engineer\'s to sign are left alone. With the CEO, about one decline in three is signed anyway.'},
  renewMatch:{args:[['id','entityId']],watch:['biz.#id'],
   doc:'Answer a renewal haggle (a customer with hag): renew at the price they asked. Unanswered, this happens on its own when the term ends.'},
  renewMeet:{args:[['id','entityId']],watch:['biz.#id'],

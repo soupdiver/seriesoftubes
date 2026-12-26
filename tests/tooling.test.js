@@ -986,7 +986,7 @@ test('the settings of the staff answer with their value, one after another, with
   // Every other setting of the staff's sheets, the same way.
   act(T, 'salesHire', { id: ev("Object.keys(SALES).find(k=>k!=='ceo')") }); ev('closeModal()');
   assert.equal(act(T, 'salesAuto').now.signs, ev('S.slAuto.on'));
-  for (const [n, a] of [['opsFloor'], ['opsTpl', { k: 'kit' }], ['opsPop', { k: 'transit', city: 'ams' }], ['salesRen'], ['salesMin'], ['opsFire']]) {
+  for (const [n, a] of [['opsFloor'], ['opsTpl', { k: 'kit' }], ['opsPop', { k: 'transit', city: 'ams' }], ['salesRen'], ['salesMin'], ['salesMax'], ['salesCant'], ['opsFire']]) {
     const r = act(T, n, a);
     assert.ok(r.outcome === 'applied' && r.now && ev("$('modal').hidden"), n);
   }
