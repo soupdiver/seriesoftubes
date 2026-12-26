@@ -964,6 +964,31 @@ test('the map strokes each segment of a system once, its routes keep their packe
   assert.deepEqual(errors, []);
 });
 
+test('days pass under the planner: the build button wakes up when the money is there, the pickers stay, and it can be paused', () => {
+  const { ev, errors } = load();
+  planner(ev);
+  const price = ev('(()=>{const q=sysQuote(UI.sp);return q.cost+q.pop;})()');
+  // money comes in by the day, as revenue would bring it
+  ev(`S.cash=${price}*0.9;window.__tick=dayTick;dayTick=function(){__tick();S.cash+=${price}*0.05;};sysPlanModal()`);
+  const play = (days) => ev(`(()=>{const n=Math.ceil(${days}*DAY_MS/200);for(let i=0;i<n;i++){window.__now=(window.__now||performance.now())+200;frame(__now);}return S.day;})()`);
+  const build = () => ev("$('modalCard').querySelector('[data-act=spBuild]').disabled");
+  ev("setSpeed(1);window.__sel=$('modalCard').querySelector('select[data-chg=spAdd]');__sel.focus()");
+  assert.equal(build(), true, 'too little cash');
+  // paused from the window itself, no day passes; the same button plays on
+  const d0 = ev('S.day');
+  assert.ok(click(ev, 'phonePlay'));
+  play(3);
+  assert.deepEqual([ev('S.day'), build()], [d0, true]);
+  assert.ok(click(ev, 'phonePlay'));
+  assert.ok(play(6) >= d0 + 4, 'days pass under the planner');
+  assert.equal(ev("$('modal').className"), 'sys-plan', 'which stays open');
+  assert.equal(build(), false, 'the cash is there');
+  assert.equal(ev("__sel.isConnected&&document.activeElement===__sel"), true, 'the picker in use was left alone');
+  assert.ok(click(ev, 'spBuild'));
+  assert.equal(ev('Object.keys(S.cabsys).length'), 1);
+  assert.deepEqual(errors, []);
+});
+
 test('the planner fits a 360 px phone: a bottom sheet with full-width pickers and the build button kept in reach', () => {
   const { ev, errors } = load();
   planner(ev);

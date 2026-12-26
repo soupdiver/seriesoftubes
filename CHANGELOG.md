@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Days now pass while you plan a cable system, so you can wait for the money with your plan open: the price follows and the build button wakes up on the day you can pay. A new button at the top of the window pauses and resumes the game, and lighting a route or adding a branch works the same way.
+
 ## [5.20.0] — 2026-12-26
 
 - Customer levels now go up to 32. What the sixteen new ones ask of your network is for you to find out.

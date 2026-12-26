@@ -3,9 +3,17 @@ const nameModal=()=>{const m=$('modalCard'),h=m.querySelector('h1,h2,h3,.eyebrow
 // Keyboard focus moves into the modal, so Enter or Space can't keep pressing a hidden button behind it.
 // The link check on phones sits above the tab bar and is not modal, so the tabs stay usable.
 function openModal(html,cls=''){HOOKS.modal?.(true);$('modal').className=cls;$('modalCard').setAttribute('aria-modal',cls==='link-check'&&isPhone()?'false':'true');if($('modal').hidden){markLayer();const f=document.activeElement;UI.modalFrom=f&&f!==document.body&&!f.closest('#modal')?f:null;}$('modalCard').innerHTML=html;nameModal();$('modal').hidden=false;const a=document.activeElement;if(a&&a!==document.body&&!a.closest('#modal')){a.blur();const m=$('modalCard');m.tabIndex=-1;m.focus({preventScroll:true});}}
-// Pie Control is a management panel, like the NOC dashboard: the clock keeps running under it (and it follows the days,
-// pieModal(true)). Every other window stops the clock until it is closed (#376).
-const CLOCK_MODALS={pie:1},modalStops=()=>!$('modal').hidden&&!CLOCK_MODALS[$('modal').className];
+// The windows the clock keeps running under, by class, each with what makes it follow a day in place (modalDay()): Pie
+// Control, a management panel like the NOC dashboard, and the windows that plan or grow a cable system, where you wait
+// for the money with the plan in front of you. Every other window stops the clock until it is closed (#376).
+const CLOCK_MODALS={pie:()=>pieModal(true),'sys-plan':()=>sysPlanModal(true),'sys-light':()=>UI.sl&&sysLightModal(UI.sl.id,true),'sys-branch':()=>sysBranchModal(true)};
+const modalDay=()=>{const f=!$('modal').hidden&&CLOCK_MODALS[$('modal').className];if(f)f();};
+// Pause and play in the head of such a window, which covers the game's own buttons and takes every tap (phones have no
+// Space). renderHUD() keeps it showing what a press does.
+const clockIco=()=>UI.speed?'❚❚':'▶',clockTip=()=>UI.speed?tr('common.pause'):tr('common.play');
+const clockBtn=()=>rule('clock')&&!UI.clockLocked&&!pzOn()?`<button class="b ghost sm clk" data-act="phonePlay" aria-label="${clockTip()}" title="${clockTip()}">${clockIco()}</button>`:'';
+function clockSync(){const b=!$('modal').hidden&&$('modalCard').querySelector('.clk');if(b&&b.textContent!==clockIco()){b.textContent=clockIco();b.title=clockTip();b.setAttribute('aria-label',clockTip());}}
+const modalStops=()=>!$('modal').hidden&&!CLOCK_MODALS[$('modal').className];
 // Chrome (unlike Safari) focuses a button when it is clicked. Handing focus back to what opened a window is for keyboards:
 // after a click it would leave Space pressing that button again (the bank opening again) instead of pausing (#381).
 let byKeys=false;addEventListener('pointerdown',()=>{byKeys=false;},true);addEventListener('keydown',e=>{if(!['Shift','Control','Alt','Meta'].includes(e.key))byKeys=true;},true);

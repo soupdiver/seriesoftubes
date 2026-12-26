@@ -44,7 +44,8 @@ const ACT={
  // A tablet tucks the left panel away by its handle; it stays tucked, with nothing selected too, until the toggle brings it back.
  tuckLeft:()=>{UI.leftOpen=false;UI.leftTuck=true;renderLeft();},
  phoneTab:({t})=>{if(!['goals','deals','noc','nets'].includes(t))return;if($('modal').classList.contains('link-check'))closeModal();haptic(8);const ch=UI.left!==t;if(UI.leftOpen&&UI.left===t&&!UI.sel){UI.leftOpen=false;}else{UI.left=t;UI.leftOpen=true;UI.sel=null;renderPanel();}$('left').classList.remove('full');renderLeft();if(ch)leftTop();},
- phonePlay:()=>{if(playPause())haptic(10);},
+ // Pressing held back the day's refresh of an open window, and once paused no other day brings it: catch up here.
+ phonePlay:()=>{if(playPause()){haptic(10);modalDay();}},
  phoneSpeed:()=>{if(pzOn()||UI.clockLocked)return;if(S&&!rule('clock'))return;haptic(8);const cur=UI.speed||UI.lastSpeed||1,i=SPEEDS.indexOf(cur),n=SPEEDS[(i+1)%SPEEDS.length];UI.speed=n;UI.lastSpeed=n;renderHUD();},
  install:()=>{if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;});return;}
    openModal(pitchHtml(false));},

@@ -353,3 +353,9 @@ textarea.xfer-in{width:100%;box-sizing:border-box;border:3px solid var(--edge);b
   /* Half a card is too narrow for four presets in a row (their names broke over three lines): two by two. */
   .tcols .presets{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* The parts of a cable-system window a day may change (83-sys-planner.js): no box of their own, so the build button still
+   sticks to the foot of the whole window on a phone. */
+.sys-day{display:contents}
+.sys-day>.row:first-of-type{border-top:1px solid var(--line)}
+/* Pause and play in a window's head: as big as the × beside it, and the same size either way. */
+#modalCard .clk{min-width:42px;min-height:32px}
