@@ -23,7 +23,7 @@ function slAutoHtml(p){const A=S.slAuto||slAutoNew(),w=Math.floor(S.day/7),cur=A
   const row=(x,last)=>`<div class="ops-rep">${esc(slWeekLine(x,last))}</div>`;
   return `<section class="sl-auto"><h3>${tr('sales.auto')}</h3><p class="meta">${tr(SL_AUTO[p],{name:esc(slCap())})}</p>
     <div class="ops-p"><button class="b sm ${A.on?'green':'ghost'}" data-act="salesAuto" data-args='{}' aria-pressed="${A.on}">${tr('sales.p_sign')}: <b>${A.on?tr('common.on'):tr('common.off')}</b></button>
-    ${btn(`${tr('sales.decline_below')}: <b>${A.min?tr('common.price_mo',{price:fmt$(A.min)}):tr('sales.never')}</b>`,'salesMin',{},'ghost sm')}
+    ${btn(`${tr('sales.decline_below')}: <b>${slMin()?tr('common.price_mo',{price:fmt$(slMin())}):tr('sales.never')}</b>`,'salesMin',{},'ghost sm')}
     ${p==='eng'?btn(`${tr('sales.signs_up_to')}: <b>${tr('common.price_mo',{price:fmt$(slMax())})}</b>`,'salesMax',{},'ghost sm'):''}</div>
     <div class="ops-p"><button class="b sm ${A.cant?'green':'ghost'}" data-act="salesCant" data-args='{}' aria-pressed="${!!A.cant}">${tr('sales.p_cant')}: <b>${A.cant?tr('common.on'):tr('common.off')}</b></button></div>
     <p class="meta">${p==='shark'?tr('sales.cant_help_shark',{name:esc(slCap())}):tr('sales.cant_help')}</p>${p==='agency'?agHoldHtml():''}

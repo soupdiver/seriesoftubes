@@ -878,10 +878,11 @@ const { lit } = require('../scripts/lib/js-literal');
 const BASE = "ACT.start({});S.cash=1e9;for(const g of GOALS)S.done[g.id]=0;S.lvl=10;S.nextFail=S.nextEvent=1e9;UI.speed=0;S.rules=makeRules('freeze');S.offers=[];S.biz=[];" +
   "for(const c of ['ams','lon','nyc','par'])ACT.buildPop({city:c});for(const c in S.pops)Object.assign(S.pops[c],{rgen:RG.length-1,routers:4});ACT.buyTransit({city:'fra',net:'lvl',tier:3});" +
   "S.links=[['ams',360],['lon',640],['par',450],['nyc',6200]].map(([b,km])=>({id:'f'+b,a:'fra',b,kind:'wave',tier:5,km,sub:b==='nyc'||b==='lon',cut:0,mo:1}));compute()";
+// Its minimum is out of the way: the deals here are small.
 function game(who = 'agency') {
   const h = load();
   h.ev(BASE);
-  if (who) h.ev(`ACT.salesHire({id:'${who}'});closeModal()`);
+  if (who) h.ev(`ACT.salesHire({id:'${who}'});closeModal();if(S.ag)S.ag.min=0`);
   return h;
 }
 const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
@@ -902,13 +903,17 @@ test('the agency: from customer level 10, a month paid up front, both switches o
   ev('S.lvl=10');
   const cash = ev('S.cash'); ev("ACT.salesHire({id:'agency'});closeModal()");
   assert.deepEqual([ev('slP()'), cash - ev('S.cash'), ev('S.slAuto.on&&S.slAuto.ren')], ['agency', ev('AG_MIN'), true]);
+  // Its minimum has its own steps, and the desk's is still there for whoever comes next.
+  ev('S.slAuto.min=5000');
+  assert.deepEqual(Array.from({ length: 5 }, () => { const m = ev('slMin()'); ev('ACT.salesMin();closeModal()'); return m; }), [1e5, 2.5e5, 5e5, 1e6, 1e5]);
+  assert.deepEqual(J(ev, "[slMin(),(S.sales.p='eng',slMin()),(S.sales.p='agency',S.slAuto.min)]"), [2.5e5, 5000, 5000]);
   ev("ACT.salesBrief({b:'region'});ACT.salesReg({r:'AS'});ACT.salesOwn();ACT.salesBrief({b:'nonsense'});closeModal()");
   offer(ev, 'found', { ag: true, joke: 'tall' }); cust(ev, 'hers', { ag: true });
   ev('S=migrate(JSON.parse(JSON.stringify(S)))');
-  assert.deepEqual(J(ev, '[S.ag.br,S.ag.reg,S.ag.own,S.biz[0].ag,S.offers[0].ag,S.offers[0].joke]'), ['region', 'AS', false, true, true, 'tall']);
-  ev("S.ag={br:'x',reg:3,own:1,big:1e9,no:{'fra|dia':1e9,'<b>':S.day+5,'ams|fra':S.day+5},jokes:[4],last:[null,{t:'x'}],why:'x'};S.biz[0].ag='yes';S.offers[0].joke='x';S.offers[0].term=7;S=migrate(S)");
-  assert.deepEqual(J(ev, '[S.ag.br,S.ag.reg,S.ag.big,Object.keys(S.ag.no),S.ag.jokes,S.ag.last,S.ag.why,S.biz[0],S.offers[0]].map(x=>x&&x.id?[x.ag,x.joke,x.term]:x)'),
-    ['empty', null, 90, ['ams|fra'], {}, [], null, [null, null, null], [true, null, null]]);
+  assert.deepEqual(J(ev, '[S.ag.br,S.ag.reg,S.ag.own,S.ag.min,S.biz[0].ag,S.offers[0].ag,S.offers[0].joke]'), ['region', 'AS', false, 2.5e5, true, true, 'tall']);
+  ev("S.ag={br:'x',reg:3,own:1,min:7,big:1e9,no:{'fra|dia':1e9,'<b>':S.day+5,'ams|fra':S.day+5},jokes:[4],last:[null,{t:'x'}],why:'x'};S.biz[0].ag='yes';S.offers[0].joke='x';S.offers[0].term=7;S=migrate(S)");
+  assert.deepEqual(J(ev, '[S.ag.br,S.ag.reg,S.ag.min,S.ag.big,Object.keys(S.ag.no),S.ag.jokes,S.ag.last,S.ag.why,S.biz[0],S.offers[0]].map(x=>x&&x.id?[x.ag,x.joke,x.term]:x)'),
+    ['empty', null, 1e5, 90, ['ams|fra'], {}, [], null, [null, null, null], [true, null, null]]);
   // A Hyperscaler and a game without a clock do not have it.
   assert.deepEqual(J(ev, "[agOpen(),(S.charter='hyper',agOpen()),(delete S.charter,S.rules.clock=false,agOpen())]"), [true, false, false]);
   assert.deepEqual(errors, []);
@@ -930,7 +935,7 @@ test('whoever did the work owns the customer: found, signed or kept by the agenc
   // With "look after my customers too" off, callers and your haggles are yours; its own customers are not.
   ev('ACT.salesOwn();closeModal();S.offers=[]');
   offer(ev, 'caller'); offer(ev, 'small', { rate: 100 }); cust(ev, 'mine2', hag); cust(ev, 'theirs2', { ...hag, ag: true });
-  ev('S.slAuto.min=2000;slAutoDay(0);slRenDay(0)');
+  ev('S.ag.min=2000;slAutoDay(0);slRenDay(0)');
   assert.deepEqual(J(ev, 'S.offers.map(o=>[o.id,!!o.ag])'), [['caller', false]], 'left to you, but what pays under your minimum is still declined');
   assert.deepEqual([!!biz(ev, 'mine2', 'hag'), !!biz(ev, 'theirs2', 'hag')], [true, false]);
   // A quiet renewal changes nothing while the agency is there, and ends its share once it is gone.
@@ -971,7 +976,7 @@ test('it signs any size that fits, and leaves tenders and capacity you still hav
   offer(ev, 'tooBig', { type: 'l2vpn', city2: 'par', bw: 12800, rate: 200 });
   offer(ev, 'cap', { type: J(ev, "Object.keys(BIZ_T).find(t=>BIZ_T[t].cap)"), city2: 'ams', bw: 100, win: 300 });
   offer(ev, 'tender', { type: 'tender', reqs: ['tier1'] });
-  ev("for(let d=0;d<3;d++){S.day=d;S.slAuto.min=d?0:50000;slAutoDay(d);compute();}");
+  ev("for(let d=0;d<3;d++){S.day=d;S.ag.min=d?0:1e5;slAutoDay(d);compute();}");
   assert.equal(biz(ev, 'giant', 'ag'), true);
   assert.deepEqual(J(ev, 'S.offers.filter(o=>!o.name.includes(" ")).map(o=>o.id)'), ['tooBig', 'cap', 'tender'], 'neither signed nor declined, whatever your minimum');
   assert.equal(ev("slKinds().some(t=>BIZ_T[t].cap||BIZ_T[t].t1)"), false, 'nor among the kinds it may sign');
@@ -1025,9 +1030,9 @@ test('waves of one carrier on one fiber are one contract per owner: signed, sold
 test('each brief finds deals that fit it, pay your minimum and can be served; the same save finds the same ones', () => {
   const { ev, errors } = game();
   const start = ev('JSON.stringify(S)'), again = () => ev(`S=migrate(JSON.parse(${lit(start)}));compute()`);
-  const year = (br, set = '') => { again(); return finds(ev, 1, 366, `S.ag.br='${br}';${set}`).filter(o => !o.joke); };
+  const year = (br, set = '') => { again(); return finds(ev, 1, 366, `S.ag.br='${br}';S.ag.min=0;${set}`).filter(o => !o.joke); };
   const strip = l => l.map(({ d, id, ...o }) => ({ d, ...o }));
-  const min = 'S.slAuto.min=5000';
+  const min = 'S.ag.min=5000';
   const empty = year('empty', min);
   assert.ok(empty.length >= 3);
   assert.deepEqual(strip(empty), strip(year('empty', min)));
@@ -1039,7 +1044,7 @@ test('each brief finds deals that fit it, pay your minimum and can be served; th
   const lat = year('lat');
   assert.ok(lat.length && lat.every(o => ev(`latOf(${lit({ ...o })})<=${o.latMax}`)), 'fast enough today');
   assert.equal(year('empty', 'S.slAuto.no=Object.keys(BIZ_T)').length, 0, 'only kinds it may sign');
-  assert.equal(year('empty', 'S.slAuto.min=SL_MINS.at(-1);S.ag.br="region";S.ag.reg="AS"').length, 0);
+  assert.equal(year('empty', 'S.ag.min=SL_AG_MINS.at(-1);S.ag.br="region";S.ag.reg="AS"').length, 0);
   // The emptiest link first.
   again(); cust(ev, 'x', { type: 'l2vpn', city2: 'ams', bw: 4000 }); cust(ev, 'y', { type: 'l2vpn', city2: 'par', bw: 5000 }); cust(ev, 'z', { type: 'l2vpn', city2: 'nyc', bw: 3000 }); ev('compute()');
   assert.equal(ev('agRooms()[0].e.b'), 'lon');
@@ -1048,7 +1053,7 @@ test('each brief finds deals that fit it, pay your minimum and can be served; th
 
 test('it takes the brief at its word once in a while: a small customer you can serve, whatever your minimum', () => {
   const { ev, errors } = game();
-  ev("for(const c of ['ist','fdf'])S.pops[c]={...S.pops.ams};S.links.push(...['ist','fdf'].map(b=>({id:'f'+b,a:'fra',b,kind:'wave',tier:5,km:3000,sub:true,cut:0,mo:1})));for(const c of ['ist','fdf'])S.transit.push({...S.transit[0],id:'t'+c,city:c});S.slAuto.min=SL_MINS.at(-1);compute()");
+  ev("for(const c of ['ist','fdf'])S.pops[c]={...S.pops.ams};S.links.push(...['ist','fdf'].map(b=>({id:'f'+b,a:'fra',b,kind:'wave',tier:5,km:3000,sub:true,cut:0,mo:1})));for(const c of ['ist','fdf'])S.transit.push({...S.transit[0],id:'t'+c,city:c});compute()");
   const told = (br, reg) => { const l = finds(ev, 1, 1460, `S.ag=Object.assign(agNew(),{br:'${br}',reg:${lit(reg || null)}})`).filter(o => o.joke); return { ids: [...new Set(l.map(o => o.joke))], days: l.map(o => o.d), at: l.map(o => o.city), l }; };
   const seen = [['empty'], ['stay'], ['giant'], ['lat'], ['region', 'EU'], ['region', 'AS'], ['region', 'OC']].map(a => {
     const x = told(...a);

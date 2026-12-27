@@ -1,6 +1,6 @@
 /* ---------- The sales desk signs deals for you ----------
    Deals belong to Sales, not to the NOC intern. With someone at the desk, the player can let them sign offers once a
-   game day (S.slAuto.on), decline the ones that pay less than a minimum (S.slAuto.min) and decline what the network
+   game day (S.slAuto.on), decline the ones that pay less than a minimum (slMin()) and decline what the network
    cannot serve (S.slAuto.cant, slCant). How they sign is who they are:
    - the engineer signs only what the network can serve: #185's trial (autoOffer, a full routing pass), at most
      SL_TRIALS a day, and an offer that did not fit waits SL_RETRY days. Giants (#493) and what pays more than the
@@ -16,12 +16,15 @@
    Those offers wait for the player, neither signed nor declined, as the big ones do with the engineer at the desk.
    Nobody at the desk, nothing automatic: every deal is signed by hand. No random numbers are drawn here. */
 const SL_MINS=[0,2000,5000,10000,25000,50000],SL_MAXS=[10000,25000,50000,100000,250000],SL_MAX0=100000,SL_TRIALS=1,SL_RETRY=7;
+// The agency's minimum is its own (S.ag.min): it works for big companies and does not get out of bed for less.
+const SL_AG_MINS=[100000,250000,500000,1000000];
 const slAutoNew=()=>({on:false,min:0,max:SL_MAX0,cant:false,wk:null,rep:null});
 // Is the desk signing or declining anything today?
 const slAutoOn=()=>!!(S&&S.slAuto&&slP()&&(S.slAuto.on||S.slAuto.min||S.slAuto.cant||agOn()));
 // What an offer pays, as the minimum and the engineer's limit compare it: an event's fee, else a month.
 const slPay=o=>BIZ_T[o.type].event?(o.fee||0):bizMo(o);
 const slMax=()=>(S.slAuto&&S.slAuto.max)||SL_MAX0;
+const slMin=()=>agOn()?S.ag.min:(S.slAuto&&S.slAuto.min)||0;
 // What nobody at the desk can sign today: a city without a POP, or a requirement not met, which does not stop the shark.
 // Requirements only count once every POP is up: many cannot be met while one is still down. Orbit offers wait for the sky.
 const slCant=(o,p)=>!BIZ_T[o.type].orbit&&(!bHas(o)||(p!=='shark'&&bCities(o).every(popUp)&&!reqOk(o)));
@@ -68,7 +71,7 @@ function* slAutoRun(d){if(!slAutoOn())return;const A=S.slAuto,p=slP(),W=slWk(d),
     // What this offer needs, muted: nothing, or a routing trial (b), which the day answers between the two quiet steps.
     let b;const todo=opsQuiet(()=>{if(!S.offers.includes(o))return;const T=BIZ_T[o.type];if(!T||slYours(o.type)||!(o.exp>d)||(p==='eng'&&salesBig(o))||slNo(o.type))return;
       // How the agency read your brief is not held to your minimum: it is one small deal.
-      if(!o.joke&&((A.min&&slPay(o)<A.min)||(A.cant&&slCant(o,p)))){const b0=S.biz.length;ACT.decline({id:o.id});W.x++;if(S.biz.length>b0){W.y++;W.rev+=Math.round(bizMo(o));dirty=true;}return;}
+      if(!o.joke&&(slPay(o)<slMin()||(A.cant&&slCant(o,p)))){const b0=S.biz.length;ACT.decline({id:o.id});W.x++;if(S.biz.length>b0){W.y++;W.rev+=Math.round(bizMo(o));dirty=true;}return;}
       if(!A.on||(p==='agency'&&!agMay(o)))return;
       if(T.orbit){const f=pieOfferFit(o,used),k=f.key;if((f.w&&!(p==='shark'&&f.w.k==='room'))||(p==='shark'&&S.cash<bizMo(o)))return;if(sign(o))used.set(k,(used.get(k)||0)+o.bw);return;}
       if(!bCities(o).every(popUp))return;

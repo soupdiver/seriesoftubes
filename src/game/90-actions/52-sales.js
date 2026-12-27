@@ -14,7 +14,7 @@ Object.assign(ACT,{
  // declining what the network cannot serve.
  salesAuto:()=>{if(!slP())return;const A=S.slAuto||(S.slAuto=slAutoNew());A.on=!A.on;sfx('click');after();salesModal();},
  salesRen:()=>{if(!slP())return;const A=S.slAuto||(S.slAuto=slAutoNew());if(A.ren)delete A.ren;else A.ren=true;sfx('click');after();salesModal();},
- salesMin:()=>{if(!slP())return;const A=S.slAuto||(S.slAuto=slAutoNew());A.min=opsCycle(SL_MINS,A.min);sfx('click');after();salesModal();},
+ salesMin:()=>{if(!slP())return;const A=S.slAuto||(S.slAuto=slAutoNew());if(agOn())S.ag.min=opsCycle(SL_AG_MINS,S.ag.min);else A.min=opsCycle(SL_MINS,A.min);sfx('click');after();salesModal();},
  salesMax:()=>{if(slP()!=='eng')return;const A=S.slAuto||(S.slAuto=slAutoNew());A.max=opsCycle(SL_MAXS,slMax());sfx('click');after();salesModal();},
  salesCant:()=>{if(!slP())return;const A=S.slAuto||(S.slAuto=slAutoNew());A.cant=!A.cant;sfx('click');after();salesModal();},
  // Which kinds of deal the desk may sign (#497): All or Custom, a whole category, one kind, and a category's fold.

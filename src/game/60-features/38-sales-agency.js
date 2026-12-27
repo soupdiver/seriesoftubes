@@ -11,10 +11,10 @@ const AG_LV=10,AG_CUT=0.1,AG_MIN=1e6;
    a big one every AG_BIG days. The same two cities, or a kind in a city, come up once in AG_YEAR days. AG_DRAWS: how many
    it thinks of on such a day. AG_JOKE: how often it takes the brief at its word, each way once in AG_JOKE_YR days. */
 const AG_ODDS=0.1,AG_OPEN=3,AG_MAX=400,AG_BIG=90,AG_YEAR=365,AG_DRAWS=100,AG_JOKE=0.1,AG_JOKE_YR=730,AG_LAST=3,AG_DRY=60,AG_TRACE=0.01;
-/* S.ag: br the brief, reg its region (null: home's), own: does it look after your customers too, big: no big deal before
-   this day, no: the places it leaves alone and jokes: the ones it told, each until a day, last: its last finds, why: what
-   kept it from finding one the last time it looked (AG_WHY). */
-const agNew=()=>({br:'empty',reg:null,own:true,big:0,no:{},jokes:{},last:[],why:null});
+/* S.ag: br the brief, reg its region (null: home's), own: does it look after your customers too, min: what a deal must pay
+   a month (slMin()), big: no big deal before this day, no: the places it leaves alone and jokes: the ones it told, each
+   until a day, last: its last finds, why: what kept it from finding one the last time it looked (AG_WHY). */
+const agNew=()=>({br:'empty',reg:null,own:true,min:SL_AG_MINS[0],big:0,no:{},jokes:{},last:[],why:null});
 const agOn=()=>slP()==='agency';
 const agOpen=()=>rule('clock')&&!hyper()&&S.mode!=='puzzle';
 // Whose offers and haggles it takes care of: its own customers' always, yours when you say so.
@@ -47,7 +47,7 @@ function agWay(o){const G=pinG(),p=pathWalk(G,o.city,o.city2,e=>BIZ_T[o.type].la
 /* A deal of kind t in a city, or between two, at the price any caller pays (offerRate()): null when the desk may not sign
    it, it came up within the year, your network does not meet what it asks, or no size up to max pays your minimum. The
    biggest size that does, or one drawn with q. */
-function agDeal(t,a,b,{q,max=AG_MAX,min=S.slAuto.min}={}){const T=BIZ_T[t];
+function agDeal(t,a,b,{q,max=AG_MAX,min=slMin()}={}){const T=BIZ_T[t];
   if(a===b||(T.lv||1)>lvl()||slNo(t)||(txOn()&&TX_GONE.includes(t))||S.ag.no[agKey(t,a,b)]>S.day)return null;
   const reqs=T.div?['diverse']:T.lat?['lat']:[],rate=Math.round(Math.round(offerRate(t,a,b)*(1+reqs.reduce((x,k)=>x+REQS[k].bonus,0)))*mkt());
   const fit=(CITY[a].au&&!T.l2?T.opts.slice(0,2):T.opts).filter(g=>g<=max),pay=fit.filter(g=>g*rate>=min);
@@ -130,7 +130,7 @@ const agNote=x=>(x.ag?`<div class="meta">${SALES.agency.i} ${S.offers.includes(x
 // Saves: its settings and memory, and the marks on customers and offers.
 function agFix(s){const a=s.ag&&typeof s.ag==='object'&&!Array.isArray(s.ag)?s.ag:{},day=num(s.day,0);
   const until=(m,far,ok)=>Object.fromEntries(Object.entries(m&&typeof m==='object'&&!Array.isArray(m)?m:{}).filter(([k,v])=>ok(k)&&Number.isInteger(v)&&v>day&&v<=day+far).slice(-AG_YEAR));
-  s.ag={br:own(AG_BRIEFS,a.br)?a.br:'empty',reg:own(REG,a.reg)?a.reg:null,own:a.own!==false,big:int(a.big,0,day+AG_BIG,0),
+  s.ag={br:own(AG_BRIEFS,a.br)?a.br:'empty',reg:own(REG,a.reg)?a.reg:null,own:a.own!==false,min:SL_AG_MINS.includes(a.min)?a.min:SL_AG_MINS[0],big:int(a.big,0,day+AG_BIG,0),
     no:until(a.no,AG_YEAR,k=>/^[a-z0-9]+\|[a-z0-9]+$/.test(k)),jokes:until(a.jokes,AG_JOKE_YR,k=>own(AG_JOKES,k)),
     last:(Array.isArray(a.last)?a.last:[]).filter(x=>x&&own(BIZ_T,x.t)&&isCity(x.a)&&(!x.b||isCity(x.b))).slice(0,AG_LAST)
       .map(x=>({d:int(x.d,0,day,0),n:String(x.n).slice(0,80),t:x.t,a:x.a,b:x.b||null,bw:num(x.bw,1),mo:num(x.mo,0),...(own(AG_JOKES,x.joke)?{joke:x.joke}:{})})),
