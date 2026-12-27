@@ -10,8 +10,9 @@ function agHtml(){const A=S.ag,B=agBook();
 function agLastHtml(){const L=S.ag.last,dry=S.day-Math.max(S.sales.hired||0,L.length?L[0].d:0);
   return `<h3 class="sub4">${tr('agency.last')}</h3>`+(dry>=AG_DRY?`<p class="why">${tr('agency.dry',{n:dry})} ${tr(AG_WHY[agOfN()>=AG_OPEN?'full':S.ag.why||'none'])}</p>`:L.length?'':`<p class="meta">${tr('agency.none_yet')}</p>`)
     +L.map(x=>`<div class="ops-rep"><b>${esc(x.n)}</b> · ${esc(BIZ_T[x.t].l)} · ${esc(CITY[x.a].name)}${x.b?' ⇄ '+esc(CITY[x.b].name):''} · ${fmtG(x.bw)} · ${tr('common.price_mo',{price:fmt$(x.mo)})} · ${dateStr(x.d)}${x.joke?`<br>💬 ${esc(agJokeTxt(x.joke,x.a))}`:''}</div>`).join('');}
-// How much of every link stays free: the capacity market's own setting, shown here too.
-const agHoldHtml=()=>`<div class="ops-p">${btn(`${tr('market.hold_s')}: <b>${S.cm.hold}%</b>`,'salesHold',{},'ghost sm')}</div><p class="meta">${tr('agency.hold_help')}</p>`;
+// How much of every link stays free (the capacity market's own setting, shown here too), and asking for more.
+const agHoldHtml=()=>`<div class="ops-p">${btn(`${tr('market.hold_s')}: <b>${S.cm.hold}%</b>`,'salesHold',{},'ghost sm')}</div><p class="meta">${tr('agency.hold_help')}</p>
+    <div class="ops-p"><button class="b sm ${S.ag.ask?'green':'ghost'}" data-act="salesAsk" data-args='{}' aria-pressed="${S.ag.ask}">${tr('agency.p_ask')}: <b>${S.ag.ask?tr('common.on'):tr('common.off')}</b></button></div><p class="meta">${tr('agency.ask_help',{n:AG_WORTH})}</p>`;
 // On its card: what letting it go means (asked), and what its customers still cost once it has gone.
 function agCardHtml(here){const B=agBook(),v={price:fmt$(B.cut),date:dateStr(B.te)};
   if(!here)return B.n?`<div class="meta">${tr('agency.still_costs',v)}</div>`:'';

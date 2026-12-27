@@ -26,11 +26,12 @@ Object.assign(ACT,{
  salesKind:({t})=>{if(!slP()||!own(BIZ_T,t))return;const A=S.slAuto||(S.slAuto=slAutoNew()),no=new Set(A.no||[]);if(no.has(t))no.delete(t);else no.add(t);
    UI.slCust=S;if(no.size)A.no=[...no].sort();else delete A.no;sfx('click');after();salesModal();},
  salesCatOpen:({c})=>{UI.slCat=UI.slCat===c?null:c;if(S)salesModal();},
- // The agency (38-sales-agency.js): its brief and the brief's region, whether it looks after your customers too, and the
- // room it keeps free, which is the capacity market's setting.
+ // The agency (38-sales-agency.js): its brief and the brief's region, whether it looks after your customers too and
+ // asks for room, and the room it keeps free, which is the capacity market's setting.
  salesBrief:({b})=>{if(!agOn()||!own(AG_BRIEFS,b))return;S.ag.br=b;S.ag.why=null;sfx('click');after();salesModal();},
  salesReg:({r})=>{if(!agOn()||!own(REG,r))return;S.ag.reg=r;S.ag.why=null;sfx('click');after();salesModal();},
  salesOwn:()=>{if(!agOn())return;S.ag.own=!S.ag.own;sfx('click');after();salesModal();},
+ salesAsk:()=>{if(!agOn())return;S.ag.ask=!S.ag.ask;sfx('click');after();salesModal();},
  salesHold:()=>{if(!agOn())return;ACT.mktHold({v:opsCycle(CM_HOLD,S.cm.hold)});salesModal();},
  salesVp:()=>{if(slP()!=='ceo'||S.sales.vp)return;if(!spend(SALES_VP))return;S.sales.vp=S.day+SALES_VP_DAYS;toast(tr('sales.vp_asked',{n:SALES_VP_DAYS}),'');after();salesModal();},
 });

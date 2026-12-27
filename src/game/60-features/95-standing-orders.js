@@ -188,6 +188,16 @@ function rtrNext(c){const p=S.pops[c],rt=p.routers||1,nx=rgNext(p.rgen||0),swap=
 // How busy the intern finds a POP: forwarding load with its look-ahead, or the share of router ports in use (u, from
 // portsAt()), whichever is higher. It works on POPs at or over its "at" setting.
 const rtrLoad=(c,u)=>Math.max((R.nodeLoad[c]||0)*opsAhead()/(R.nodeCap[c]||nodeCap(c)||1),u/Math.max(1,portsMax(c)));
+/* The optic a fiber gets next, and how many of it that makes: the most Gbps per dollar it can afford, on lit fiber too (#509):
+   what the next one really costs, so a spare on the shelf wins, and a tie keeps what is lit. Told to go big (#262), lit fiber
+   gets more of what is lit and new fiber the most Gbps per channel it can afford. */
+function opsOptic(l,fu,X){const cnt={},gpd=o=>optG(o,l)/optCost(o);for(const k of l.ch||[])cnt[k]=(cnt[k]||0)+1;
+  const fit=Object.keys(OPT).filter(o=>!chWhy(l,o,fu)),nx=o=>opticCountCost(l,o,(cnt[o]||0)+1),ok=o=>X.can('optics',nx(o),0,true),
+    cheap=fit.map(o=>[o,optG(o,l)/Math.max(1,nx(o))]).sort((a,b)=>b[1]-a[1]||(cnt[b[0]]||0)-(cnt[a[0]]||0)).map(x=>x[0]),
+    o=opsP('optics','pick')==='big'?fit.filter(o=>cnt[o]).sort((a,b)=>cnt[b]-cnt[a])[0]||fit.slice().sort((a,b)=>optG(b,l)-optG(a,l)||gpd(b)-gpd(a)).find(ok)||cheap[0]:cheap.find(ok)||cheap[0];
+  return o?{o,n:(cnt[o]||0)+1}:null;}
+// Can this fiber light another pair, once the lit ones are full?
+const opsPairOk=l=>optRw()&&l.kind==='df'&&l.own&&!l.seat&&isRdm(l.sys)&&l.ready<=S.day&&!(l.eqDown>S.day)&&!(l.cut>S.day)&&dfCap(l)>0&&Math.max(1,l.pairs|0)<pairTop(l);
 // The orders. Each takes the shift and does its jobs through the player's own actions. Most are generators: a yield
 // after a job is only a place where a long shift may let a frame through (opsRun()), nothing changes there.
 const OPS_RUN={
@@ -259,22 +269,16 @@ const OPS_RUN={
      KV.rv=null;KV.pu.clear();X.did('ports',o.at+' '+job.w);yield;}},
  // The optics orders add up what is sold on each fiber once per run (fiberUse(), #533), not once per fiber: optics never
  // change what is sold, and ACT.setChCount() still checks for itself.
- *optics(X){const at=opsP('optics','at')/100,big=opsP('optics','pick')==='big',fresh=opsP('optics','fresh'),gpd=(o,l)=>optG(o,l)/optCost(o),fu=fiberUse();
+ *optics(X){const at=opsP('optics','at')/100,fresh=opsP('optics','fresh'),fu=fiberUse(),asks=agAsks();
    for(const l of S.links){if(l.kind!=='df'||l.ready>S.day||l.eqDown>S.day||l.standby||l.cut>S.day||(!fresh&&!(l.ch||[]).length))continue;
-     let cap=dfCap(l);const load=((R.load&&R.load[l.id])||0)*opsAhead();
+     let cap=dfCap(l),ask=asks.get(l.id)||0;const load=((R.load&&R.load[l.id])||0)*opsAhead();
      // New fiber gets its first channel; lit fiber gets more while it runs hot. Lit fiber sold out to managed waves
-     // has nothing left for you (#487): one more optic brings it back.
-     for(let step=0;step<8&&(cap<=0?!(l.ch||[]).length||mwG(l)>0:load>=cap*at);step++){if(dfRoom(l,fu)<=0)break;
-       const cnt={};for(const k of l.ch||[])cnt[k]=(cnt[k]||0)+1;
-       // The most Gbps per dollar it can afford, on lit fiber too (#509): what the next one really costs, so a spare on
-       // the shelf wins, and a tie keeps what is lit. Told to go big (#262), lit fiber gets more of what is lit and new
-       // fiber the most Gbps per channel it can afford.
-       const fit=Object.keys(OPT).filter(o=>!chWhy(l,o,fu)),nx=o=>opticCountCost(l,o,(cnt[o]||0)+1),ok=o=>X.can('optics',nx(o),0,true),
-         cheap=fit.map(o=>[o,optG(o,l)/Math.max(1,nx(o))]).sort((a,b)=>b[1]-a[1]||(cnt[b[0]]||0)-(cnt[a[0]]||0)).map(x=>x[0]),
-         o=big?fit.filter(o=>cnt[o]).sort((a,b)=>cnt[b]-cnt[a])[0]||fit.slice().sort((a,b)=>optG(b,l)-optG(a,l)||gpd(b,l)-gpd(a,l)).find(ok)||cheap[0]:cheap.find(ok)||cheap[0];if(!o)break;
-       const n=(cnt[o]||0)+1,cost=opticCountCost(l,o,n),before=(l.ch||[]).length;if(!X.can('optics',cost))break;
+     // has nothing left for you (#487): one more optic brings it back. What the agency asks for
+     // (agAsks()) is lit in one night: its deal waits for all of it.
+     for(let step=0;ask>0||step<8&&(cap<=0?!(l.ch||[]).length||mwG(l)>0:load>=cap*at);step++){if(dfRoom(l,fu)<=0)break;
+       const q=opsOptic(l,fu,X);if(!q)break;const {o,n}=q,cost=opticCountCost(l,o,n),before=(l.ch||[]).length;if(!X.can('optics',cost))break;
        X.pay('optics',()=>{ACT.setChCount({id:l.id,o,n});return (l.ch||[]).length>before;});if((l.ch||[]).length<=before)break;
-       cap+=optG(o,l);X.did('optics',l.a+'|'+l.b);yield;}}},
+       cap+=optG(o,l);ask-=optG(o,l);X.did('optics',l.a+'|'+l.b);yield;}}},
  *optup(X){const at=opsP('optup','at')/100,goal=opsP('optup','sys'),swap=opsP('optup','swap');let ups=0,tries=0;
    const hot=l=>{const c=dfCap(l);return c>0&&((R.load&&R.load[l.id])||0)*opsAhead()>=c*at;},fu=fiberUse(),full=l=>dfRoom(l,fu)<=0,u=l=>((R.load&&R.load[l.id])||0)/Math.max(1,dfCap(l));
    // Buyers the fiber cannot serve count as much as your own traffic (#347): waves for bigger optics, spectrum too for a
@@ -318,8 +322,8 @@ const OPS_RUN={
          if((l.ch||[]).filter(k=>k===o2).length===n2)return true;ACT.setChCount({id:l.id,o:o1,n:cnt[o1]});return false;});
        if(!(dfCap(l)>was))break;X.did('optswap',l.a+'|'+l.b+' '+fmtCap(optG(o1,l))+'→'+fmtCap(optG(o2,l)));yield;}}},
  // The hottest first, while the budget lasts; ACT.addPair refuses anything a click could not do (a pair not yet full).
- *pair(X){if(!optRw())return;const at=opsP('pair','at')/100,fu=fiberUse(),u=l=>((R.load&&R.load[l.id])||0)*opsAhead()/Math.max(1,dfCap(l));
-   const ls=S.links.filter(l=>l.kind==='df'&&l.own&&!l.seat&&isRdm(l.sys)&&l.ready<=S.day&&!(l.eqDown>S.day)&&!(l.cut>S.day)&&dfCap(l)>0&&Math.max(1,l.pairs|0)<pairTop(l)&&dfFull(l,fu)&&u(l)>=at);
+ *pair(X){if(!optRw())return;const at=opsP('pair','at')/100,fu=fiberUse(),asks=agAsks(),u=l=>((R.load&&R.load[l.id])||0)*opsAhead()/Math.max(1,dfCap(l));
+   const ls=S.links.filter(l=>opsPairOk(l)&&dfFull(l,fu)&&(u(l)>=at||asks.has(l.id)));
    for(const l of ls.sort((a,b)=>u(b)-u(a))){const n=Math.max(1,l.pairs|0);if(!X.can('pair',pairCost(l)))continue;
      if(X.pay('pair',()=>{ACT.addPair({id:l.id});return (l.pairs|0)>n;})){X.did('pair',l.a+'|'+l.b);yield;}}},
  // Modernize: on each lit fiber, the smallest optics first, each swapped for the chosen model (or the most Gbps that reaches

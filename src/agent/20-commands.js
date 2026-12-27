@@ -11,7 +11,7 @@
    unless it was open; undefined: the sheet itself is the answer); watch (extra fingerprint paths, #name
    filled from args); quote (the dry run, priced with the game's own helpers); doc. */
 const apiOptxNow=()=>({size:S.optx.size,mode:S.optx.mode,budget:S.optx.bud||'no limit',paybackMonths:S.optx.pay});
-const apiDeskNow=()=>{const a=S.slAuto||{};return {signs:!!a.on,renews:!!a.ren,min:slMin(),max:a.max,declinesUnservable:!!a.cant,notKinds:a.no||[],...(agOn()?{brief:S.ag.br,region:agReg(),yourCustomersToo:S.ag.own,keepBack:S.cm.hold}:{})};};
+const apiDeskNow=()=>{const a=S.slAuto||{};return {signs:!!a.on,renews:!!a.ren,min:slMin(),max:a.max,declinesUnservable:!!a.cant,notKinds:a.no||[],...(agOn()?{brief:S.ag.br,region:agReg(),yourCustomersToo:S.ag.own,asksForRoom:S.ag.ask,keepBack:S.cm.hold}:{})};};
 const API_CMD={
 /* ---------- multiplayer gameplay: deals with other players (a joined save; requests are signed and sent) ---------- */
  fpReq:{args:[['key','string'],['deal','string'],['via','string',false],['at','string',false],['mbps','integer',false],['term','integer',false],['share','integer',false],['nodes','integer',false]],watch:['fed.deals'],doc:'Ask a player network (its key, from state fedn.nets[].k) for a deal on its published terms: deal peering (via ix or pni, at a city), transit (at a city where you both have POPs, mbps the commit), pni (at, mbps a port size it sells), port (on the exchange it runs, at its city), swap (at "cityA|cityB", a route of your links where it has POPs at both ends), wave (at "cityA|cityB", a route on its wave card, mbps the size: 100000, 400000, 800000 or 1600000; you need POPs and routers for that size at both ends), cofound (invite it to co-found the exchange you run at at: share in per mille, 100, 200, 250, 333 or 500, term 90, 180 or 365 days; it pays that share of founding and of the fabric, gets a port and earns that share of member fees), edge (Hyperscaler only: nodes edge nodes, 1 up to its cap, in a city its edge card lists, where you launched; the users behind it there get their static quarter served in its network), onramp (not a Hyperscaler: a private port of mbps into a Hyperscaler\'s region at at, a city where you have a POP; your onramp customers ending there pay 25% more). A Hyperscaler never sells transit and declines every transit request. What its conditions still miss comes back as a notice; with automatic acceptance the deal runs at once.'},
@@ -392,6 +392,8 @@ const API_CMD={
   doc:'Only with the agency: the region of the region brief.'},
  salesOwn:{args:[],watch:['ag'],now:()=>apiDeskNow(),
   doc:'Only with the agency: switch whether it also signs the customers who call you and answers your own customers\' haggles (they become its customers, 10% of what they pay), or leaves both to you.'},
+ salesAsk:{args:[],watch:['ag'],now:()=>apiDeskNow(),
+  doc:'Only with the agency: switch whether it asks for room. On, a deal that lacks room on a route makes the optics and pair orders light the missing optics or the next fiber pair there, within their budgets, when that costs less than 3 months of the deal; the agency tries it again once there is room.'},
  salesHold:{args:[],watch:['cm'],now:()=>apiDeskNow(),
   doc:'Only with the agency: step the share of every link it keeps free for your own traffic: 0, 10, 25 or 50%. It is the capacity market\'s setting (mktHold).'},
  salesMin:{args:[],watch:['slAuto','ag'],now:()=>apiDeskNow(),

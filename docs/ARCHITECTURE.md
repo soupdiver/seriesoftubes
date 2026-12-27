@@ -171,7 +171,8 @@ The day:
    Then the sales desk (`slAutoDay()`), if someone runs sales and the player lets them sign or decline: deals are Sales', never
    the intern's. Each salesperson signs in their own style (a routing trial a day, or the shark's sign-everything). The
    sales agency (`38-sales-agency.js`: `S.ag`) first looks for a deal of its own (`agFindRun()`, one day in ten), which takes
-   that day's trial. Its customers carry `b.ag`; `computeMoney()` works its cost out from what they pay (`C.agency`).
+   that day's trial. Its customers carry `b.ag`; `computeMoney()` works its cost out from what they pay (`C.agency`). Where a
+   deal it tried lacks room, the optics orders light it the same night (`38-sales-agency-room.js`: `agAsks()`).
 5. Updates customer mood, churn and new offers; IX members join; loans tick.
 6. Every 30 days: bills the month (revenue minus costs) and checks for bankruptcy.
 7. Checks goals, level, badges and scenario end conditions.

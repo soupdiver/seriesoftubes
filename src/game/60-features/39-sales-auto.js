@@ -58,7 +58,8 @@ function slWeekLine(x,last){const parts=[];if(x.f)parts.push(trn('agency.w_found
 function slWk(d){const A=S.slAuto,p=slP(),w=Math.floor(d/7);
   if(!A.wk||A.wk.w!==w){if(slWkAny(A.wk)&&A.wk.w<w){A.rep=A.wk;logNote(`<b>${esc(tr('sales.desk'))}</b> ${esc(slWeekLine(A.rep,true))}`,A.rep.rev>0?'good':'',[],{a:'tab',v:'deals'});}A.wk={w,p,n:0,rev:0,x:0,y:0};}
   A.wk.p=p;return A.wk;}
-// The offers that did not fit, with the day they were last tried: forgotten when the game is loaded again.
+// The offers that did not fit: {d: the day they were tried, short: for lack of room on the way (agShort(), the agency's)}.
+// Forgotten when the game is loaded again.
 const slTries=()=>UI.slTried&&UI.slTried.s===S?UI.slTried.m:(UI.slTried={s:S,m:new Map()}).m;
 // Like a day, the desk is a generator: a routing trial is a step the day answers (in play, the route worker does).
 const slAutoDay=d=>dayGo(slAutoRun(d),(g,v)=>g.next(v));
@@ -67,7 +68,7 @@ function* slAutoRun(d){if(!slAutoOn())return;const A=S.slAuto,p=slP(),W=slWk(d),
   const won=o=>{if(S.offers.includes(o))return false;W.n++;W.rev+=Math.round(bizMo(o));dirty=true;return true;};
   // Signing: a customer the agency signs is its own (o.ag), one it could not sign stays yours. tested: what the trial said.
   const sign=(o,auto=false)=>{const was=o.ag;if(p==='agency')o.ag=true;ACT.accept({id:o.id,auto});if(!was&&S.offers.includes(o))delete o.ag;return won(o);};
-  const tested=(o,b)=>opsQuiet(()=>{OFFER_TRIED={o,b};try{if(!sign(o,true))tried.set(o.id,d);}finally{OFFER_TRIED=null;}});
+  const tested=(o,b)=>opsQuiet(()=>{OFFER_TRIED={o,b};try{if(!sign(o,true))tried.set(o.id,{d,short:p==='agency'&&agShort(o).length>0});}finally{OFFER_TRIED=null;}});
   if(p==='agency'){const x=yield* agFindRun(d);if(x){tries++;if(x.b){W.f=(W.f||0)+1;if(A.on)tested(x.o,x.b);}}}
   for(const o of S.offers.slice()){
     // What this offer needs, muted: nothing, or a routing trial (b), which the day answers between the two quiet steps.
@@ -78,8 +79,9 @@ function* slAutoRun(d){if(!slAutoOn())return;const A=S.slAuto,p=slP(),W=slWk(d),
       if(T.orbit){const f=pieOfferFit(o,used),k=f.key;if((f.w&&!(p==='shark'&&f.w.k==='room'))||(p==='shark'&&S.cash<bizMo(o)))return;if(sign(o))used.set(k,(used.get(k)||0)+o.bw);return;}
       if(!bCities(o).every(popUp))return;
       if(p==='shark'){if(S.cash<bizMo(o)||(T.event&&!(o.start>d)))return;sign(o);return;}
-      // Each trial is a full routing pass: at most SL_TRIALS a day, and an offer that did not fit waits a week.
-      if(!reqOk(o)||tries>=SL_TRIALS||tried.get(o.id)>d-SL_RETRY)return;tries++;b=offerTrialOf(o);return true;});
+      // Each trial is a full routing pass: at most SL_TRIALS a day, and an offer that did not fit waits a week, or until the
+      // room it lacked is there.
+      const t=tried.get(o.id);if(!reqOk(o)||tries>=SL_TRIALS||(t&&t.d>d-SL_RETRY&&!(t.short&&!agShort(o).length)))return;tries++;b=offerTrialOf(o);return true;});
     if(!todo)continue;
     // o: the offer itself, for a trial the page has to run again on the game as it is by then (dayAgain()).
     const got=b?yield {trial:b,hx:offerHealthy(b),o}:null;
