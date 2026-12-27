@@ -1,4 +1,4 @@
-/* ---------- The sales desk: one salesperson, three kinds you meet in this industry ----------
+/* ---------- The sales desk: one salesperson, three kinds you meet in this industry (and, later, an agency) ----------
    Next to the NOC intern, you can put one person in charge of sales. Each brings deals in their own way and leaves
    their mark on the customers they sign (b.by), which the contracts (75-customer-lifecycle.js) remember at renewal.
    - The engineer turned salesdroid goes to every network operators' meeting (you pay the ticket), brings plenty of
@@ -11,11 +11,13 @@
    - The CEO runs sales himself, for free: now and then a huge deal signed on the golf course at a discount, with a
      promise nobody checked, the odd declined offer signed anyway, and opinions. He cannot be fired; the board can
      be asked for a VP of Sales instead.
+   - The agency, for a big company, sells without quirks of its own and is paid by the customer: 38-sales-agency.js.
    Every roll is a hash of the day and the deal, so a game without a salesperson keeps its random stream. */
 const SALES={
   eng:{i:'🤓',n:N_('sales.eng_n'),s:N_('sales.eng_s'),d:N_('sales.eng_about'),mo:9000},
   shark:{i:'🦈',n:N_('sales.shark_n'),s:N_('sales.shark_s'),d:N_('sales.shark_d'),mo:15000},
   ceo:{i:'👔',n:N_('sales.ceo_n'),s:N_('sales.ceo_s'),d:N_('sales.ceo_d'),mo:0},
+  agency:{i:'🕵️',n:N_('sales.agency_n'),s:N_('sales.agency_s'),d:N_('sales.agency_d'),mo:AG_MIN,lv:AG_LV},
 };
 const SALES_LV=2,SALES_VP=50000,SALES_VP_DAYS=30;
 // The ones that are not the engineer's: giants, whatever they pay, and any price over the limit the player set
@@ -31,13 +33,15 @@ const slCap=()=>{const t=slName();return t?t[0].toUpperCase()+t.slice(1):'';};
 const slR=q=>(hstr(((S&&S.asn)||0)+'|sales|'+q)%100000)/100000;
 // What a deal is, not its id: ids come from the clock, so a roll on them would differ every time the same game is played.
 const slKey=o=>[o.type,o.city,o.city2||'',o.name,o.bw,o.exp].join('|');
-const salesMo=()=>{const p=slP();return p?SALES[p].mo:0;};
-const salesCanHire=()=>lvl()>=SALES_LV;
+// Their salary. The agency's cost is a line of its own (agFee()).
+const salesMo=()=>{const p=slP();return p&&p!=='agency'?SALES[p].mo:0;};
+const salesLv=id=>SALES[id]&&SALES[id].lv||SALES_LV;
+const salesCanHire=id=>lvl()>=salesLv(id)&&(id!=='agency'||agOpen());
 // How often offers come in: the engineer brings more, half as many again while a meeting's glow lasts.
 function salesSpawn(){const p=slP();if(p==='eng')return 1.4*(S.conf&&S.conf.until>S.day?1.5:1);if(p==='shark')return 1.2;return 1;}
 // What the salesperson does to the offers that just came in (from index n0): who brought them, which they drop,
-// and how the shark dresses them up.
-function salesShape(n0){const p=slP();if(!p)return;for(let i=S.offers.length-1;i>=n0;i--){const o=S.offers[i],T=BIZ_T[o.type];if(!T||o.ref)continue;
+// and how the shark dresses them up. Who calls while the agency is at the desk is nobody's until it is signed.
+function salesShape(n0){const p=slP();if(!p||p==='agency')return;for(let i=S.offers.length-1;i>=n0;i--){const o=S.offers[i],T=BIZ_T[o.type];if(!T||o.ref)continue;
   if(p==='eng'&&salesBig(o))continue;
   if(p==='shark'&&SALES_NERDS.includes(o.type)){S.offers.splice(i,1);continue;}
   o.by=p;
@@ -79,4 +83,4 @@ function salesOverride(o){if(slP()!=='ceo'||!o||!bHas(o)||offerCut(o)||BIZ_T[o.t
 // Saves: who is at the desk, the VP on the way, the CEO's calendar; who brought each offer and signed each customer.
 function salesFix(s){const L=s.sales&&typeof s.sales==='object'&&!Array.isArray(s.sales)?s.sales:{},n=v=>Number.isInteger(v)&&v>=0&&v<1e7?v:null;
   s.sales={p:own(SALES,L.p)?L.p:null,hired:n(L.hired)||0,vp:L.p==='ceo'?n(L.vp):null,golf:n(L.golf),say:n(L.say)};
-  for(const x of [...s.biz,...s.offers])if(x.by!==undefined&&!own(SALES,x.by))delete x.by;slAutoFix(s);}
+  for(const x of [...s.biz,...s.offers])if(x.by!==undefined&&!own(SALES,x.by))delete x.by;slAutoFix(s);agFix(s);}

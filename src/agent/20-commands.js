@@ -11,7 +11,7 @@
    unless it was open; undefined: the sheet itself is the answer); watch (extra fingerprint paths, #name
    filled from args); quote (the dry run, priced with the game's own helpers); doc. */
 const apiOptxNow=()=>({size:S.optx.size,mode:S.optx.mode,budget:S.optx.bud||'no limit',paybackMonths:S.optx.pay});
-const apiDeskNow=()=>{const a=S.slAuto||{};return {signs:!!a.on,renews:!!a.ren,min:a.min,max:a.max,declinesUnservable:!!a.cant,notKinds:a.no||[]};};
+const apiDeskNow=()=>{const a=S.slAuto||{};return {signs:!!a.on,renews:!!a.ren,min:a.min,max:a.max,declinesUnservable:!!a.cant,notKinds:a.no||[],...(agOn()?{brief:S.ag.br,region:agReg(),yourCustomersToo:S.ag.own,keepBack:S.cm.hold}:{})};};
 const API_CMD={
 /* ---------- multiplayer gameplay: deals with other players (a joined save; requests are signed and sent) ---------- */
  fpReq:{args:[['key','string'],['deal','string'],['via','string',false],['at','string',false],['mbps','integer',false],['term','integer',false],['share','integer',false],['nodes','integer',false]],watch:['fed.deals'],doc:'Ask a player network (its key, from state fedn.nets[].k) for a deal on its published terms: deal peering (via ix or pni, at a city), transit (at a city where you both have POPs, mbps the commit), pni (at, mbps a port size it sells), port (on the exchange it runs, at its city), swap (at "cityA|cityB", a route of your links where it has POPs at both ends), wave (at "cityA|cityB", a route on its wave card, mbps the size: 100000, 400000, 800000 or 1600000; you need POPs and routers for that size at both ends), cofound (invite it to co-found the exchange you run at at: share in per mille, 100, 200, 250, 333 or 500, term 90, 180 or 365 days; it pays that share of founding and of the fabric, gets a port and earns that share of member fees), edge (Hyperscaler only: nodes edge nodes, 1 up to its cap, in a city its edge card lists, where you launched; the users behind it there get their static quarter served in its network), onramp (not a Hyperscaler: a private port of mbps into a Hyperscaler\'s region at at, a city where you have a POP; your onramp customers ending there pay 25% more). A Hyperscaler never sells transit and declines every transit request. What its conditions still miss comes back as a notice; with automatic acceptance the deal runs at once.'},
@@ -371,7 +371,7 @@ const API_CMD={
  decline:{args:[['id','entityId']],
   doc:'Throw an offer away.'},
  salesHire:{args:[['id','salesPersona']],sheet:true,
-  doc:'Put one salesperson at the sales desk: eng (engineer turned salesdroid: books every NOG at the usual ticket price, more small and mid deals, never the giants or what pays more than the limit you set with salesMax, customers stay longer), shark (bigger deals at higher prices plus a month of commission, oversells promises, no nerdy customers, peering desks want more traffic) or ceo (free, signs huge discounted deals on the golf course, sometimes signs what you declined, cannot be fired). One at a time; from customer level 2.'},
+  doc:'Put one salesperson at the sales desk: eng (engineer turned salesdroid: books every NOG at the usual ticket price, more small and mid deals, never the giants or what pays more than the limit you set with salesMax, customers stay longer), shark (bigger deals at higher prices plus a month of commission, oversells promises, no nerdy customers, peering desks want more traffic) or ceo (free, signs huge discounted deals on the golf course, sometimes signs what you declined, cannot be fired) or agency (from customer level 10: signs any size that fits, settles haggles halfway, finds deals by the brief set with salesBrief, and keeps 10% of what its customers pay, at least $1M a month). One at a time; from customer level 2.'},
  salesFire:{args:[],now:()=>({salesperson:slP()||null}),confirm:'double',
   doc:'Let the salesperson go (not the CEO: ask the board for a VP of Sales instead).'},
  salesVp:{args:[],now:()=>({vpDay:S.sales&&S.sales.vp||null}),
@@ -386,6 +386,14 @@ const API_CMD={
   doc:'With someone at the sales desk: switch one kind of deal (a BIZ_T key, e.g. dia, l2vpn, game) off or back on for the desk. A kind that is off is left to you: the desk neither signs nor declines those offers. slAuto.no lists the kinds that are off.'},
  salesRen:{args:[],watch:['slAuto'],now:()=>apiDeskNow(),
   doc:'Switch whether the sales desk answers renewal haggles for you, 3 days after each opens (only while someone runs sales). The engineer gives business customers their discount and keeps nerdy ones at the market price; the shark holds the old price (sometimes with a new promise, billing a month of the saving) but some walk; the CEO gives 10% more off for a double term, says yes, or picks a fight and loses them.'},
+ salesBrief:{args:[['b','salesBrief']],watch:['ag'],now:()=>apiDeskNow(),
+  doc:'Only with the agency: what it looks for from now on. empty (circuits on your emptiest links), giant (AI WANs between campuses, one every 90 days at most), lat (circuits for traders on routes that are fast enough today), region (customers in one region, set with salesReg) or stay (customers who sign for five years).'},
+ salesReg:{args:[['r','region']],watch:['ag'],now:()=>apiDeskNow(),
+  doc:'Only with the agency: the region of the region brief.'},
+ salesOwn:{args:[],watch:['ag'],now:()=>apiDeskNow(),
+  doc:'Only with the agency: switch whether it also signs the customers who call you and answers your own customers\' haggles (they become its customers, 10% of what they pay), or leaves both to you.'},
+ salesHold:{args:[],watch:['cm'],now:()=>apiDeskNow(),
+  doc:'Only with the agency: step the share of every link it keeps free for your own traffic: 0, 10, 25 or 50%. It is the capacity market\'s setting (mktHold).'},
  salesMin:{args:[],watch:['slAuto'],now:()=>apiDeskNow(),
   doc:'Step the minimum monthly value under which the sales desk declines offers: never, 2k, 5k, 10k, 25k, 50k. With the CEO, about one decline in three is signed anyway.'},
  salesMax:{args:[],watch:['slAuto'],now:()=>apiDeskNow(),
@@ -956,7 +964,7 @@ const API_VIEW={
  caiGo:{args:[['k','caiKind'],['id','string']],doc:'Close CapAIcity and show one forecast row: the link, or the city where the port or routers are.'},
  pstOpen:{args:[],doc:'Open the pie staff sheet: the specialists to hire, or yours, their log and the launch and landing rights orders they run.'},
  optxOpen:{args:[],doc:'Open the optical engineering sheet: the team, how it builds, the routes it proposes, its log and the optical orders it runs.'},
- salesOpen:{args:[],doc:'Open the sales desk sheet: the three kinds of salesperson, who is at the desk and what they cost.'},
+ salesOpen:{args:[],doc:'Open the sales desk sheet: the three kinds of salesperson and the agency, who is at the desk and what they cost.'},
  opsCity:{args:[['v','cityId',false]],doc:'Show one POP\'s standing-order exceptions in the Ops sheet.'},
  utilities:{args:[['city','cityId',false]],doc:'Open the utilities sheet: the redundancy kit, LAG splits, POP standards and caches, for one city or the whole network.'},
  pmOpen:{args:[['f','pmFilter',false]],doc:'Open the peering manager: every network you peer with or could, by traffic over transit, exchanges worth joining, and the bulk peering buttons (route servers, every eligible peer, PNIs with everyone).'},

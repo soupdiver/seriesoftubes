@@ -56,10 +56,11 @@ const CL_ODD_GAP=60,CL_HAG_MAX=3,CL_MONTHS=24;
 function clNote(k,why){const C=S.cl||(S.cl={odd:-1e9,mo:[]}),c=cal(S.day),m=c.y*12+c.m;let e=C.mo[C.mo.length-1];
   if(!e||e.m!==m){e={m,won:0,ren:0,grew:0,hag:0,lost:{}};C.mo.push(e);if(C.mo.length>CL_MONTHS)C.mo.shift();}
   if(k==='lost')e.lost[why]=(e.lost[why]||0)+1;else e[k]=(e[k]||0)+1;}
-// A new customer: its first term and the market it signed in.
-function clSign(b){if(!clOn(b))return b;b.mk=b.mk>0?b.mk:mkt();b.te=clTerm(b,S.day);clNote('won');return b;}
+// A new customer: its first term (m months when the offer says so) and the market it signed in.
+function clSign(b,m){if(!clOn(b))return b;b.mk=b.mk>0?b.mk:mkt();b.te=m?S.day+Math.round(m*365/12):clTerm(b,S.day);clNote('won');return b;}
 // Whole dollars per Gbps, but cents for a transit customer (Wholesale), whose price is a few dollars.
-function clRenew(b,rate){b.rate=Math.max(0,b.type==='tcust'?txC(rate):Math.round(rate));b.mk=mkt();delete b.hag;delete b.hr;b.te=clTerm(b,b.te);txPortRefit(b);}
+// The agency's customer (38-sales-agency.js) is yours again when its term ends without the agency.
+function clRenew(b,rate){b.rate=Math.max(0,b.type==='tcust'?txC(rate):Math.round(rate));b.mk=mkt();delete b.hag;delete b.hr;if(!agOn())delete b.ag;b.te=clTerm(b,b.te);txPortRefit(b);}
 // A transit customer that leaves gets no cool-down (Wholesale): its mood and your service decide when it comes back.
 function clGone(b,why){S.biz=S.biz.filter(x=>x!==b);clNote('lost',why);rvLeave(b);}
 const clWhere=b=>bCities(b).map(c=>CITY[c].name).join(' ⇄ ');
@@ -140,10 +141,10 @@ function clDay(d){if(!S.cl)S.cl={odd:-1e9,mo:[]};rvRenew(d);// Rival ISPs court 
     const g=clR(b,'grow');if((b.mood>=80&&g<0.3)||(b.mood>=60&&g<0.12)){if(clGrow(b)){clRenew(b,clFair(b));clNote('grew');out.grew++;out.ok.push(tr('lifecycle.renewed_and_grew',{name:esc(b.name),city:esc(clWhere(b)),bw:fmtG(b.bw)}));continue;}}
     clRenew(b,clFair(b));clNote('ren');out.ren++;}
   clNews(out);clReferral(d);}
-// What the day says: haggles one by one (they want an answer), the rest in a few lines so a big network is not a wall of toasts.
+// What the day says: haggles one by one (they want an answer, unless the agency gives it), the rest in a few lines so a big network is not a wall of toasts.
 function clNews(out){
   for(const b of out.hag){const was=bizMo(b),now=BIZ_T[b.type].fiber?b.hag.rate:b.bw*b.hag.rate;
-    toast(tr('lifecycle.haggle',{name:esc(b.name),city:esc(clWhere(b)),price:fmt$(now),p:pct(1-now/Math.max(1,was)),n:b.hag.until-S.day}),'',[{l:tr('common.deals'),act:'leftTab',args:{t:'deals'}}],{a:'cust',v:b.id});}
+    (slRenQuiet(b)?logNote:toast)(tr('lifecycle.haggle',{name:esc(b.name),city:esc(clWhere(b)),price:fmt$(now),p:pct(1-now/Math.max(1,was)),n:b.hag.until-S.day}),'',[{l:tr('common.deals'),act:'leftTab',args:{t:'deals'}}],{a:'cust',v:b.id});}
   const few=(list,kind)=>{for(const t of list.slice(0,3))toast(t,kind);if(list.length>3)toast(trn('lifecycle.n_more',list.length-3),kind);};
   few(out.ok,'good');few(out.lost,'');
   if(out.ren)toast(trn('lifecycle.n_renewed',out.ren,{p:mktTxt()}),'');}
@@ -163,7 +164,7 @@ function mktPrice(from){const m=mkt();for(let i=from;i<S.offers.length;i++){cons
 // Meeting halfway: between what the customer pays now and what they ask, the two prices the Deals row shows (#293).
 const clMid=b=>b.type==='tcust'?txC((b.rate+b.hag.rate)/2):Math.round((b.rate+b.hag.rate)/2);
 const clBill=(b,rate)=>BIZ_T[b.type].fiber?rate:b.bw*rate;
-const clHags=()=>S?S.biz.reduce((a,b)=>a+(b.hag?1:0),0):0;
+const clHags=()=>S?S.biz.reduce((a,b)=>a+(b.hag&&!slRenQuiet(b)?1:0),0):0;
 /* What is at stake in a renewal (#292): how much traffic they book and get, the price per Gbps now and asked, and the
    path terms they signed for (latency, diverse, no subsea), each ticked as it stands today. Two short lines for a phone. */
 function clRenInfo(b){const T=BIZ_T[b.type],tick=v=>`<b style="color:${v?'var(--eye)':'var(--bad)'}">${v?'✓':'✗'}</b> `,top=[],rq=[];

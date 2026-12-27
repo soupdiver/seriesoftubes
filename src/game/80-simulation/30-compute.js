@@ -308,13 +308,15 @@ function computeMoney(R2,PX=null){
   if(S.pie&&S.mode!=='sandbox')C.pie=pieMo();
   V.eyeballs=0;V.business=0;V.ix=0;
   C.wholesale=0;C.levy=0;const lev=scnRule('levy'),ac=realEco();if(ac)C.access=0;for(const c in S.pops){const sf=sfOf(R2,c)*(R2.bbF[c]??1)*rvBbSf(c),v=R2.cityEye[c]*sf*EYE_RATE*arpuOf(c)*rvBbArpu(c);V.eyeballs+=v;if(CITY[c].au){if(lev)C.levy+=v*AU_LEVY;else C.wholesale+=v*(ac?accessCut(c):AU_WHOLESALE);}else if(ac)C.access+=v*accessCut(c);}
-  const ids=linkIds();for(const b of S.biz){if(capPend(b)||BIZ_T[b.type].orbit)continue;const sf=BIZ_T[b.type].fiber?(fiberOk(b,ids)&&!cutOff(R2,b)?1:0):BIZ_T[b.type].l2?clamp((R2.l2[b.id]||0)/b.bw,0,1):BIZ_T[b.type].cloud?hsTenQ(R2,b):sfBiz(R2,b.city)*(R2.tgtF[b.id]??1);V.business+=b.bw*b.rate*Math.min(1,sf/0.95)+(b.pt?txPortMo(b):0);}
+  const ids=linkIds();let ag=0;for(const b of S.biz){if(capPend(b)||BIZ_T[b.type].orbit)continue;const sf=BIZ_T[b.type].fiber?(fiberOk(b,ids)&&!cutOff(R2,b)?1:0):BIZ_T[b.type].l2?clamp((R2.l2[b.id]||0)/b.bw,0,1):BIZ_T[b.type].cloud?hsTenQ(R2,b):sfBiz(R2,b.city)*(R2.tgtF[b.id]??1);const v=b.bw*b.rate*Math.min(1,sf/0.95)+(b.pt?txPortMo(b):0);V.business+=v;if(b.ag)ag+=v;}
   if(txOn())V.ix=myIxIncome();else for(const c in S.myIx)V.ix+=S.myIx[c].members.length*MYIX_FEE;
   // Wholesale: fees your PNIs earn, and a PearingDB listing (49-paid-peering.js).
   V.pf=txPfMo();C.pdb=txPdbMo();
   // A charter's own users and sites (37-content-core.js).
   for(const f of CX_MONEY)f(R2,V,C);
-  if(PX)pieMoney(PX,R2,V);
+  if(PX)ag+=pieMoney(PX,R2,V);
+  // The sales agency's share of what its customers paid (38-sales-agency.js).
+  const fee=agFee(ag);if(fee)C.agency=fee;
   // The UK grant for Pitcairn, its satellite tier once orbit is known; the Rural Digital Pie Fund (99-pie-subsidies.js).
   {const on=grantOn(R2),sky=!on&&!!PX&&grantSky(R2);V.grant=on?GRANT_MO:sky?GRANT_SKY_MO:0;if(PX)V.gov=pieGovMo();if(PX)R2.pie.gov={rdf:V.gov||0,sky:sky?GRANT_SKY_MO:0};}
   C.revshare=(S.loans||[]).reduce((a,l)=>a+(BANKS[l.bank].equity||l.bal>0?l.share||0:0),0)*(V.eyeballs+V.business+V.ix+V.pf+(V.orbit||0));

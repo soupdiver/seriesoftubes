@@ -108,11 +108,12 @@ function pieFast(X,fastSP,A,B,b,wLat){const Ai=CIDX[A],Bi=CIDX[B],nb=X.bh.length
   if(w.path.some(e=>e.sky)){X.l2o[b.id]=1;X.l2p[b.id]={w,A,B};}
   return [{...w,share:1}];}
 // After routing: what orbit earns (terminals, a premium on circuits riding the sky, patchy-sky customers) and what each dish carries.
-function pieMoney(X,R2,V){let rev=0;const sf={},flows=[];
+// Returns what the sales agency's customers paid of it.
+function pieMoney(X,R2,V){let rev=0,ag=0;const sf={},flows=[];
   for(const b of S.biz){const T=BIZ_T[b.type];
-    if(T.orbit){const a=X.term[b.id]||0,gx=X.gx[b.id],s=!(b.bw>0)?0:gx?gx.reduce((t,[c,g])=>t+g*sfOf(R2,c),0)/b.bw:a/b.bw*(X.gs[b.id]?sfOf(R2,X.gs[b.id]):0),v=b.bw*b.rate*Math.min(1,s/0.95);sf[b.id]=s;rev+=v;
+    if(T.orbit){const a=X.term[b.id]||0,gx=X.gx[b.id],s=!(b.bw>0)?0:gx?gx.reduce((t,[c,g])=>t+g*sfOf(R2,c),0)/b.bw:a/b.bw*(X.gs[b.id]?sfOf(R2,X.gs[b.id]):0),v=b.bw*b.rate*Math.min(1,s/0.95);sf[b.id]=s;rev+=v;if(b.ag)ag+=v;
       flows.push({k:'t',id:b.id,type:b.type,city:b.city,dish:X.gs[b.id]||null,g:s*b.bw,rev:v});}
-    else if(X.l2o[b.id]&&T.l2){const g=R2.l2[b.id]||0,v=b.bw*b.rate*PIE_LAT_PREM*clamp(g/b.bw,0,1);rev+=v;flows.push(pieCircuit(X,b,g,v,R2.l2lat[b.id]));}}
+    else if(X.l2o[b.id]&&T.l2){const g=R2.l2[b.id]||0,v=b.bw*b.rate*PIE_LAT_PREM*clamp(g/b.bw,0,1);rev+=v;if(b.ag)ag+=v;flows.push(pieCircuit(X,b,g,v,R2.l2lat[b.id]));}}
   // A dish's use: its terminals (what they took from d.left, not the backhaul booked there), then what crossed its edges.
   const used={},term={},bhG={};for(const d of X.ds){const t=d.g-d.left-(X.res[d.city]||0);used[d.city]=t;term[d.city]=t;}for(const e of X.up)used[e.sky.city]+=e.ld||0;
   const bh=[];for(const e of X.bh){const g=e.ld||0,b=e.bh;used[e.a]+=g;used[e.b]+=g;bhG[e.a]=(bhG[e.a]||0)+g;bhG[e.b]=(bhG[e.b]||0)+g;
@@ -121,10 +122,10 @@ function pieMoney(X,R2,V){let rev=0;const sf={},flows=[];
   // Patchy-sky customers (99-pie-patchy.js): a revenue line before a crust carries anything, handed over as it does.
   const patchy=piePatchy(X.ds);rev+=patchy.mo;
   // The billing database is down (the Founder's antics, 99-pie-jitters.js): the sky carries on, nobody is invoiced.
-  const billOff=pieBillOff()?rev:0;if(billOff)rev=0;
+  const billOff=pieBillOff()?rev:0;if(billOff)rev=ag=0;
   V.orbit=rev;R2.pie={rev,billOff,patchy,sf,gs:X.gs,gx:X.gx,isl:X.isl,used,term:X.gsBw,hubs:X.hubs,sky:X.up.length,flows,bh,...pieLoads(X,flows,used,term,bhG)};
   // For the lazy fiber comparison (pieFiberMs): the graph of this compute, kept out of JSON.
-  Object.defineProperty(R2.pie,'_x',{value:{adj:X.adj,fm:{}}});}
+  Object.defineProperty(R2.pie,'_x',{value:{adj:X.adj,fm:{}}});return ag;}
 // A sky circuit for the Traffic tab and the traceroute: entry and exit, the dishes it lands at, and each hop through space.
 // Hops in order from A: 'f' fiber to a city, 'up' to the crust at a dish, 'las' across space, 'down' at a dish; ms one way.
 function pieCircuit(X,b,g,v,ms){const {w,A,B}=X.l2p[b.id],path=w.path.slice().reverse(),ni=w.ni.slice().reverse(),hops=[],via=[];let cr=null;

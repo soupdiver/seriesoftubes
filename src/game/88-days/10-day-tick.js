@@ -18,7 +18,7 @@ const dayAsk=y=>!!y&&(!!y.trial||!!y.dark||!!y.metro);
 const dayAnswer=y=>y.metro?qlMetroTrial(y):y.dark?opsDarkTrial(y):offerTrial(y.trial,y.hx);
 // The same trial overtaken by an action (a customer gone shifts S.biz, so hx no longer points at the right ones):
 // its checks, the customer and who is happy, made again on the game as it is now.
-const dayAgain=y=>{if(y.metro)return qlMetroTrial(qlAsk(y.metro));if(y.dark)return opsDarkAgain(y);const o=y.o;if(!o||!S.offers.includes(o))return null;const b=offerTrialOf(o);return b?offerTrial(b,offerHealthy(b)):null;};
+const dayAgain=y=>{if(y.metro)return qlMetroTrial(qlAsk(y.metro));if(y.dark)return opsDarkAgain(y);const o=y.o;if(!o||!(y.found||S.offers.includes(o)))return null;const b=offerTrialOf(o);return b?offerTrial(b,offerHealthy(b)):null;};
 function dayGo(g,step=dayStep){let v;for(let s=step(g);!s.done;s=step(g,v)){v=undefined;const y=s.value;if(y===DAY_REST)continue;if(dayAsk(y))v=dayAnswer(y);else compute();}}
 function dayTick(){dayGo(dayRun());}
 // dayPre(): the world's morning all at once; dayPreRun() the same with a place or two to let a frame through.
@@ -121,7 +121,7 @@ function* dayPost(d){
   // Under Autarky an offer joining a city nothing can link to never comes, whoever made it (#553).
   S.offers=S.offers.filter(o=>o.exp>d);islePrune();
   catDo('deals',()=>cmDay(d));
-  catDo('deals',()=>{if(S.offers.filter(o=>!govOffer(o)&&o.type!=='tcust').length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();islePrune();mktPrice(n0);salesShape(n0);}});
+  catDo('deals',()=>{if(S.offers.filter(o=>!govOffer(o)&&o.type!=='tcust'&&!o.ag).length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();islePrune();mktPrice(n0);salesShape(n0);}});
   cutOffersDrop(had);
   // Rival ISPs: bids on the day's offers, deals lost to them, their stunts (38-rival-isps.js)
   catDo('deals',()=>rvDay(d));
@@ -164,6 +164,8 @@ function* dayPost(d){
   {const c=cal(d);if(c.m===0&&c.d===1&&[2,3,5].includes(c.y))track('game_year_'+c.y,true);}
   if(d%10===0)save();
 }
+// What a kind of customer pays per Gbps at the start's market: a circuit by its distance, less in Australia for the rest.
+const offerRate=(t,a,b)=>{const T=BIZ_T[t];return T.l2?Math.round((150+kmBetween(a,b)*0.08)*T.km*(T.lat?latPay():1)):CITY[a].au?Math.round(T.rate*AU_ARPU):T.rate;};
 function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells cloud bundles, nothing else (37-hyper.js)
   const mine=spMine(Object.keys(S.pops).filter(bizCity)),lv=lvl();
   const types=['dia','dia','game','host'];if(mine.length>=2)types.push('l2vpn','l2vpn');if(S.day>60)types.push('scrub');
@@ -200,8 +202,7 @@ function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells clou
   if(t==='isp'&&dense.length&&Math.random()<0.5)city=pick(dense);
   if(t==='hft'){const fin=['nyc','chi','lon','fra','tok','sin','hkg','ams','ash'],mf=mine.filter(c=>fin.includes(c));city=mf.length?pick(mf):pick(mine);city2=pick(fin.filter(c=>c!==city));}
   if(T.strict){const h=S.ql.h.filter(c=>mine.includes(c));if(h.length<2)return;city=pick(h);city2=pick(h.filter(c=>c!==city));if(!isFinite(qlFloor(city,city2)))return;}
-  let rate=T.l2?Math.round((150+kmBetween(city,city2)*0.08)*T.km*(T.lat?latPay():1)):T.rate;
-  if(CITY[city].au&&!T.l2&&!T.fiber&&!T.event){rate=Math.round(rate*AU_ARPU);bw=Math.min(bw,pick(T.opts.slice(0,2)));}
+  const rate=offerRate(t,city,city2);if(CITY[city].au&&!T.l2)bw=Math.min(bw,pick(T.opts.slice(0,2)));
   if(T.div&&!reqCan('diverse',{city,city2}))return;
   const reqs=T.div?['diverse']:T.lat?['lat']:T.must?[T.must]:[];if((t==='hyper'||t==='ai'||t==='gpu')&&Math.random()<0.4)reqs.push('metro');const pool=Object.keys(REQS).filter(k=>!reqs.includes(k)&&!REQS[k].only&&(!REQS[k].l2||T.l2)&&(!REQS[k].ip||!T.l2)&&reqCan(k,{city,city2}));
   if(Math.random()<(T.lv>=3?0.65:0.3))reqs.push(pick(pool));

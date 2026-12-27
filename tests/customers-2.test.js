@@ -676,6 +676,17 @@ test('orbit offers without a salesperson are what they were: nobody\'s, list pri
   assert.ok(o.every(x => x.by === null && x.rate === x.list && !x.reqs.length));
   assert.deepEqual(errors, []);
 });
+
+test('the sales agency signs orbit offers as they come, for its tenth of what they pay', t => {
+  const { ev, errors } = sky(t, 'agency');
+  assert.ok(spawn(ev, 50).every(x => x.by === null && x.rate === x.list), 'nobody\'s before they are signed');
+  ev("for(let i=0;i<50&&!S.biz.length;i++){S.offers=[];pieSpawn(pick(pieOfferTypes()));S.day++;slAutoDay(S.day);}S.offers=[];compute()");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.biz.map(b=>[!!BIZ_T[b.type].orbit,b.ag]))')), [[true, true]]);
+  ev('S.biz[0].rate=1e7;compute()');
+  const cost = ev('R.cost.agency'), bill = ev('bizMo(S.biz[0])');
+  assert.ok(cost > 1e6 && cost <= bill / 10 + 1, `${cost} of ${bill}`);
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── sales-desk ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -849,6 +860,246 @@ test('saves remember the switch, and an old save has it off', () => {
   assert.equal(JSON.parse(ev(`JSON.stringify(sanitize(JSON.parse(${JSON.stringify(JSON.stringify(s))})).slAuto)`)).ren, true);
   s.slAuto.ren = 'yes please'; assert.equal(JSON.parse(ev(`JSON.stringify(sanitize(JSON.parse(${JSON.stringify(JSON.stringify(s))})).slAuto)`)).ren, undefined);
   delete s.slAuto.ren; assert.equal(JSON.parse(ev(`JSON.stringify(sanitize(JSON.parse(${JSON.stringify(JSON.stringify(s))})).slAuto)`)).ren, undefined);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── sales-agency ──────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// The sales agency (38-sales-agency.js): it signs any size, settles haggles halfway without a word, finds deals by its
+// brief, and is paid by the customers it found, signed or kept. Its rolls are hashes of the day, so a year of them is
+// the same year in every run.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load, seed } = require('./harness');
+const { lit } = require('../scripts/lib/js-literal');
+
+// Five well-connected cities at customer level 10, nothing breaking: 6.4T from Frankfurt to each of the others.
+const BASE = "ACT.start({});S.cash=1e9;for(const g of GOALS)S.done[g.id]=0;S.lvl=10;S.nextFail=S.nextEvent=1e9;UI.speed=0;S.rules=makeRules('freeze');S.offers=[];S.biz=[];" +
+  "for(const c of ['ams','lon','nyc','par'])ACT.buildPop({city:c});for(const c in S.pops)Object.assign(S.pops[c],{rgen:RG.length-1,routers:4});ACT.buyTransit({city:'fra',net:'lvl',tier:3});" +
+  "S.links=[['ams',360],['lon',640],['par',450],['nyc',6200]].map(([b,km])=>({id:'f'+b,a:'fra',b,kind:'wave',tier:5,km,sub:b==='nyc'||b==='lon',cut:0,mo:1}));compute()";
+function game(who = 'agency') {
+  const h = load();
+  h.ev(BASE);
+  if (who) h.ev(`ACT.salesHire({id:'${who}'});closeModal()`);
+  return h;
+}
+const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
+const offer = (ev, id, extra = {}) => ev(`S.offers.push(${lit({ id, city: 'fra', name: id, type: 'dia', bw: 1, rate: 6000, reqs: [], exp: 1e6, ...extra })})`);
+const cust = (ev, id, extra = {}) => ev(`S.biz.push(${lit({ id, city: 'fra', city2: null, name: id, type: 'dia', bw: 5, rate: 1000, reqs: [], mood: 90, since: 0, te: 900, mk: 1, ...extra })})`);
+const hag = { te: 27, hag: { rate: 700, until: 27 } };
+const biz = (ev, id, f) => ev(`(S.biz.find(b=>b.id==='${id}')||{}).${f}`);
+// Days d0 to d1 at the desk alone, the finds taken off the table each day: what it found, with the day.
+const finds = (ev, d0, d1, set = '') => J(ev, `(()=>{S.slAuto.on=false;${set};const out=[];for(let d=${d0};d<${d1};d++){S.day=d;slAutoDay(d);for(const o of S.offers.filter(o=>o.ag))out.push({d,...o});S.offers=[];}return out;})()`);
+
+test('the agency: from customer level 10, a month paid up front, both switches on; saves keep it and repair junk', () => {
+  const { ev, errors } = game(null);
+  const old = ev('delete S.ag;JSON.stringify(S)');
+  ev(`S=migrate(JSON.parse(${lit(old)}))`);
+  assert.deepEqual(J(ev, 'S.ag'), J(ev, 'agNew()'), 'a save from before has no agency');
+  ev("S.lvl=9;ACT.salesHire({id:'agency'})");
+  assert.equal(ev('slP()'), null, 'not at level 9');
+  ev('S.lvl=10');
+  const cash = ev('S.cash'); ev("ACT.salesHire({id:'agency'});closeModal()");
+  assert.deepEqual([ev('slP()'), cash - ev('S.cash'), ev('S.slAuto.on&&S.slAuto.ren')], ['agency', ev('AG_MIN'), true]);
+  ev("ACT.salesBrief({b:'region'});ACT.salesReg({r:'AS'});ACT.salesOwn();ACT.salesBrief({b:'nonsense'});closeModal()");
+  offer(ev, 'found', { ag: true, joke: 'tall' }); cust(ev, 'hers', { ag: true });
+  ev('S=migrate(JSON.parse(JSON.stringify(S)))');
+  assert.deepEqual(J(ev, '[S.ag.br,S.ag.reg,S.ag.own,S.biz[0].ag,S.offers[0].ag,S.offers[0].joke]'), ['region', 'AS', false, true, true, 'tall']);
+  ev("S.ag={br:'x',reg:3,own:1,big:1e9,no:{'fra|dia':1e9,'<b>':S.day+5,'ams|fra':S.day+5},jokes:[4],last:[null,{t:'x'}],why:'x'};S.biz[0].ag='yes';S.offers[0].joke='x';S.offers[0].term=7;S=migrate(S)");
+  assert.deepEqual(J(ev, '[S.ag.br,S.ag.reg,S.ag.big,Object.keys(S.ag.no),S.ag.jokes,S.ag.last,S.ag.why,S.biz[0],S.offers[0]].map(x=>x&&x.id?[x.ag,x.joke,x.term]:x)'),
+    ['empty', null, 90, ['ams|fra'], {}, [], null, [null, null, null], [true, null, null]]);
+  // A Hyperscaler and a game without a clock do not have it.
+  assert.deepEqual(J(ev, "[agOpen(),(S.charter='hyper',agOpen()),(delete S.charter,S.rules.clock=false,agOpen())]"), [true, false, false]);
+  assert.deepEqual(errors, []);
+});
+
+test('whoever did the work owns the customer: found, signed or kept by the agency, until its contract ends without it', () => {
+  const { ev, errors } = game();
+  // Signed by hand: a caller stays yours, a found deal is the agency's. Signed by the agency: its own.
+  offer(ev, 'byHand'); offer(ev, 'foundByHand', { ag: true, term: 36 }); ev("ACT.accept({id:'byHand'});ACT.accept({id:'foundByHand'})");
+  offer(ev, 'signed'); ev('for(let d=0;d<4;d++){S.day=d;slAutoDay(d);}S.day=0');
+  assert.deepEqual(['byHand', 'foundByHand', 'signed'].map(id => !!biz(ev, id, 'ag')), [false, true, true]);
+  assert.equal(biz(ev, 'foundByHand', 'te') - ev('S.day'), 1095, 'a found deal can bring its own term');
+  // Haggles: the agency's answer makes yours its own, your answer changes nothing.
+  ev('S.day=0');
+  cust(ev, 'kept', hag); cust(ev, 'mine', hag); cust(ev, 'theirs', { ...hag, ag: true });
+  ev("ACT.renewMeet({id:'mine'});ACT.renewMatch({id:'theirs'});slRenDay(0)");
+  assert.deepEqual(['kept', 'mine', 'theirs'].map(id => !!biz(ev, id, 'ag')), [true, false, true]);
+  assert.equal(biz(ev, 'kept', 'rate'), 850, 'halfway');
+  // With "look after my customers too" off, callers and your haggles are yours; its own customers are not.
+  ev('ACT.salesOwn();closeModal();S.offers=[]');
+  offer(ev, 'caller'); offer(ev, 'small', { rate: 100 }); cust(ev, 'mine2', hag); cust(ev, 'theirs2', { ...hag, ag: true });
+  ev('S.slAuto.min=2000;slAutoDay(0);slRenDay(0)');
+  assert.deepEqual(J(ev, 'S.offers.map(o=>[o.id,!!o.ag])'), [['caller', false]], 'left to you, but what pays under your minimum is still declined');
+  assert.deepEqual([!!biz(ev, 'mine2', 'hag'), !!biz(ev, 'theirs2', 'hag')], [true, false]);
+  // A quiet renewal changes nothing while the agency is there, and ends its share once it is gone.
+  const quiet = () => ev("for(const id of ['byHand','signed'])clRenew(S.biz.find(b=>b.id===id),1000)");
+  quiet(); assert.deepEqual(['byHand', 'signed'].map(id => !!biz(ev, id, 'ag')), [false, true]);
+  offer(ev, 'waiting', { ag: true });
+  ev('ACT.salesFire();ACT.salesFire();closeModal()');
+  assert.deepEqual([ev('slP()'), ev("S.offers.some(o=>o.id==='waiting')"), biz(ev, 'signed', 'ag')], [null, false, true], 'what it found goes with it, its customers stay its own');
+  quiet(); assert.equal(biz(ev, 'signed', 'ag'), undefined);
+  assert.deepEqual(errors, []);
+});
+
+test('it keeps a tenth of what its customers really pay, at least the minimum while it is there', () => {
+  const { ev, errors } = game();
+  const cost = () => ev('compute(),R.cost.agency');
+  cust(ev, 'mine', { bw: 1000, rate: 5000 });
+  assert.equal(cost(), 1e6, 'nothing of its own yet: the minimum');
+  cust(ev, 'big', { type: 'l2vpn', city2: 'ams', bw: 1000, rate: 30000, ag: true });
+  assert.equal(cost(), 3e6, 'the higher of the two, not both');
+  assert.ok(Math.abs(ev('agBook().share') - 30 / 35) < 1e-9);
+  // Half of the circuit gets through: half of the bill, and half of the share.
+  ev("S.links.find(l=>l.id==='fams').tier=2"); const part = cost(), paid = ev("30e6*Math.min(1,bizSf(S.biz.find(b=>b.id==='big'))/0.95)");
+  assert.ok(paid < 20e6 && Math.abs(part - Math.max(1e6, paid / 10)) < 1, `${part} of ${paid}`);
+  ev("S.links.find(l=>l.id==='fams').tier=5;ACT.salesFire();ACT.salesFire();closeModal()");
+  assert.equal(cost(), 3e6, 'after it is gone, the tenth stays');
+  ev("S.biz.find(b=>b.id==='big').rate=100"); assert.equal(cost(), 1e4, 'and the minimum does not');
+  ev("S.biz=S.biz.filter(b=>b.id!=='big')"); assert.equal(cost(), undefined, 'a game without an agency has no such line');
+  // An event pays once: the tenth goes when it does, and nothing on a penalty.
+  const ends = (srv) => { ev(`S.cash=0;S.biz=[{id:'e',city:'fra',name:'e',type:'event',bw:1,rate:0,fee:50000,start:1,dur:1,srv:${srv},srvDays:1,ag:true,reqs:[]}];eventTick(S.biz[0],2)`); return ev('S.cash'); };
+  assert.deepEqual([ends(1), ends(0)], [45000, -10000]);
+  assert.deepEqual(errors, []);
+});
+
+test('it signs any size that fits, and leaves tenders and capacity you still have to build to you', () => {
+  const { ev, errors } = game();
+  ev('S.cm.hold=0');
+  offer(ev, 'giant', { type: 'l2vpn', city2: 'ams', bw: 3200, rate: 200 });
+  offer(ev, 'tooBig', { type: 'l2vpn', city2: 'par', bw: 12800, rate: 200 });
+  offer(ev, 'cap', { type: J(ev, "Object.keys(BIZ_T).find(t=>BIZ_T[t].cap)"), city2: 'ams', bw: 100, win: 300 });
+  offer(ev, 'tender', { type: 'tender', reqs: ['tier1'] });
+  ev("for(let d=0;d<3;d++){S.day=d;S.slAuto.min=d?0:50000;slAutoDay(d);compute();}");
+  assert.equal(biz(ev, 'giant', 'ag'), true);
+  assert.deepEqual(J(ev, 'S.offers.filter(o=>!o.name.includes(" ")).map(o=>o.id)'), ['tooBig', 'cap', 'tender'], 'neither signed nor declined, whatever your minimum');
+  assert.equal(ev("slKinds().some(t=>BIZ_T[t].cap||BIZ_T[t].t1)"), false, 'nor among the kinds it may sign');
+  assert.deepEqual(errors, []);
+});
+
+test('"Keep back": a deal may not add traffic to a link over the line, on the page or in the route worker', () => {
+  const { ev, errors } = game();
+  // 6.4T to each city, 25% kept back: 4,800G is the line. Paris is over it before any deal.
+  cust(ev, 'full', { type: 'l2vpn', city2: 'par', bw: 5000 }); cust(ev, 'half', { type: 'l2vpn', city2: 'ams', bw: 3000 });
+  ev('S.cm.hold=25;compute()');
+  const ask = (to, bw, web) => {
+    offer(ev, 'q', web ? { type: 'dia', city: to, bw } : { type: 'l2vpn', city2: to, bw });
+    const page = ev('window.__b=offerTrialOf(S.offers.find(o=>o.id==="q"));window.__h=offerHealthy(__b);!!offerTrial(__b,__h)');
+    const worker = ev('(()=>{const s=S,r=R,post=postMessage;let a;try{postMessage=m=>{a=m;};rwServe(JSON.parse(JSON.stringify({seq:1,S,load:R.load,l2route:R.l2route,trial:{b:__b,hx:__h}})));}finally{S=s;R=r;postMessage=post;}return a.ok;})()');
+    ev('S.offers=S.offers.filter(o=>o.id!=="q")');
+    assert.equal(page, worker, `the worker says the same: ${to} ${bw}`);
+    return page;
+  };
+  const all = () => [ask('ams', 1600), ask('ams', 1900), ask('par', 10), ask('lon', 4000)];
+  assert.deepEqual(all(), [true, false, false, true], 'a full link elsewhere is no reason to say no');
+  assert.deepEqual([ask('par', 10, true), ask('par', 200, true)], [true, false], 'a trace of internet traffic does not count');
+  ev("S.biz.push({id:'fest',city:'lon',name:'fest',type:'event',bw:10,rate:0,fee:1,start:S.day+30,dur:3,reqs:[],mood:100})");
+  assert.deepEqual(all(), [true, false, false, true], 'the same while an event is booked');
+  ev('S.cm.rt={[edgeKey(S.links.find(l=>l.b==="ams"))]:{hold:0}}'); assert.equal(ask('ams', 1900), true, "a route's own share counts");
+  ev("S.links.push({...S.links.find(l=>l.b==='par'),id:'par2'});compute()"); assert.equal(ask('par', 400), true, 'the links between two cities count together');
+  ev("ACT.salesFire();ACT.salesFire();closeModal();S.cm.rt={}"); assert.equal(ask('ams', 1900), true, 'nobody else asks');
+  assert.deepEqual(errors, []);
+});
+
+test('waves of one carrier on one fiber are one contract per owner: signed, sold, moved and loaded', () => {
+  const { ev, errors } = game();
+  ev("for(const [id,b] of [['d1','ams'],['d2','ams']])S.links.push({id,a:'fra',b,kind:'df',sys:'roadm',km:360,sub:false,cut:0,mo:1,ready:0,ch:['zr4'],own:id==='d2'})");
+  const wave = (id, link, ag) => ev(`S.offers.push({...fiberOffer('wwave',S.links.find(l=>l.id==='${link}'),()=>'Megapork'),id:'${id}',slots:1,rate:1000,exp:1e6${ag ? ',ag:true' : ''}});ACT.accept({id:'${id}'})`);
+  const list = () => J(ev, "S.biz.filter(b=>b.type==='wwave').map(b=>[b.link,!!b.ag,b.slots]).sort()");
+  wave('a', 'd1', true); wave('b', 'd1', false); wave('c', 'd1', true); wave('d', 'd1', false);
+  assert.deepEqual(list(), [['d1', false, 2], ['d1', true, 2]]);
+  ev("BIZ_T.wwave.names.forEach(n=>n==='Megapork'||useName(n));S.usedNames=S.usedNames.filter(n=>n!=='Megapork');cmSell(S.links.find(l=>l.id==='d1'),'spec',1,1000)");
+  assert.deepEqual(list(), [['d1', false, 3], ['d1', true, 2]], 'what the capacity market sells is yours');
+  wave('e', 'd2', true); ev("ACT.pathMove({id:S.biz.find(b=>b.link==='d2').id,link:'d1'})");
+  assert.deepEqual(list(), [['d1', false, 3], ['d1', true, 3]]);
+  ev('S=migrate(JSON.parse(JSON.stringify(S)))');
+  assert.deepEqual(list(), [['d1', false, 3], ['d1', true, 3]]);
+  // The channels you keep back are not the agency's to sell.
+  const takes = (n) => ev(`!!offerTrialOf({...fiberOffer('wwave',S.links.find(l=>l.id==='d1'),()=>'Megapork'),id:'w',slots:${n},rate:1000,exp:1e6})`);
+  const free = ev("freeCh(S.links.find(l=>l.id==='d1'))");
+  assert.deepEqual([takes(free), (ev('S.cm.hold=0'), takes(free))], [false, true]);
+  assert.deepEqual(errors, []);
+});
+
+test('each brief finds deals that fit it, pay your minimum and can be served; the same save finds the same ones', () => {
+  const { ev, errors } = game();
+  const start = ev('JSON.stringify(S)'), again = () => ev(`S=migrate(JSON.parse(${lit(start)}));compute()`);
+  const year = (br, set = '') => { again(); return finds(ev, 1, 366, `S.ag.br='${br}';${set}`).filter(o => !o.joke); };
+  const strip = l => l.map(({ d, id, ...o }) => ({ d, ...o }));
+  const min = 'S.slAuto.min=5000';
+  const empty = year('empty', min);
+  assert.ok(empty.length >= 3);
+  assert.deepEqual(strip(empty), strip(year('empty', min)));
+  assert.ok(empty.every(o => o.bw <= 400 && o.bw * o.rate >= 5000 && [o.city, o.city2].includes('fra')), 'between the two ends of a link');
+  assert.equal(new Set(empty.map(o => [o.city, o.city2].sort().join())).size, empty.length, 'the same two cities once a year');
+  const eu = year('region', "S.ag.reg='AM'");
+  assert.ok(eu.length && eu.every(o => o.city === 'nyc'), 'a site in the region');
+  assert.ok(year('stay').every(o => o.term === 60 && ev(`clKind('${o.type}')`) === 'whole'));
+  const lat = year('lat');
+  assert.ok(lat.length && lat.every(o => ev(`latOf(${lit({ ...o })})<=${o.latMax}`)), 'fast enough today');
+  assert.equal(year('empty', 'S.slAuto.no=Object.keys(BIZ_T)').length, 0, 'only kinds it may sign');
+  assert.equal(year('empty', 'S.slAuto.min=SL_MINS.at(-1);S.ag.br="region";S.ag.reg="AS"').length, 0);
+  // The emptiest link first.
+  again(); cust(ev, 'x', { type: 'l2vpn', city2: 'ams', bw: 4000 }); cust(ev, 'y', { type: 'l2vpn', city2: 'par', bw: 5000 }); cust(ev, 'z', { type: 'l2vpn', city2: 'nyc', bw: 3000 }); ev('compute()');
+  assert.equal(ev('agRooms()[0].e.b'), 'lon');
+  assert.deepEqual(errors, []);
+});
+
+test('it takes the brief at its word once in a while: a small customer you can serve, whatever your minimum', () => {
+  const { ev, errors } = game();
+  ev("for(const c of ['ist','fdf'])S.pops[c]={...S.pops.ams};S.links.push(...['ist','fdf'].map(b=>({id:'f'+b,a:'fra',b,kind:'wave',tier:5,km:3000,sub:true,cut:0,mo:1})));for(const c of ['ist','fdf'])S.transit.push({...S.transit[0],id:'t'+c,city:c});S.slAuto.min=SL_MINS.at(-1);compute()");
+  const told = (br, reg) => { const l = finds(ev, 1, 1460, `S.ag=Object.assign(agNew(),{br:'${br}',reg:${lit(reg || null)}})`).filter(o => o.joke); return { ids: [...new Set(l.map(o => o.joke))], days: l.map(o => o.d), at: l.map(o => o.city), l }; };
+  const seen = [['empty'], ['stay'], ['giant'], ['lat'], ['region', 'EU'], ['region', 'AS'], ['region', 'OC']].map(a => {
+    const x = told(...a);
+    assert.equal(x.ids.length, 1, a.join());
+    assert.ok(x.days.every((d, i) => !i || d - x.days[i - 1] >= 730), 'not again for two years');
+    return x;
+  });
+  assert.equal(new Set(seen.map(x => x.ids[0])).size, ev('Object.keys(AG_JOKES).length'), 'each of them can come');
+  assert.deepEqual([seen[4].at[0], seen[5].at[0]], ['fdf', 'ist']);
+  assert.equal(told('region', 'SA').l.length, 0, 'none where there is none');
+  ev("delete S.pops.ist"); assert.equal(told('region', 'AS').l.length, 0, 'and none without the city it needs');
+  // Under your minimum, and signed all the same. Its line is on the customer, in the sheet and in the week's line.
+  ev("S.ag=agNew();S.ag.br='stay';S.slAuto.on=true;S.offers=[];S.biz=[];for(let d=1;d<1460&&!S.biz.some(b=>b.joke);d++){S.day=d;slAutoDay(d);}ACT.salesOpen()");
+  const line = ev('(()=>{const b=S.biz.find(b=>b.joke);return agJokeTxt(b.joke,b.city);})()');
+  assert.ok(ev('bRisk(S.biz.find(b=>b.joke))').includes(line));
+  assert.ok(ev("document.getElementById('modalCard').textContent").includes(line));
+  assert.ok(ev('slWeekLine(S.slAuto.wk,false)').includes(line));
+  assert.deepEqual(errors, []);
+});
+
+test('found offers keep nobody else from calling, and finding them draws no dice', () => {
+  const { ev, errors } = game();
+  for (let i = 0; i < 3; i++) offer(ev, 'f' + i, { ag: true });
+  assert.equal(finds(ev, 1, 200, '').filter(o => !/^f\d/.test(o.id)).length > 0, true);
+  ev('S.offers=[]'); for (let i = 0; i < 3; i++) offer(ev, 'f' + i, { ag: true });
+  assert.equal(ev("(()=>{for(let d=1;d<400;d++){S.day=d;slAutoDay(d);}return S.offers.length;})()"), 3, 'three wait: it looks for no more');
+  assert.equal(ev('ofN()'), 0, 'and they fill nobody else\'s place');
+  // Its rolls never touch the game's dice.
+  seed(ev, 7); const next = ev('Math.random()'); seed(ev, 7);
+  assert.ok(finds(ev, 400, 600).length); assert.equal(ev('Math.random()'), next);
+  assert.deepEqual(errors, []);
+});
+
+test('it works quietly: no pop-up for what it answers, one line a week, and the haggle still listed', () => {
+  const { ev, errors } = game();
+  ev('window.__t=[];const t0=toast;toast=(...a)=>{__t.push(a[0]);return t0(...a);}');
+  ev('S.day=0'); cust(ev, 'kept', { te: 30, mood: 90 }); offer(ev, 'caller');
+  // What the lifecycle announces when a haggle opens.
+  ev("(()=>{const b=S.biz.find(b=>b.id==='kept');b.hag={rate:700,until:30};clNews({ren:0,ok:[],lost:[],hag:[b]});})()");
+  assert.deepEqual([ev('__t.length'), ev('clHags()')], [0, 0]);
+  ev("UI.left='deals';renderLeft()");
+  assert.match(ev("document.getElementById('left').innerHTML"), /answers this on/, 'you can still be faster');
+  ev('for(let d=1;d<=4;d++){S.day=d;slRenDay(d);slAutoDay(d);}');
+  assert.equal(ev('__t.length'), 0);
+  assert.deepEqual(J(ev, '[S.slAuto.wk.n,S.slAuto.wk.r]'), [1, 1]);
+  ev('S=migrate(S);S.log=[];S.day=7;slAutoDay(7)');
+  assert.deepEqual([ev('S.slAuto.rep.r'), ev('S.log.length')], [1, 1]);
+  // Off: your customers' haggles pop up and count as they always did.
+  ev("ACT.salesOwn();closeModal();__t.length=0"); cust(ev, 'mine', { te: 37, hag: { rate: 700, until: 37 } });
+  ev("clNews({ren:0,ok:[],lost:[],hag:[S.biz.find(b=>b.id==='mine')]})");
+  assert.deepEqual([ev('__t.length'), ev('clHags()')], [1, 1]);
   assert.deepEqual(errors, []);
 });
 })();

@@ -1089,6 +1089,21 @@ test('F16: levels 17 to 32 ask one test each, every target is one the map can me
   assert.deepEqual(errors, []);
 });
 
+test('F17: the sales agency is paid for its work, and what it finds stays within its limits', () => {
+  const { ev, errors } = load();
+  assert.ok(ev("AG_CUT>=0.1&&AG_MIN>Math.max(...Object.keys(SALES).filter(k=>k!=='agency').map(k=>SALES[k].mo))*10"), 'F17: dearer than any salesperson');
+  ev(`S=migrate(JSON.parse(${lit(fs.readFileSync(path.join(__dirname, 'fixtures', 'big-network.json'), 'utf8'))}));UI.started=true;closeModal();S.lvl=Math.max(10,S.lvl);S.sales.p='agency';S.slAuto.on=false;S.biz=S.biz.filter(b=>!BIZ_T[b.type].event);for(const l of S.links)l.tier=5;compute()`);
+  // Links big enough for giants. A year at the desk, the brief changed every month: every deal it finds, taken off the table at once.
+  const finds = JSON.parse(ev(`(()=>{const out=[],d0=S.day,B=Object.keys(AG_BRIEFS);for(let d=d0;d<d0+365;d++){S.day=d;S.ag.br=B[Math.floor(d/30)%B.length];slAutoDay(d);
+    for(const o of S.offers.filter(o=>o.ag))out.push({d,bw:o.bw,at:o.city2?[o.city,o.city2].sort().join():o.city+o.type,ok:o.rate<=Math.round(offerRate(o.type,o.city,o.city2)*1.25*o.mk)+1});S.offers=[];}return JSON.stringify(out);})()`));
+  const big = finds.filter(o => o.bw > 400).map(o => o.d);
+  assert.ok(finds.length > 10 && finds.length < 365 * 0.15, `F17: ${finds.length} deals in a year`);
+  assert.ok(big.length && big.every((d, i) => !i || d - big[i - 1] >= 90), `F17: big deals on days ${big}`);
+  assert.equal(new Set(finds.map(o => o.at)).size, finds.length, 'F17: the same place twice in a year');
+  assert.ok(finds.every(o => o.ok), 'F17: priced as any caller');
+  assert.deepEqual(errors, []);
+});
+
 test('D1: attack sizes come from the world, never from your network', () => {
   const g = load();
   ddFra(g.ev);

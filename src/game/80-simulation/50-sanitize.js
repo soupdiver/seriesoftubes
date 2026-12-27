@@ -196,8 +196,9 @@ function sanitize(s){
     const a=s.te.at;s.te.at=a&&typeof a==='object'&&!Array.isArray(a)?Object.fromEntries(Object.entries(a).filter(([,c])=>isCity(c)).slice(0,120)):teParse(s.te.script,TE_WAS).at;}}
   IXWS=IXSV=null;return s;}
 function migrate(s){sanitize(s);
-  // Older saves have one contract per broker sale: fold a carrier's alien waves on one fiber into one contract.
-  {const one=new Map();s.biz=s.biz.filter(b=>{if(b.type!=='wwave')return true;const k=b.link+'|'+b.name,a=one.get(k);if(!a){one.set(k,b);return true;}
+  // Older saves have one contract per broker sale: fold a carrier's alien waves on one fiber into one contract
+  // (one of yours and one of the sales agency's: only the second costs its commission).
+  {const one=new Map();s.biz=s.biz.filter(b=>{if(b.type!=='wwave')return true;const k=b.link+'|'+b.name+'|'+!!b.ag,a=one.get(k);if(!a){one.set(k,b);return true;}
     a.slots=(a.slots||0)+(b.slots||0);a.rate=(a.rate||0)+(b.rate||0);a.since=Math.min(a.since??0,b.since??0);a.mood=Math.min(a.mood??100,b.mood??100);a.folded=true;return false;});
    for(const a of one.values())if(a.folded){delete a.folded;const l=s.links.find(x=>x.id===a.link);if(l)a.what=wwWhat(l,a.slots);}}if(s.scn&&s.scn.id==='stg'&&s.scn.rules&&typeof s.scn.rules==='object')s.scn.rules.local=true;if(s.scn&&s.scn.id==='gangnam'&&s.scn.rules&&typeof s.scn.rules==='object')s.scn.rules.sender=true;
   // A published weekly scenario keeps its file in the save: checked again here; a bad one plays on as the in-browser weekly.

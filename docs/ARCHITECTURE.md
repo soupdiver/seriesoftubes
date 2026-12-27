@@ -169,7 +169,9 @@ The day:
    they count is counted for all POPs in one pass (`portsAt()`, `cachePlan()`, `pniFlows()`, `pniBatch()`), never one
    pass over the network per POP.
    Then the sales desk (`slAutoDay()`), if someone runs sales and the player lets them sign or decline: deals are Sales', never
-   the intern's. Each salesperson signs in their own style (a routing trial a day, or the shark's sign-everything).
+   the intern's. Each salesperson signs in their own style (a routing trial a day, or the shark's sign-everything). The
+   sales agency (`38-sales-agency.js`: `S.ag`) first looks for a deal of its own (`agFindRun()`, one day in ten), which takes
+   that day's trial. Its customers carry `b.ag`; `computeMoney()` works its cost out from what they pay (`C.agency`).
 5. Updates customer mood, churn and new offers; IX members join; loans tick.
 6. Every 30 days: bills the month (revenue minus costs) and checks for bankruptcy.
 7. Checks goals, level, badges and scenario end conditions.

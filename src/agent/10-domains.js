@@ -31,6 +31,8 @@ const API_DOMAINS={
   // Which kinds of deal the sales desk may sign (#497).
   salesKindsMode:{kind:'enum',values:['all','custom']},
   salesCat:{kind:'enum',values:()=>SL_CATS.slice()},
+  salesBrief:{kind:'enum',values:()=>Object.keys(AG_BRIEFS)},
+  region:{kind:'enum',values:()=>Object.keys(REG)},
   // The buildings of a POP a port sits in, by letter and in order: one, or several for a LAG split over them.
   site:{kind:'enum',values:Array.from({length:15},(_,i)=>[...'abcd'].filter((_,j)=>(i+1)>>j&1).join(''))},
   step:{kind:'enum',values:[1,-1]},

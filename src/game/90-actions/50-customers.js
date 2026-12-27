@@ -11,7 +11,7 @@ Object.assign(ACT,{
    if(BIZ_T[o.type].event&&S.day>=o.start){toast(tr('customers.too_late_the_event_has_already'),'bad');return;}
    // A carrier renting more alien waves on a fiber it already rents grows its contract, like a real order for extra waves,
    // instead of a new customer for every few waves (a big fiber business otherwise fills the save with tiny contracts).
-   const more=o.type==='wwave'&&S.biz.find(b=>b.type==='wwave'&&b.link===o.link&&b.name===o.name);
+   const more=o.type==='wwave'&&S.biz.find(b=>b.type==='wwave'&&b.link===o.link&&b.name===o.name&&!b.ag===!o.ag);
    if(more){const l=S.links.find(x=>x.id===o.link);S.offers=S.offers.filter(x=>x!==o);more.slots=(more.slots||0)+(o.slots||0);more.rate+=o.rate;if(l)more.what=wwWhat(l,more.slots);
      floater(CITY[o.city].x,CITY[o.city].y-30,tr('common.signed'),'#16A866');sfx('coin');after();return;}
    // The shark's commission: one month of what the deal pays, on signing. As at the desk, only while the cash covers it:
@@ -20,7 +20,7 @@ Object.assign(ACT,{
    if(com>0&&S.cash<com){toast(tr('sales.commission_no_cash',{cost:fmt$(com)}),'bad');sfx('err');return;}
    // A transit customer's port goes on your router, or the request waits (49-transit-sales.js).
    if(!txPortTake(o,customer,auto))return;
-   S.offers=S.offers.filter(x=>x!==o);txAnswer(o,true);if(o.mk)customer.mk=o.mk;if(o.by)customer.by=o.by;S.biz.push(clSign(customer));
+   S.offers=S.offers.filter(x=>x!==o);txAnswer(o,true);if(o.mk)customer.mk=o.mk;if(o.by)customer.by=o.by;if(o.ag)customer.ag=true;if(o.joke)customer.joke=o.joke;S.biz.push(clSign(customer,o.term));
    if(com>0){S.cash-=com;toast(tr('sales.commission',{name:esc(o.name),cost:fmt$(com)}),'');}
    floater(CITY[o.city].x,CITY[o.city].y-30,tr('common.signed'),'#16A866');sfx('coin');after();},
  decline:({id})=>{const o=S.offers.find(x=>x.id===id);if(salesOverride(o)){after();return;}txAnswer(o,false);S.offers=S.offers.filter(x=>x.id!==id);after();},

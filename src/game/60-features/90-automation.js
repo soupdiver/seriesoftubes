@@ -9,7 +9,7 @@ function offerTrialOf(o){if(!o||!own(BIZ_T,o.type)||!(o.exp>S.day)||!(o.bw>0)||o
   const T=BIZ_T[o.type],b=offerCustomer(o);if(T.event&&(!(o.start>S.day)||!(o.dur>0)))return null;
   if(o.type==='capfib'&&S.biz.some(x=>x.type==='capfib'&&capPend(x)&&!x.link&&((x.city===o.city&&x.city2===o.city2)||(x.city===o.city2&&x.city2===o.city))))return null;
   if(T.fiber){const l=o.type==='capfib'?capFibLink(b):S.links.find(x=>x.id===o.link);if(!l)return null;b.link=l.id;
-    if(!fiberOk(b)||(o.type==='wwave'&&(!(o.slots>0)||freeCh(l)<o.slots))||(o.type==='dfpair'&&!pairFree(l))||
+    if(!fiberOk(b)||(o.type==='wwave'&&(!(o.slots>0)||(agOn()?cmSpare(l,'spec'):freeCh(l))<o.slots))||(o.type==='dfpair'&&!pairFree(l))||
       (o.type==='pairs'&&(!l.own||trPart(l)||S.biz.some(x=>x.link===l.id&&['pairs','capfib','dfpair'].includes(x.type)))))return null;}
   return b;}
 const offerFuture=()=>S.biz.some(x=>BIZ_T[x.type].event&&x.start>S.day);
@@ -29,8 +29,8 @@ function offerTrial(b,hx){const T=BIZ_T[b.type],start=b.start;
          unhappy with it, the pass without it cannot change the answer and is skipped. */
       const fut=S.biz,all=fut.concat(b);
       if(!all.some(x=>x.route==='scenic')){if(T.event)b.start=S.day;if(T.cap)b.live=true;S.biz=all;compute();if(bizWhy(b).length)return null;
-        const bad=fut.filter(x=>bizWhy(x).length);if(!bad.length)return b;S.biz=fut;compute();return bad.every(x=>bizWhy(x).length)?b:null;}
+        const bad=fut.filter(x=>bizWhy(x).length);if(!agRoom(b))return null;if(!bad.length)return b;S.biz=fut;compute();return bad.every(x=>bizWhy(x).length)?b:null;}
       compute();}
     const healthy=hx&&!future?hx.map(i=>S.biz[i]):S.biz.filter(x=>!bizWhy(x).length);if(T.event)b.start=S.day;if(T.cap)b.live=true;S.biz=S.biz.concat(b);compute();
-    return !bizWhy(b).length&&healthy.every(x=>!bizWhy(x).length)?b:null;
+    return !bizWhy(b).length&&healthy.every(x=>!bizWhy(x).length)&&agRoom(b)?b:null;
   }finally{S=state;R=result;UI.hotMap=hot;b.start=start;if(T.cap)delete b.live;}}

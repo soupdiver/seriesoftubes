@@ -18,7 +18,7 @@ function pieSlTypes(t){if(slP()!=='shark')return t;const big=t.filter(x=>x==='fl
 // The size: the shark asks for the biggest that fits, everyone else as the customer asks (pick, as before).
 const pieSlSize=opts=>slP()==='shark'?opts[opts.length-1]:pick(opts);
 // A new orbit offer, dressed by whoever is at the desk.
-function pieSlShape(o){const p=slP();if(!p)return;o.by=p;
+function pieSlShape(o){const p=slP();if(!p||p==='agency')return;o.by=p;
   if(p==='shark'){o.rate=Math.round(o.rate*PIE_SHARK);if(!REQS.skyfull.ok()&&slR('skyover|'+slKey(o))<PIE_SHARK_OVER)o.reqs=['skyfull'];}
   if(p==='ceo'){const j=pieJit();if(j>0)o.rate=Math.round(o.rate*(1-PIE_CEO_JIT*j));}}
 const pieJit=()=>(S.pie&&S.pie.founder&&S.pie.founder.jit)||0;
