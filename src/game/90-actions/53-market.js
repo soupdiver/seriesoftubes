@@ -1,7 +1,8 @@
 // The capacity market (37-fiber-market.js): its window (Lambda Bazaar, 94-dashboard/56-lambda-bazaar.js), the settings the
 // broker sells by everywhere, and a route's own rules.
-// After a setting changed: the game as after any action, and the window if it is open.
-const cmAfter=()=>{cmRelist();sfx('click');after();bazRefresh();};
+// After a setting changed: the game as after any action, and the window if it is open. What you keep back may have
+// changed, so the agency tries what it left again.
+const cmAfter=()=>{UI.slTried=null;cmRelist();sfx('click');after();bazRefresh();};
 const bazView=()=>{sfx('click');bazModal();};
 // A product no longer sold on these fibers: what the broker listed of it comes off the market (what you listed by hand
 // stays); what it already sold stays sold.

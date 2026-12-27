@@ -52,6 +52,8 @@
 "agency.joke_sticker":"Volevi dei trader. Questi scambiano figurine dei calciatori. Celo, celo, manca, ma in fretta.",
 "agency.joke_tall":"Volevi un gigante. Questi vendono taglie forti. A loro basta 1 Gbps.",
 "agency.last":"Gli ultimi trovati",
+"agency.leaves":"L'agenzia l'ha provato e l'ha lasciato: la tua rete non ha spazio da dedicargli. Riprova ogni settimana.",
+"agency.leaves_hold":"L'agenzia lascia stare questo: gli serve parte del {p} che tieni da parte su {a} ⇄ {b}. Puoi comunque firmarlo tu.",
 "agency.long_term":"Firma per {n} anni.",
 "agency.looks_after":"Segue il {p} dei tuoi ricavi dai clienti",
 "agency.none_yet":"Ancora niente. Trova fino a tre contratti al mese.",

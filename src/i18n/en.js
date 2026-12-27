@@ -53,6 +53,8 @@
 "agency.joke_sticker":"You asked for traders. These trade football stickers. They still want it fast.",
 "agency.joke_tall":"You asked for a giant. They are big and tall. They need 1 Gbps.",
 "agency.last":"Its last finds",
+"agency.leaves":"The agency tried this one and left it: your network has no room to spare for it. It tries again every week.",
+"agency.leaves_hold":"The agency leaves this one: it needs part of the {p} you keep back on {a} ⇄ {b}. You can still sign it yourself.",
 "agency.long_term":"Signs for {n} years.",
 "agency.looks_after":"Looks after {p} of your customer income",
 "agency.none_yet":"Nothing yet. It finds up to three deals a month.",

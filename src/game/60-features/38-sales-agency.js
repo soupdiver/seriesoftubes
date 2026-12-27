@@ -26,7 +26,7 @@ const agReg=()=>S.ag.reg||CITY[S.home].reg;
 
 /* What you keep back for your own traffic in the capacity market (cmHold()) the agency keeps free between every two cities.
    Their links count together, as traffic fills them one after another; standby links are spare, not room. */
-const agLeft=e=>e.ls.reduce((a,l)=>a+(l.standby?0:capOf(l)),0)*(1-cmHold(e.k)/100)-e.load;
+const agLeft=(e,hold=cmHold(e.k))=>e.ls.reduce((a,l)=>a+(l.standby?0:capOf(l)),0)*(1-hold/100)-e.load;
 /* The last question of a trial that went well (offerTrial(), on its copy of the game, b in it): a deal may not add traffic
    where less than that is left. A circuit that runs there does; for the rest the network is routed once more without the
    deal, which only costs when some links are over the line. If they were before, that is not the deal's business, nor is a
@@ -42,8 +42,8 @@ const agPick=(a,q)=>a[Math.floor(slR('ag|'+q+'|'+S.day)*a.length)];
 const agKey=(t,a,b)=>b?hopKey(a,b):a+'|'+t;
 // Is there room for a circuit on the path it would take today? Only a first look, so that the day's one trial does not go
 // to a deal with no way through.
-function agWay(o){const G=pinG(),p=pathWalk(G,o.city,o.city2,e=>BIZ_T[o.type].lat?e.lat+0.05:e.w);
-  return !!p&&pathHops(G,p).every(e=>agLeft(e)>=o.bw);}
+const agHops=o=>{const G=pinG(),p=pathWalk(G,o.city,o.city2,e=>BIZ_T[o.type].lat?e.lat+0.05:e.w);return p&&pathHops(G,p);};
+const agWay=o=>!!agHops(o)?.every(e=>agLeft(e)>=o.bw);
 /* A deal of kind t in a city, or between two, at the price any caller pays (offerRate()): null when the desk may not sign
    it, it came up within the year, your network does not meet what it asks, or no size up to max pays your minimum. The
    biggest size that does, or one drawn with q. */
@@ -127,6 +127,11 @@ function agBook(){let n=0,mo=0,all=0,te=0;for(const b of S.biz){const v=capPend(
 // The line on its offers and customers (bRisk()), and how it read the brief.
 const agNote=x=>(x.ag?`<div class="meta">${SALES.agency.i} ${S.offers.includes(x)?tr('agency.found_it',{p:pct(AG_CUT)}):tr('agency.its_customer',{p:pct(AG_CUT)})}${x.term?' '+tr('agency.long_term',{n:x.term/12}):''}</div>`:'')
   +(x.joke?`<div class="meta">💬 ${esc(agJokeTxt(x.joke,x.city))}</div>`:'');
+// On an offer it tried and did not sign, why: the first hop on its way that only what you keep back is in the way of, or no
+// room to spare. You can still sign it.
+function agLeaves(o){if(!agOn()||!S.slAuto.on||!agMay(o)||!slTries().has(o.id))return '';
+  const e=BIZ_T[o.type].l2&&agHops(o)?.find(e=>agLeft(e)<o.bw);
+  return `<div class="meta">${SALES.agency.i} ${e&&agLeft(e,0)>=o.bw?tr('agency.leaves_hold',{a:CITY[e.a].name,b:CITY[e.b].name,p:cmHold(e.k)+'%'}):tr('agency.leaves')}</div>`;}
 // Saves: its settings and memory, and the marks on customers and offers.
 function agFix(s){const a=s.ag&&typeof s.ag==='object'&&!Array.isArray(s.ag)?s.ag:{},day=num(s.day,0);
   const until=(m,far,ok)=>Object.fromEntries(Object.entries(m&&typeof m==='object'&&!Array.isArray(m)?m:{}).filter(([k,v])=>ok(k)&&Number.isInteger(v)&&v>day&&v<=day+far).slice(-AG_YEAR));

@@ -52,6 +52,8 @@
 "agency.joke_sticker":"Você queria traders. Estes trocam figurinhas da Copa. Mesmo assim, tem que ser rápido.",
 "agency.joke_tall":"Você queria um gigante. Estes vendem roupa tamanho GG. Precisam de 1 Gbps.",
 "agency.last":"Os últimos que ela achou",
+"agency.leaves":"A agência testou este e deixou: sua rede não tem espaço sobrando para ele. Ela tenta de novo toda semana.",
+"agency.leaves_hold":"A agência deixa este: ele precisa de parte dos {p} que você reserva em {a} ⇄ {b}. Você ainda pode assinar por conta própria.",
 "agency.long_term":"Assina por {n} anos.",
 "agency.looks_after":"Cuida de {p} da sua receita de clientes",
 "agency.none_yet":"Nada ainda. Ela encontra até três negócios por mês.",

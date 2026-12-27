@@ -52,6 +52,8 @@
 "agency.joke_sticker":"Vous vouliez des traders. Ceux-ci échangent des vignettes de foot. Il faut quand même que ça aille vite.",
 "agency.joke_tall":"Vous vouliez un géant. Ils habillent les grandes tailles. Il leur faut 1 Gbps.",
 "agency.last":"Ses dernières trouvailles",
+"agency.leaves":"L'agence l'a essayé et l'a laissé : votre réseau n'a pas assez de place libre. Elle réessaie chaque semaine.",
+"agency.leaves_hold":"L'agence laisse celui-ci : il lui faut une partie des {p} que vous gardez sur {a} ⇄ {b}. Vous pouvez toujours le signer vous-même.",
 "agency.long_term":"Signe pour {n} ans.",
 "agency.looks_after":"S'occupe de {p} de vos revenus clients",
 "agency.none_yet":"Rien pour l'instant. Elle trouve jusqu'à trois contrats par mois.",

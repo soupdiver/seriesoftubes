@@ -52,6 +52,8 @@
 "agency.joke_sticker":"Querías traders. Estos cambian cromos de fútbol. Sile, sile, nole, pero rápido.",
 "agency.joke_tall":"Querías un gigante. Estos venden tallas grandes. Les basta con 1 Gbps.",
 "agency.last":"Lo último que encontró",
+"agency.leaves":"La agencia lo probó y lo dejó: a tu red no le sobra sitio para él. Lo vuelve a probar cada semana.",
+"agency.leaves_hold":"La agencia deja este: necesita parte del {p} que reservas en {a} ⇄ {b}. Aun así, puedes firmarlo tú.",
 "agency.long_term":"Firma por {n} años.",
 "agency.looks_after":"Lleva el {p} de tus ingresos por clientes",
 "agency.none_yet":"Nada todavía. Encuentra hasta tres tratos al mes.",

@@ -54,6 +54,8 @@
 "agency.joke_sticker":"Du wolltest Händler. Die hier handeln mit Fußballbildchen. Schnell muss es trotzdem sein.",
 "agency.joke_tall":"Du wolltest einen Riesen. Die hier führen Übergrößen. Sie brauchen 1 Gbps.",
 "agency.last":"Zuletzt gefunden",
+"agency.leaves":"Die Agentur hat diesen Deal geprüft und lässt ihn liegen: Dein Netz hat dafür keinen Platz übrig. Sie versucht es jede Woche wieder.",
+"agency.leaves_hold":"Die Agentur lässt diesen Deal liegen: Er braucht einen Teil der {p}, die du auf {a} ⇄ {b} zurückhältst. Du kannst ihn trotzdem selbst unterschreiben.",
 "agency.long_term":"Unterschreibt für {n} Jahre.",
 "agency.looks_after":"Betreut {p} deiner Kundeneinnahmen",
 "agency.none_yet":"Noch nichts. Sie findet bis zu drei Deals im Monat.",

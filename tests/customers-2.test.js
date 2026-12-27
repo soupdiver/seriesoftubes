@@ -1007,6 +1007,17 @@ test('"Keep back": a deal may not add traffic to a link over the line, on the pa
   assert.deepEqual(errors, []);
 });
 
+test('an offer the agency leaves says why on its card, and is tried again once you keep back less', () => {
+  const { ev, errors } = game();
+  cust(ev, 'half', { type: 'l2vpn', city2: 'ams', bw: 3000 }); offer(ev, 'big', { type: 'l2vpn', city2: 'ams', bw: 1900 }); ev('S.cm.hold=25;compute()');
+  const card = () => ev("UI.left='deals';UI.leftOpen=true;renderLeft();$('leftBody').textContent"), why = /it needs part of the 25% you keep back on Frankfurt ⇄ Amsterdam/;
+  assert.doesNotMatch(card(), why, 'not tried yet');
+  ev('slAutoDay(1)'); assert.match(card(), why);
+  ev('ACT.mktHold({v:0});slAutoDay(2)'); assert.equal(biz(ev, 'big', 'ag'), true);
+  offer(ev, 'tooBig', { type: 'l2vpn', city2: 'ams', bw: 6400 }); ev('slAutoDay(3)'); assert.match(card(), /no room to spare/);
+  assert.deepEqual(errors, []);
+});
+
 test('waves of one carrier on one fiber are one contract per owner: signed, sold, moved and loaded', () => {
   const { ev, errors } = game();
   ev("for(const [id,b] of [['d1','ams'],['d2','ams']])S.links.push({id,a:'fra',b,kind:'df',sys:'roadm',km:360,sub:false,cut:0,mo:1,ready:0,ch:['zr4'],own:id==='d2'})");

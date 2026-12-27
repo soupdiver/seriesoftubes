@@ -54,6 +54,8 @@
 "agency.joke_sticker":"트레이더를 원하셨죠. 여기는 축구 스티커를 트레이드해요. 그래도 빨라야 한대요.",
 "agency.joke_tall":"큰손을 원하셨죠. 여기는 빅사이즈 옷 가게예요. 필요한 건 1 Gbps예요.",
 "agency.last":"최근 찾은 계약",
+"agency.leaves":"대행사가 시험해 봤지만 맡지 않았어요. 네트워크에 남는 자리가 없거든요. 매주 다시 시험해요.",
+"agency.leaves_hold":"대행사는 이 계약을 맡지 않아요. {a} ⇄ {b}에서 남겨 둔 {p} 중 일부가 필요하거든요. 직접 계약할 수는 있어요.",
 "agency.long_term":"{n}년 계약이에요.",
 "agency.looks_after":"고객 수입의 {p} 담당",
 "agency.none_yet":"아직 없어요. 한 달에 최대 세 건을 찾아요.",
