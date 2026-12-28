@@ -17,9 +17,11 @@ const offerFuture=()=>S.biz.some(x=>BIZ_T[x.type].event&&x.start>S.day);
 // make the trial route without the offer first and judge on that.
 const offerHealthy=b=>{if(offerFuture())return null;const h=[];S.biz.forEach((x,i)=>{if(!bizWhy(x).length)h.push(i);});return h;};
 /* The trial: the game routed with the customer added, on a copy, S and R put back after. It reads nothing else of the
-   live result than hx (offerHealthy()), so the route worker can run it on the game it is sent (28-route-worker.js). */
-function offerTrial(b,hx){const T=BIZ_T[b.type],start=b.start;
+   live result than hx (offerHealthy()), so the route worker can run it on the game it is sent (28-route-worker.js).
+   ask: what asked for it; with ask.light, ask.room becomes the sales agency's plan to make room for a deal that fails. */
+function offerTrial(b,hx,ask){const T=BIZ_T[b.type],start=b.start;
   const state=S,result=R,hot=UI.hotMap,future=S.biz.some(x=>BIZ_T[x.type].event&&x.start>S.day);
+  const end=fits=>{if(fits())return b;if(ask&&ask.light)ask.room=agMake(b,fits);return null;};
   // Trial the added demand before signing; failed trials leave the live game untouched.
   try{S={...S,biz:S.biz};
     // shortcut: future events reserve capacity together; use per-date trials if separate bookings must share capacity.
@@ -28,9 +30,10 @@ function offerTrial(b,hx){const T=BIZ_T[b.type],start=b.start;
          scenic circuits, so without them the pass with the offer can go first: when the offer fails, or nobody is
          unhappy with it, the pass without it cannot change the answer and is skipped. */
       const fut=S.biz,all=fut.concat(b);
-      if(!all.some(x=>x.route==='scenic')){if(T.event)b.start=S.day;if(T.cap)b.live=true;S.biz=all;compute();if(bizWhy(b).length)return null;
-        const bad=fut.filter(x=>bizWhy(x).length);if(!agRoom(b))return null;if(!bad.length)return b;S.biz=fut;compute();return bad.every(x=>bizWhy(x).length)?b:null;}
+      if(!all.some(x=>x.route==='scenic')){if(T.event)b.start=S.day;if(T.cap)b.live=true;S.biz=all;compute();
+        return end(was=>{if(bizWhy(b).length)return false;const bad=fut.filter(x=>bizWhy(x).length);if(!agRoom(b,was))return false;if(!bad.length)return true;
+          const r=R;S.biz=fut;compute();const ok=bad.every(x=>bizWhy(x).length);S.biz=all;R=r;return ok;});}
       compute();}
     const healthy=hx&&!future?hx.map(i=>S.biz[i]):S.biz.filter(x=>!bizWhy(x).length);if(T.event)b.start=S.day;if(T.cap)b.live=true;S.biz=S.biz.concat(b);compute();
-    return !bizWhy(b).length&&healthy.every(x=>!bizWhy(x).length)&&agRoom(b)?b:null;
+    return end(was=>!bizWhy(b).length&&healthy.every(x=>!bizWhy(x).length)&&agRoom(b,was));
   }finally{S=state;R=result;UI.hotMap=hot;b.start=start;if(T.cap)delete b.live;}}

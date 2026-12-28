@@ -1012,11 +1012,17 @@ const card = ev => ev("UI.left='deals';UI.leftOpen=true;renderLeft();$('leftBody
 test('an offer the agency leaves says why on its card, and is tried again once you keep back less', () => {
   const { ev, errors } = game();
   cust(ev, 'half', { type: 'l2vpn', city2: 'ams', bw: 3000 }); offer(ev, 'big', { type: 'l2vpn', city2: 'ams', bw: 1900 }); ev('S.cm.hold=25;compute()');
-  const why = /it needs part of the 25% you keep back on Frankfurt ⇄ Amsterdam/;
-  assert.match(card(ev), why);
+  const why = /it needs part of the 25% you keep back on Amsterdam ⇄ Frankfurt/, soon = /The agency will test this one/;
+  assert.match(card(ev), soon, 'not tried yet: no guess');
   ev('slAutoDay(1)'); assert.match(card(ev), why); assert.equal(biz(ev, 'big', 'ag'), undefined);
-  ev('ACT.mktHold({v:0});slAutoDay(2)'); assert.equal(biz(ev, 'big', 'ag'), true);
-  offer(ev, 'tooBig', { type: 'l2vpn', city2: 'ams', bw: 6400 }); assert.match(card(ev), /not enough room on Frankfurt ⇄ Amsterdam/);
+  // What it found out is not in the save: loaded again, it tests the offer again.
+  ev('S=migrate(JSON.parse(JSON.stringify(S)));compute()'); assert.match(card(ev), soon); ev('slAutoDay(2)'); assert.match(card(ev), why);
+  ev('ACT.mktHold({v:0})'); assert.match(card(ev), soon); ev('slAutoDay(3)'); assert.equal(biz(ev, 'big', 'ag'), true, 'no week to wait');
+  offer(ev, 'tooBig', { type: 'l2vpn', city2: 'ams', bw: 6400 }); ev('slAutoDay(4)');
+  assert.match(card(ev), /not enough room on Amsterdam ⇄ Frankfurt\. You only lease waves there/);
+  // Too big for the only link out, though little of it gets there: that link is named all the same.
+  ev("S.offers=[];S.biz=[];Object.assign(S.links.find(l=>l.b==='nyc'),{tier:2})"); cust(ev, 'near', { type: 'l2vpn', city2: 'nyc', bw: 395 }); offer(ev, 'web', { city: 'nyc', bw: 3200 }); ev('compute();slAutoDay(5)');
+  assert.match(card(ev), /not enough room on Frankfurt ⇄ New York/);
   assert.deepEqual(errors, []);
 });
 
@@ -1025,19 +1031,62 @@ for (const real of [false, true]) test(`it asks for the room a deal lacks: the o
   ev(`${real ? "S.mode='normal';S.rules={...S.rules,mods:['optics']};" : ''}S.links=S.links.filter(l=>l.b!=='ams');S.links.push({id:'f',a:'fra',b:'ams',kind:'df',sys:'roadm',km:360,sub:false,cut:0,mo:1,ready:0,ch:Array(4).fill('zr4'),own:true,pairs:1});${real ? "(l=>{l.ch=Array(chTop(l,'zr4')).fill('zr4');})(S.links.at(-1));" : ''}S.pops.fra.routers=S.pops.ams.routers=200;S.cash=1e9;ACT.opsHire({id:'kevin'});closeModal();S.ops.on={optics:true,pair:true};S.ops.p.optics={at:90}`);
   assert.equal(ev('optRw()'), real);
   const cap = ev("dfCap(S.links.find(l=>l.id==='f'))"), lit = () => ev("dfCap(S.links.find(l=>l.id==='f'))");
-  cust(ev, 'half', { type: 'l2vpn', city2: 'ams', bw: cap / 2 }); offer(ev, 'big', { type: 'l2vpn', city2: 'ams', bw: cap }); ev('S.cm.hold=10;compute()');
+  cust(ev, 'half', { type: 'l2vpn', city2: 'ams', bw: cap / 2 }); offer(ev, 'big', { type: 'l2vpn', city2: 'ams', bw: cap }); ev('S.cm.hold=10;compute();slAutoDay(1)');
   // A day: the desk, then the orders, as in dayTick().
   const day = d => ev(`S.day=${d};slAutoDay(${d});opsDay(${d});compute()`), left = (set, back, why) => { ev(set); assert.match(card(ev), why); day(ev('S.day') + 1); assert.equal(lit(), cap, set); ev(back); };
-  left('ACT.salesAsk();closeModal()', 'ACT.salesAsk();closeModal()', /not enough room on Frankfurt ⇄ Amsterdam\.(?! )/);
+  left('ACT.salesAsk();closeModal()', 'ACT.salesAsk();closeModal()', /not enough room on Amsterdam ⇄ Frankfurt\.(?! )/);
   left('S.ops.on.optics=false', 'S.ops.on.optics=true', /the order “Light more fiber” is off/);
   left('S.ops.cap.optics=10000', 'S.ops.cap.optics=0', /more than your budget/);
   left("S.offers[0].rate=0.01", 'S.offers[0].rate=6000', /more than 3 months of what it pays/);
   left('S.offers[0].exp=S.day+2', 'S.offers[0].exp=1e6', /no time left/);
   assert.match(card(ev), /Your optical orders light it for \$/);
+  // Budgets that pay for just this: the pair it lights first does not count twice.
+  ev('(B=>{for(const [k,c] of [["optics",B.optics],["pair",B.pair]]){S.ops.cap[k]=opsCaps(k).find(x=>x>=c);S.ops.spent[k]=opsCap(k)-c;}})(agBill(S.offers[0],agPlan(S.offers[0]),6))');
   day(6); const need = cap * 1.5 / 0.9; assert.ok(lit() >= need && lit() < need + 1600, `enough for both and what you keep back, no more: ${lit()} for ${need}`);
   assert.equal(biz(ev, 'big', 'ag'), undefined); day(7); assert.equal(biz(ev, 'big', 'ag'), true, 'no week to wait');
   if (real) assert.equal(ev("S.links.find(l=>l.id==='f').pairs"), 2, 'the lit pair was full: the next one');
   const done = lit(); day(8); assert.equal(lit(), done, 'and nothing more after that');
+  assert.deepEqual(errors, []);
+});
+
+for (const rides of [false, true]) test(`where only a bigger line system makes room, the upgrade order puts it in first (${rides ? 'booked, for the waves sold on it' : 'overnight'})`, () => {
+  const { ev, errors } = game();
+  ev("S.links=S.links.filter(l=>l.b!=='ams');S.links.push({id:'f',a:'fra',b:'ams',kind:'df',sys:'roadm',km:360,sub:false,cut:0,mo:1,ready:0,ch:Array(96).fill('zr4'),own:false});S.links.at(-1).ch.length=chMax(S.links.at(-1))-1;S.pops.fra.routers=S.pops.ams.routers=400;S.cash=1e9;ACT.opsHire({id:'kevin'});closeModal();S.ops.on={optics:true,optup:true};S.ops.p.optics={at:90};S.ops.cap.optics=S.ops.cap.optup=0;S.cm.hold=10");
+  const f = x => ev(`(l=>${x})(S.links.find(l=>l.id==='f'))`), cap = f('dfCap(l)'), day = d => ev(`S.day=${d};mntDay(${d});slAutoDay(${d});opsDay(${d});compute()`);
+  if (rides) cust(ev, 'wave', { type: 'wwave', city2: 'ams', link: 'f', slots: 1 });
+  cust(ev, 'half', { type: 'l2vpn', city2: 'ams', bw: cap / 2 }); offer(ev, 'big', { type: 'l2vpn', city2: 'ams', bw: cap }); ev('compute();slAutoDay(1)');
+  assert.match(card(ev), /Your optical orders light it for/); left('S.ops.on.optup=false', /the order “Upgrade optical transport” is off/); ev('S.ops.on.optup=true');
+  function left(set, why) { ev(set); assert.match(card(ev), why); }
+  day(1); assert.equal(f('l.sys'), 'roadm'); assert.match(card(ev), /your traffic has no way around that fiber/);
+  ev("OPTUP_NO.clear();for(const [a,b] of [['fra','lon'],['lon','ams']])for(let i=0;i<5;i++)S.links.push({id:a+b+i,a,b,kind:'wave',tier:5,km:900,sub:false,cut:0,mo:1});compute()");
+  let d = 1; while (!biz(ev, 'big', 'ag') && d < 20) { day(++d); if (!biz(ev, 'big', 'ag')) assert.match(card(ev), /light it for|will test this one/, `day ${d}`); }
+  assert.deepEqual([f('l.sys'), d], ['cl', rides ? 11 : 4]); assert.ok(f('dfCap(l)') >= cap * 1.5 / 0.9);
+  assert.deepEqual(errors, []);
+});
+
+test('with Auto-TE a big deal takes several ways: the agency asks for room where it fills up, not on the shortest way', () => {
+  const { ev, errors } = game();
+  // Amsterdam to Paris: a small leased wave straight there, fiber through Frankfurt, and big empty waves through London.
+  ev("S.te={on:true,l2:true,day:0,script:'',at:{}};S.core={lv:2,run:2,legacy:true};S.links=S.links.filter(l=>l.b!=='ams');const wv=(a,b,km,tier)=>S.links.push({id:a+b,a,b,kind:'wave',tier,km,sub:false,cut:0,mo:1});wv('ams','par',430,1);wv('ams','lon',500,5);wv('lon','par',600,5);" +
+    "S.links.push({id:'f',a:'fra',b:'ams',kind:'df',sys:'roadm',km:360,sub:false,cut:0,mo:1,ready:0,ch:Array(4).fill('zr4'),own:true,pairs:1});S.pops.fra.routers=S.pops.ams.routers=200;" +
+    "ACT.opsHire({id:'kevin'});closeModal();S.ops.on={optics:true};S.ops.p.optics={at:90};S.ops.cap.optics=0;S.cm.hold=10");
+  const lit = () => ev("dfCap(S.links.find(l=>l.id==='f'))"), cap = lit(), day = d => ev(`S.day=${d};slAutoDay(${d});opsDay(${d});compute()`);
+  cust(ev, 'half', { type: 'l2vpn', city2: 'ams', bw: cap / 2 }); offer(ev, 'big', { type: 'l2vpn', city: 'ams', city2: 'par', bw: cap * 2 });
+  for (const small of [100, 60]) {
+    // The wave straight there is full, or has a sliver left that the deal tops up.
+    ev(`S.biz=S.biz.filter(b=>b.id!=='on');slTries().clear();S.day=0`); cust(ev, 'on', { type: 'l2vpn', city: 'ams', city2: 'par', bw: small }); ev('compute()');
+    assert.equal(ev("agHops(S.offers[0]).map(e=>e.k).join()"), 'ams|par', 'the shortest way');
+    const [page, worker] = J(ev, `(()=>{const b=offerTrialOf(S.offers[0]),hx=offerHealthy(b),y={light:true};offerTrial(b,hx,y);const s=S,r=R,post=postMessage;let a;try{postMessage=m=>{a=m;};rwServe(JSON.parse(JSON.stringify({seq:1,S,load:R.load,l2route:R.l2route,trial:{b,hx,light:true}})));}finally{S=s;R=r;postMessage=post;}return [y.room,a.room];})()`);
+    assert.deepEqual([page.k, page.no, Object.keys(page.ls)], ['ams|fra', null, ['f']]);
+    assert.deepEqual(worker, page, 'the route worker finds the same plan');
+    assert.equal(lit(), cap, 'only a plan');
+  }
+  ev('slAutoDay(1)'); assert.match(card(ev), /needs more room on Amsterdam ⇄ Frankfurt for this one/);
+  day(1); assert.ok(lit() > cap); assert.equal(biz(ev, 'big', 'ag'), undefined); day(2); assert.equal(biz(ev, 'big', 'ag'), true);
+  const done = lit(); for (let d = 3; d < 12; d++) day(d); assert.equal(lit(), done, 'and nothing more after that');
+  // A find is looked at the same way: around the full wave, unless circuits stay on the shortest one.
+  const way = () => ev("S.biz=[];S.biz.push({id:'on',city:'ams',city2:'par',name:'on',type:'l2vpn',bw:100,rate:1,reqs:[],mood:90});compute();agWay({type:'l2vpn',city:'ams',city2:'par',bw:400})");
+  assert.deepEqual([way(), (ev('S.te.l2=false'), way())], [true, false]);
   assert.deepEqual(errors, []);
 });
 

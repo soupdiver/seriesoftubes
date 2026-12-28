@@ -272,7 +272,7 @@ const OPS_RUN={
  // change what is sold, and ACT.setChCount() still checks for itself.
  *optics(X){const at=opsP('optics','at')/100,fresh=opsP('optics','fresh'),fu=fiberUse(),asks=agAsks();
    for(const l of S.links){if(l.kind!=='df'||l.ready>S.day||l.eqDown>S.day||l.standby||l.cut>S.day||(!fresh&&!(l.ch||[]).length))continue;
-     let cap=dfCap(l),ask=asks.get(l.id)||0;const load=((R.load&&R.load[l.id])||0)*opsAhead();
+     let cap=dfCap(l),ask=asks.get(l.id)?.g||0;const load=((R.load&&R.load[l.id])||0)*opsAhead();
      // New fiber gets its first channel; lit fiber gets more while it runs hot. Lit fiber sold out to managed waves
      // has nothing left for you (#487): one more optic brings it back. What the agency asks for
      // (agAsks()) is lit in one night: its deal waits for all of it.
@@ -280,25 +280,25 @@ const OPS_RUN={
        const q=opsOptic(l,fu,X);if(!q)break;const {o,n}=q,cost=opticCountCost(l,o,n),before=(l.ch||[]).length;if(!X.can('optics',cost))break;
        X.pay('optics',()=>{ACT.setChCount({id:l.id,o,n});return (l.ch||[]).length>before;});if((l.ch||[]).length<=before)break;
        cap+=optG(o,l);ask-=optG(o,l);X.did('optics',l.a+'|'+l.b);yield;}}},
- *optup(X){const at=opsP('optup','at')/100,goal=opsP('optup','sys'),swap=opsP('optup','swap');let ups=0,tries=0;
+ *optup(X){const asks=agAsks(),up=l=>!!asks.get(l.id)?.up,at=opsP('optup','at')/100,goal=opsP('optup','sys'),swap=opsP('optup','swap');let ups=0,tries=0;
    const hot=l=>{const c=dfCap(l);return c>0&&((R.load&&R.load[l.id])||0)*opsAhead()>=c*at;},fu=fiberUse(),full=l=>dfFull(l,fu),u=l=>((R.load&&R.load[l.id])||0)/Math.max(1,dfCap(l));
    // Buyers the fiber cannot serve count as much as your own traffic (#347): waves for bigger optics, spectrum too for a
    // bigger line system. The routes are worked out once a night; the line system swap still never darkens a fiber with
-   // a customer on it (opsDark()).
+   // a customer on it (opsDark()). The agency can ask for a bigger line system too (up, agAsks()).
    const rs=S.cm?cmRoutes():null,sold=rs&&cmSold(rs),press=(l,w)=>!!rs&&cmPress(l,rs,sold,w);
    const ls=S.links.filter(l=>l.kind==='df'&&!l.seat&&l.ready<=S.day&&!(l.eqDown>S.day)&&!(l.cut>S.day)).sort((a,b)=>u(b)-u(a));
    for(const l of ls){
      // Real optics: one pair at a time up the ladder, as a migration (39-line-systems.js): hitless where its channels move
      // to another pair or C grows into C+L; otherwise a night, booked a week ahead where customers' waves ride it (#537).
      if(optRw()&&!l.sub){const P=sysYs(l),p=P.findIndex(y=>SYS_RANK[y]!==undefined&&SYS_RANK[y]<(goal==='next'?2:SYS_RANK[goal]));
-       if(p>=0&&(goal!=='next'||full(l)&&(hot(l)||press(l,false)))&&!l.mnt&&pDown(l)<0&&ups<OPTUP_MAX*opsUpX()&&tries<OPTUP_TRY*opsUpX()&&!(OPTUP_NO.get(l.id)>S.day)){
+       if(p>=0&&(goal!=='next'||up(l)||full(l)&&(hot(l)||press(l,false)))&&!l.mnt&&pDown(l)<0&&ups<OPTUP_MAX*opsUpX()&&tries<OPTUP_TRY*opsUpX()&&!(OPTUP_NO.get(l.id)>S.day)){
          const to=P[p]==='lite'?'roadm':'cl',cost=pairSysCost(l,p,to);
          if(!pairSysWhy(l,p,to)&&X.can('optup',cost)){tries++;let ok=true;
            if(migPlan(l,p,to)==='night')ok=mntRiders(l).length?opsAround(l):yield* opsDark(l,X);
            if(!ok)OPTUP_NO.set(l.id,S.day+OPTUP_WAIT);
            else if(X.pay('optup',()=>{ACT.pairSys({id:l.id,p,y:to});return sysYs(l)[p]===to||!!l.mnt;})){ups++;X.did('optup',l.a+'|'+l.b+' ⇧'+SYS_TAG[to]+(l.mnt?' '+dateStr(l.mnt.day):''));yield;continue;}}}}
      // The line system: one step at a time up to the chosen one, or the next one where the fiber is full and hot.
-     const want=optRw()&&!l.sub?null:goal==='next'?(full(l)&&(hot(l)||press(l,false))?sysNext(l):null):SYS_RANK[l.sys]<SYS_RANK[goal]?goal:null;
+     const want=optRw()&&!l.sub?null:goal==='next'?(up(l)||full(l)&&(hot(l)||press(l,false))?sysNext(l):null):SYS_RANK[l.sys]<SYS_RANK[goal]?goal:null;
      // With customers' waves on it, a night booked a week ahead (#537), as long as the traffic has a way around.
      if(want&&!l.mnt&&ups<OPTUP_MAX*opsUpX()&&tries<OPTUP_TRY*opsUpX()){const to=sysNext(l),cost=sysUpCost(l);
        if(to&&techOk('sys',to,DF_SYS[to].lvl)&&!(OPTUP_NO.get(l.id)>S.day)&&X.can('optup',cost)){tries++;const rs=opsRides(l)&&l.ready<=S.day,ok=rs?opsAround(l):yield* opsDark(l,X);if(!ok)OPTUP_NO.set(l.id,S.day+OPTUP_WAIT);

@@ -10,7 +10,7 @@ const AG_LV=10,AG_CUT=0.1,AG_MIN=1e6;
 /* Its own deals. AG_ODDS: the chance of a day that it looks for one; at most AG_OPEN wait. AG_MAX: the most Gbps, but for
    a big one every AG_BIG days. The same two cities, or a kind in a city, come up once in AG_YEAR days. AG_DRAWS: how many
    it thinks of on such a day. AG_JOKE: how often it takes the brief at its word, each way once in AG_JOKE_YR days. */
-const AG_ODDS=0.1,AG_OPEN=3,AG_MAX=400,AG_BIG=90,AG_YEAR=365,AG_DRAWS=100,AG_JOKE=0.1,AG_JOKE_YR=730,AG_LAST=3,AG_DRY=60,AG_TRACE=0.01;
+const AG_ODDS=0.1,AG_OPEN=3,AG_MAX=400,AG_BIG=90,AG_YEAR=365,AG_DRAWS=100,AG_JOKE=0.1,AG_JOKE_YR=730,AG_LAST=3,AG_DRY=60,AG_TRACE=0.01,AG_PART=0.05;
 /* S.ag: br the brief, reg its region (null: home's), own: does it look after your customers too, ask: does it ask for
    room (38-sales-agency-room.js), min: what a deal must pay a month (slMin()), big: no big deal before this day, no: the places it leaves alone and jokes: the ones it told, each
    until a day, last: its last finds, why: what kept it from finding one the last time it looked (AG_WHY). */
@@ -26,24 +26,33 @@ const agReg=()=>S.ag.reg||CITY[S.home].reg;
 
 /* What you keep back for your own traffic in the capacity market (cmHold()) the agency keeps free between every two cities.
    Their links count together, as traffic fills them one after another; standby links are spare, not room. */
-const agLeft=(e,hold=cmHold(e.k))=>e.ls.reduce((a,l)=>a+(l.standby?0:capOf(l)),0)*(1-hold/100)-e.load;
+const agCap=(e,hold=cmHold(e.k))=>e.ls.reduce((a,l)=>a+(l.standby?0:capOf(l)),0)*(1-hold/100);
+const agLeft=(e,hold)=>agCap(e,hold)-e.load;
 /* The last question of a trial that went well (offerTrial(), on its copy of the game, b in it): a deal may not add traffic
-   where less than that is left. A circuit that runs there does; for the rest the network is routed once more without the
-   deal, which only costs when some links are over the line. If they were before, that is not the deal's business, nor is a
-   trace of it (AG_TRACE of the links): an internet customer's traffic goes a little everywhere. */
-function agRoom(b){if(!agOn())return true;const over=Object.values(pathEdges().E).filter(e=>agLeft(e)<-1e-6);if(!over.length)return true;
-  if(over.some(e=>R.efg[e.k]&&R.efg[e.k].get('l2:'+b.id)>0))return false;
-  S.biz=S.biz.filter(x=>x!==b);compute();return over.every(e=>e.load-e.ls.reduce((a,l)=>a+(R.load[l.id]||0),0)<e.cap*AG_TRACE);}
+   where less than that is left. agTight(): the routes where it does, those it would rather take first, each with the Gbps
+   there without it. One over the line before is not the deal's business, nor is a trace of it, AG_PART of the deal: Auto-TE
+   tops up a small wave with a big circuit and sends the rest around, and an internet customer's traffic goes a little
+   everywhere (there AG_TRACE of the links does not count either). When the deal does not get through whole, the full ones
+   count instead, down to a trace if there is nothing else. was: the loads without b (agWithout()), when they are known. */
+const agWithout=b=>{const all=S.biz,r=R;S.biz=all.filter(x=>x!==b);compute();const was=R.load;S.biz=all;R=r;return was;};
+function agTight(b,was){const short=bizWhy(b).length>0,over=Object.values(pathEdges().E).filter(e=>short?agLeft(e,0)<1e-3:agLeft(e)<-1e-6);if(!over.length)return [];
+  was=was||agWithout(b);const first=((R.l2route||{})[b.id+'>'+b.city+'>'+b.city2]||[])[0],out=[];
+  for(const e of over){const on=R.efg[e.k]&&R.efg[e.k].get('l2:'+b.id)||0,own=e.ls.reduce((a,l)=>a+(was[l.id]||0),0),g=on||e.load-own;
+    if(g>1e-3)out.push({e,own,late:first&&first.keys.includes(e.k)?0:1,big:g>Math.max(on?0:e.cap*AG_TRACE,b.bw*AG_PART)});}
+  out.sort((x,y)=>x.late-y.late||agLeft(x.e)-agLeft(y.e));const big=out.filter(x=>x.big);return big.length||!short?big:out;}
+const agRoom=(b,was)=>!agOn()||!agTight(b,was).length;
 
 // The everyday kinds it sells, circuits and internet customers.
 const AG_KINDS=['ai','bulk','dia','edu','game','gpu','host','isp','l2vpn','onramp','sov','stream'];
 const agPops=()=>Object.keys(S.pops).filter(c=>popUp(c)&&bizCity(c));
 const agPick=(a,q)=>a[Math.floor(slR('ag|'+q+'|'+S.day)*a.length)];
 const agKey=(t,a,b)=>b?hopKey(a,b):a+'|'+t;
-// Is there room for a circuit on the path it would take today? Only a first look, so that the day's one trial does not go
-// to a deal with no way through.
-const agHops=o=>{if(!o.city2)return null;const G=pinG(),p=pathWalk(G,o.city,o.city2,e=>BIZ_T[o.type].lat?e.lat+0.05:e.w);return p&&pathHops(G,p);};
-const agWay=o=>!!agHops(o)?.every(e=>agLeft(e)>=o.bw);
+// The path a circuit would take today; around the links that are no way through for it (no).
+const agHops=(o,no=()=>false)=>{if(!o.city2)return null;const G=pinG(),p=pathWalk(G,o.city,o.city2,e=>no(e)?Infinity:BIZ_T[o.type].lat?e.lat+0.05:e.w);return p&&pathHops(G,p);};
+// Auto-TE for circuits goes around a full link.
+const agFull=e=>!!(S.te&&S.te.on&&S.te.l2)&&coreTE()&&agLeft(e,0)<=1e-3;
+// Is there room for it on that path? Only a first look, so that the day's one trial does not go to a deal with no way through.
+const agWay=o=>!!agHops(o,agFull)?.every(e=>agLeft(e)>=o.bw);
 /* A deal of kind t in a city, or between two, at the price any caller pays (offerRate()): null when the desk may not sign
    it, it came up within the year, your network does not meet what it asks, or no size up to max pays your minimum. The
    biggest size that does, or one drawn with q. */

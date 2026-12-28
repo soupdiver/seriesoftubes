@@ -15,10 +15,10 @@ const dayStep=(g,v)=>{UI.tick=true;try{return g.next(v);}finally{UI.tick=false;}
 // The intern's fiber test ({dark}, 95-standing-orders.js) is asked the same way, and answers true or false; so is a day
 // without one metro ({metro}, 60-features/99-quality-levels.js), which answers with the cities that would suffer.
 const dayAsk=y=>!!y&&(!!y.trial||!!y.dark||!!y.metro);
-const dayAnswer=y=>y.metro?qlMetroTrial(y):y.dark?opsDarkTrial(y):offerTrial(y.trial,y.hx);
+const dayAnswer=y=>y.metro?qlMetroTrial(y):y.dark?opsDarkTrial(y):offerTrial(y.trial,y.hx,y);
 // The same trial overtaken by an action (a customer gone shifts S.biz, so hx no longer points at the right ones):
 // its checks, the customer and who is happy, made again on the game as it is now.
-const dayAgain=y=>{if(y.metro)return qlMetroTrial(qlAsk(y.metro));if(y.dark)return opsDarkAgain(y);const o=y.o;if(!o||!(y.found||S.offers.includes(o)))return null;const b=offerTrialOf(o);return b?offerTrial(b,offerHealthy(b)):null;};
+const dayAgain=y=>{if(y.metro)return qlMetroTrial(qlAsk(y.metro));if(y.dark)return opsDarkAgain(y);const o=y.o;if(!o||!(y.found||S.offers.includes(o)))return null;const b=offerTrialOf(o);return b?offerTrial(b,offerHealthy(b),y):null;};
 function dayGo(g,step=dayStep){let v;for(let s=step(g);!s.done;s=step(g,v)){v=undefined;const y=s.value;if(y===DAY_REST)continue;if(dayAsk(y))v=dayAnswer(y);else compute();}}
 function dayTick(){dayGo(dayRun());}
 // dayPre(): the world's morning all at once; dayPreRun() the same with a place or two to let a frame through.
