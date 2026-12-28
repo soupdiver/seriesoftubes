@@ -285,6 +285,17 @@ test('classic: with a customer on the fiber, the line system moves on a maintena
   assert.deepEqual(errors, []);
 });
 
+test('Real optics: spectrum too narrow for the optics in the fiber does not keep it from its next line system', t => {
+  // Its own cable: 27 long-haul carriers of 175 GHz leave 75 of the 4,800 GHz.
+  const { ev, errors } = game(t, "S.mode='normal';S.rules.mods=['optics'];Object.assign(S.links[0],{sub:true,sys:'roadm',km:7000,ch:Array(27).fill('tp16k')});compute()");
+  assert.deepEqual([ev('ghzFree(S.links[0])'), ev('pwrFull(S.links[0])')], [75, false]);
+  order(ev, { at: 80, swap: false });
+  heat(ev);
+  ev('opsDay(S.day)');
+  assert.equal(fiber(ev).sys, 'cl');
+  assert.deepEqual(errors, []);
+});
+
 test('Real optics: with a customer on the fiber, the line system moves on a maintenance night booked a week ahead (#537)', t => {
   const { ev, errors } = game(t, "S.mode='normal';S.rules.mods=['optics'];S.links[0].ch.length=15;S.biz.push({id:'cw',name:'Wave',city:'fra',city2:'ams',type:'wwave',link:'f',slots:1,bw:400,rate:3000});compute()");
   order(ev, { at: 80, swap: false });
@@ -726,6 +737,11 @@ test('Real optics: a full, hot fiber of your own gets its next pair, at the pric
   ev('S.day++;opsDay(S.day)');
   assert.equal(pairs(ev), 2);
   assert.ok(S_log(ev).includes('pair'), 'the budget ran out');
+  const waits = () => ev("S=migrate(JSON.parse(JSON.stringify(S)));opsModal();/A job is waiting that costs/.test($('modalCard').textContent)");
+  assert.equal(waits(), true, 'no month pays for a pair, and the sheet says so, after loading the game too');
+  ev('S.ops.cap.pair=0');
+  assert.equal(waits(), false);
+  ev('S.ops.cap.pair=10000');
   // the order is on the sheet with its two dials, Above and Budget
   ev("S.ops.p.pair={at:80};opsModal()");
   assert.ok(onSheet(ev) >= 3, 'its switch, Above and Budget');

@@ -5911,6 +5911,7 @@
 "ops.mood_quiet":"{name} liest in Ruhe RFCs. Die Graphen sind flach, genau wie es sein soll.",
 "ops.mood_snag":"{name} ist auf etwas Seltsames gestoßen, hat den Auftrag pausiert und dir einen Zettel hingeklebt.",
 "ops.mood_tracy":"Tracy ist drei Hops tief in einem Traceroute, bisher mit nur einem Sternchen.",
+"ops.need":"Ein Auftrag wartet, der {price} kostet: mehr, als dieses Budget in einem ganzen Monat erlaubt.",
 "ops.no_cap":"kein Limit",
 "ops.no_clock":"Keine Uhr, keine Schichten: Bei diesen Regeln gibt es keine Tage, an denen ein Praktikant arbeiten könnte.",
 "ops.o_caches":"Gratis-Caches annehmen",

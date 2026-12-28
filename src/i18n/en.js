@@ -5910,6 +5910,7 @@
 "ops.mood_quiet":"{name} is quietly reading RFCs. The graphs are flat, which is how they like them.",
 "ops.mood_snag":"{name} hit something odd, paused that order and left you a sticky note.",
 "ops.mood_tracy":"Tracy is three hops into a traceroute, with only one star so far.",
+"ops.need":"A job is waiting that costs {price}, more than this budget allows in a whole month.",
 "ops.no_cap":"no limit",
 "ops.no_clock":"No clock, no shifts: these rules have no days for an intern to work.",
 "ops.o_caches":"Accept free caches",

@@ -5909,6 +5909,7 @@
 "ops.mood_quiet":"{name} legge RFC in santa pace. I grafici sono piatti, come devono essere.",
 "ops.mood_snag":"{name} ha trovato qualcosa di strano, ha messo in pausa quell'ordine e ti ha lasciato un post-it.",
 "ops.mood_tracy":"Tracy è al terzo hop di un traceroute, con un solo asterisco per ora.",
+"ops.need":"C'è un lavoro in attesa che costa {price}, più di quanto questo budget permetta in un mese intero.",
 "ops.no_cap":"nessun limite",
 "ops.no_clock":"Niente orologio, niente turni: con queste regole non ci sono giorni in cui uno stagista possa lavorare.",
 "ops.o_caches":"Accetta cache gratuite",
